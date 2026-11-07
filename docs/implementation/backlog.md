@@ -1,24 +1,28 @@
 # Ordered Implementation Backlog
 
-Date: 2026-11-07. Every item is not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
+Date: 2026-11-07. M0 and M1-01 passed; M1-02 and later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
 
 ## M0: Foundation
 
 Prerequisite: [Linux host readiness](README.md) recorded. No physical disk access is needed.
 
-- [ ] M0-01: Inspect local instructions and tree, initialize local Git tracking if absent, and add narrowly scoped ignores for build/VM artifacts. Verify the specified release branches, compatible Home Manager and Disko commits; create `flake.nix` and a real `flake.lock`. Document input sources, licenses and update policy.
-- [ ] M0-02: Implement `modules/core/`, minimal VM hardware and `hosts/{vm-test,arm-vm,xps,thinkstation}` composition. Verify the user-selected Limine integration against locked upstream NixOS sources and both architectures; provide Limine UEFI boot, network, safe local user setup and recovery console. See [ADR 0008](../adr/0008-limine-bootloader.md). Physical hosts remain explicitly unqualified templates; no guessed UUIDs or GPU IDs.
-- [ ] M0-03: Add architecture/capability assertions. Test that gaming and proprietary vendor selections fail safely on ARM and are disabled by default for unknown hardware. Keep the stock kernel baseline.
-- [ ] M0-04: Add dev shells, pinned formatting/check tooling and native Linux CI. Evaluate all host outputs, build the current architecture's checks, and create an x86_64 QEMU/UEFI VM boot check. Do not enable privileged tests on untrusted contributions without isolation.
-- [ ] M0-05: Record configuration ownership, unresolved hardware, security review and evidence. Verify that public sources, generated configuration and logs contain no credentials or local private source paths. Save a boot/network report.
+M0-01 through M0-05 passed; evidence and limitations are recorded in the
+[M0 report](../../tests/reports/2026-11-07-m0-foundation.md). CI definitions are
+implemented and locally checked; no GitHub run or ARM runtime is claimed.
+
+- [x] M0-01: Inspect local instructions and tree, initialize local Git tracking if absent, and add narrowly scoped ignores for build/VM artifacts. Verify the specified release branches, compatible Home Manager and Disko commits; create `flake.nix` and a real `flake.lock`. Document input sources, licenses and update policy.
+- [x] M0-02: Implement `modules/core/`, minimal VM hardware and `hosts/{vm-test,arm-vm,xps,thinkstation}` composition. Verify the user-selected Limine integration against locked upstream NixOS sources and both architectures; provide Limine UEFI boot, network, safe local user setup and recovery console. See [ADR 0008](../adr/0008-limine-bootloader.md). Physical hosts remain explicitly unqualified templates; no guessed UUIDs or GPU IDs.
+- [x] M0-03: Add architecture/capability assertions. Test that gaming and proprietary vendor selections fail safely on ARM and are disabled by default for unknown hardware. Keep the stock kernel baseline.
+- [x] M0-04: Add dev shells, pinned formatting/check tooling and native Linux CI. Evaluate all host outputs, build the current architecture's checks, and create an x86_64 QEMU/UEFI VM boot check. Do not enable privileged tests on untrusted contributions without isolation.
+- [x] M0-05: Record configuration ownership, unresolved hardware, security review and evidence. Verify that public sources, generated configuration and logs contain no credentials or local private source paths. Save a boot/network report.
 
 Planned paths: `flake.nix`, `flake.lock`, `modules/core/`, `modules/hardware/`, `hosts/`, `tests/eval/`, `tests/vm/`, `.github/workflows/`. Add Home Manager to the module graph here; user-program and desktop defaults arrive in M2.
 
-Gate: all named hosts evaluate, relevant native checks pass, and a minimal x86_64 guest boots via UEFI and has network. A successful Nix evaluation alone is insufficient. Next: M1-01.
+Gate: all named hosts evaluate, relevant native checks pass, and a minimal x86_64 guest boots via UEFI and has network. A successful Nix evaluation alone is insufficient. M0 passed; M1-01 now also has ISO boot evidence.
 
 ## M1: Guarded Network Installer
 
-- [ ] M1-01: Build an x86_64 ISO from the locked upstream installation module. Package network/clock diagnostics, rescue console, installer and source metadata. Boot the actual ISO under UEFI before implementing writes.
+- [x] M1-01: Build an x86_64 ISO from the locked upstream installation module. Package network/clock diagnostics, rescue console, installer and source metadata. Boot the actual ISO under UEFI before implementing writes. [Passed evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md); upstream rescue installer only, Kiri Setup begins in M1-02.
 - [ ] M1-02: Implement no-write probe/preflight and minimal Kiri Setup TUI. Cover wired networking, runtime Wi-Fi credentials, clock/DNS/TLS, source/cache access and safe disk enumeration. Implement the small read-only `kirictl hardware probe` subset needed for diagnostics using the same typed probe model.
 - [ ] M1-03: Harden and test `InstallPlan` and confirmation protocol before the executor. Add valid/invalid fixtures; define source/hash validation, field constraints, architecture/feature rules and a fresh disk observation. Bind consent to immutable plan content. Freeze the fixture/schema relationship before UI integration.
 - [ ] M1-04: Implement one reviewed GPT + ESP + unencrypted Btrfs layout through pinned Disko. First dry-run the operation preview, then test only inside a disposable VM. Exclude installer/live media, mounted/in-use devices and ambiguous targets. Repeat identity checks after typed confirmation immediately before writes.

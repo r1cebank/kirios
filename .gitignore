@@ -11,3 +11,10 @@
 
 # Local ISO, virtual-disk and test artifacts
 /artifacts/
+
+# Private Mac-to-Linux connection settings
+/.kirios-remote.json
+
+# Python development cache
+__pycache__/
+*.py[cod]

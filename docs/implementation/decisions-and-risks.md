@@ -6,7 +6,7 @@ Date: 2026-11-07. This register separates specification decisions from implement
 
 - KiriOS / `kirios` / `kirictl` naming; one public management CLI.
 - NixOS with integrated Home Manager; separate user-owned runtime preferences.
-- Specified initial release branches: NixOS 26.05 and Home Manager release-26.05. Actual commits and compatible Disko revision are not selected yet.
+- Specified initial release branches: NixOS 26.05 and Home Manager release-26.05. M0 selected real commits and Disko revision; see [locked sources](sources-and-updates.md).
 - Stock supported kernel and generic VM defaults before hardware tuning.
 - VM-only destructive tests first; live device identity checks and exact typed consent remain mandatory.
 - Restricted manifest/static adapter for personal profiles, with explicit conflict handling and no automatic arbitrary Nix import.
@@ -16,9 +16,9 @@ Date: 2026-11-07. This register separates specification decisions from implement
 
 | Choice | Rationale / follow-up |
 |---|---|
-| Public GitHub repository: r1cebank/kirios | Explicit user request on 2026-11-07; local `main` branch and `origin` established; implementation remains paused |
+| Public GitHub repository: r1cebank/kirios | Explicit user request on 2026-11-07; local `main` branch and `origin` established; later workflow/M0/M1-01 changes remain local until committed/pushed |
 | Limine installed-system bootloader | Explicit user selection on 2026-11-07; verify locked upstream integration and VM boot/recovery in M0/M1; see [ADR 0008](../adr/0008-limine-bootloader.md) |
-| Resume on native x86_64 Linux | Matches the first installer target and permits KVM-based tests; keep macOS as an optional editor |
+| Mac agent/source with remote x86_64 Linux execution | User-selected setup; [workflow](development-workflow.md) and [ADR 0009](../adr/0009-mac-agent-linux-execution-workflow.md) define hashed snapshots, detached jobs and explicit generated-file retrieval |
 | M0/M1 first; MVP at M2 | Reconciles initial-deliverable wording with sequential gates; see [ADR 0007](../adr/0007-delivery-boundaries-and-early-cli.md) |
 | Small read-only CLI subset before M4 | M1 needs probes and M2 needs doctor/status; expand the same typed Rust CLI later |
 | Rust for installer/CLI, QML for shell | Follows the preferred typed runtime in the specification; choose minimal dependencies when implementation starts |
@@ -32,10 +32,11 @@ Date: 2026-11-07. This register separates specification decisions from implement
 |---|---|---|
 | Linux distribution, runner ownership and artifact storage | Before M0 | Nix installation and actual KVM/UEFI launch; isolated disposable virtual disks |
 | CI runners and workflow permissions | Before remote CI | Repository is now [r1cebank/kirios](https://github.com/r1cebank/kirios); choose isolated native runners and minimal workflow permissions |
-| Locked revisions and option compatibility | M0-01 | Fetch/evaluate pinned Nixpkgs/HM/Disko sources; record commit IDs and license/trust |
+| Locked revisions and option compatibility | M0-01 resolved | [Source policy](sources-and-updates.md) records exact commits/licenses; M0 evaluates both architectures and native boot |
 | InstallPlan identity/fingerprint and privilege transport | Before M1 executor | Negative tests for changed disk/plan, injection and concurrent requests; see [contract gaps](backlog.md) |
-| Limine integration and architecture support | M0-02 | Verify locked upstream module/options and both-architecture evaluation; prove x86_64 UEFI boot; no silent bootloader substitution |
+| Limine integration and architecture support | M0-02 resolved for evaluation/x86 boot | Upstream module/package verified; x86 UEFI boot/reboot passes. ARM build/boot and installer recovery remain later gates |
 | Minimal Btrfs subvolumes and Limine ESP details | M1-04 | Successful install/reboot, previous-generation boot and repair; verify sizing and retention with the selected layout |
+| Secure Boot live and installed trust chains | Before claiming compatibility | Current development ISO requires Secure Boot disabled; signing/enrollment/update/recovery and tamper rejection remain unimplemented. See [ISO policy](installer-iso.md) |
 | Safe account-password provisioning | M1-05 | Runtime-only secret input, restrictive permissions, no secret/hashes in Nix/store or logs |
 | Concrete greeter and VM virtual GPU | M2 | Pinned upstream options and a rendered Hyprland session with recovery |
 | Human-editable manifest format | Before M3 | Prefer TOML with preserving edits; supplied YAML is illustrative and must map to a strict versioned schema |
@@ -48,11 +49,12 @@ Date: 2026-11-07. This register separates specification decisions from implement
 
 | Risk | Impact | Mitigation / trigger |
 |---|---|---|
-| Current host lacks Nix/QEMU and is ARM macOS | Cannot validate the initial Linux/x86 build or boot path here | User requested continuation on Linux; complete planning and stop |
-| Linux CI runners not established | Evaluation/build/VM acceptance checks cannot yet run in CI | Configure native runners during M0; publication alone does not establish build or boot evidence |
+| Mac cannot run target Linux builds natively | Local editing/portable checks do not validate x86_64 NixOS | Verified remote workflow now passes native M0 boot/reboot/network; installation remains untested |
+| CI execution not verified | Local CI definitions do not establish hosted-runner success | Immutable actions and hosted jobs are defined; publish/run separately and record actual results. No personal runner accepts PR code |
 | 26.05 support window is short | Release may outlive its supported baseline | Official announcement lists 2026-12-31 end of support; verify status at M0 and before release. If delivery extends beyond support, plan a separately tested lock upgrade/ADR rather than silently changing baseline |
 | Published examples are not locked implementations | Wrong option names or schema assumptions could block build/boot | Inspect exact pinned sources and run real native checks |
-| Limine integration is selected but unverified | Locked NixOS options, architecture support or recovery behavior may need adaptation | Verify in M0; test ISO-detached boot, previous-generation boot and later LUKS unlock; record gaps before any compatibility change |
+| Limine recovery and ARM runtime remain unverified | Passing x86 prebuilt-VM boot does not qualify installation, prior generations, LUKS or ARM | M1 tests ISO-detached boot/previous generation; M1a tests unlock; ARM needs its own native runner |
+| Development ISO grants local root | Console access bypasses installed-account restrictions; no Secure Boot trust chain | Keep SSH disabled, use isolated VM-only media, and document rescue access/signing limitations in [ISO policy](installer-iso.md) |
 | Disk identity/consent race | Wrong target or changed plan could destroy data | Fresh observations, immutable reviewed plan, exclusive executor and fail-closed negative tests |
 | Network disappears after formatting | Installation may be incomplete despite successful preflight | Prefetch where feasible, retain rescue/journal and verify post-format recovery; no guaranteed safe resume claim |
 | ARM runner or usable VM graphics unavailable | ARM runtime support or Hyprland readiness remains unproven | Separate evaluation/build/boot/graphics evidence; use explicit fallback tiers |

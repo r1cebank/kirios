@@ -1,6 +1,6 @@
 # KiriOS Implementation Plan
 
-Date: 2026-11-07. Status: ready for Linux-host implementation; no implementation work started.
+Date: 2026-11-07. Status: M0 passed on the verified Mac/Linux workflow; M1-01 ISO boot passed; guarded installation remains pending.
 
 ## Goal and Scope
 
@@ -8,7 +8,7 @@ Build a reproducible NixOS distribution through working, testable slices: boot -
 
 The first implementation delivery is M0 followed by M1: a pinned system and a guarded x86_64 VM installer. This is an **installer milestone**, not the MVP. The MVP is reached after M2, when that same installation path boots a usable desktop with Hyprland/UWSM, a minimal Quickshell panel and `kirictl doctor`. [ADR 0007](../adr/0007-delivery-boundaries-and-early-cli.md) explains the sequencing.
 
-The current task ends with planning. Resume implementation on the Linux environment described in [the handoff](README.md). No physical-machine installation, personal-profile access, release publishing or experimental tuning is part of the first delivery.
+The user resumed M0 on 2026-11-07 after workflow verification. The user subsequently authorized M1-01 only, using the Linux environment described in [the handoff](README.md). The actual ISO boots; M1-02 is next and requires a new implementation slice. No physical-machine installation, personal-profile access, release publishing or experimental tuning is part of this delivery.
 
 ## Specification Traceability
 
@@ -28,7 +28,7 @@ The current task ends with planning. Resume implementation on the Linux environm
 
 ## Architecture to Implement
 
-Use one pinned flake, integrated Home Manager and upstream modules wherever available. Start with the specified NixOS 26.05 and Home Manager release-26.05, with Home Manager following the Nixpkgs input. Select actual commits and verify option names in M0; no commit or lockfile has been fabricated during planning. Disko is the only additional required installer input initially.
+Use one pinned flake, integrated Home Manager and upstream modules wherever available. The initial lock now selects the specified NixOS 26.05 and Home Manager release-26.05, with Home Manager and Disko following Nixpkgs. See [locked sources and updates](sources-and-updates.md). Disko is pinned for M1 and not executed during M0.
 
 Use **Limine** for installed-system UEFI boot, as explicitly selected by the user; see [ADR 0008](../adr/0008-limine-bootloader.md). Verify its upstream integration and both-architecture configuration against the lock in M0. Test current/previous generation boot, installed-disk boot without the ISO and later LUKS unlock before claiming those capabilities. Inspect and document the upstream live ISO's separate boot chain.
 
@@ -47,7 +47,7 @@ Create directories only when the owning slice needs them. Follow [the proposed r
 
 ## Milestones and Gates
 
-All milestones below are **not started**. The detailed first slices are in [the backlog](backlog.md). Never treat evaluation, mock data, an ISO build or a boot screenshot as evidence for a later installation/desktop claim.
+M0 passed; see [the acceptance report](../../tests/reports/2026-11-07-m0-foundation.md). M1-01 has [actual ISO boot evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md); remaining M1 tickets and later milestones are **not started**. The detailed first slices are in [the backlog](backlog.md). Never treat evaluation, mock data, an ISO build or a boot screenshot as evidence for a later installation/desktop claim.
 
 | Stage | Deliverable | Required acceptance gate |
 |---|---|---|
@@ -75,6 +75,6 @@ For M2 choose a virtual graphics configuration that can actually exercise Hyprla
 
 Before each slice: read relevant source, lock the contract, implement one observable path, run its failure cases, and record actual evidence. Use Rust as the planned CLI/installer implementation language; start with a small TUI and shared validation types. Record a change in language or privilege architecture as an ADR if source/toolchain constraints require it.
 
-Stop on failed safety or acceptance gates. For infrastructure gaps, record the missing runner/tool and the checks not run; do not mark the gate passed. Do not install toolchains or run VM work in the present planning session.
+Stop on failed safety or acceptance gates. For infrastructure gaps, record the missing runner/tool and the checks not run; do not mark the gate passed. The original planning session ran no VM work; resumed M0 uses only the authorized remote Linux workspace and disposable guests.
 
 At each milestone record files changed, exact commands/environment, lock/source revisions, results, failures, artifact hashes, security implications, hardware unknowns and the next ticket. Keep secrets and high-volume build artifacts out of the repository. See [validation](validation.md) and [risks](decisions-and-risks.md).

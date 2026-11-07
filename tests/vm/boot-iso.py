@@ -1,0 +1,191 @@
+"""Boot the unmodified development ISO through UEFI and its local console.
+
+Linux/KVM only. No target disk, shared host directory, SSH, or test backdoor.
+Firmware variables and console scratch data are disposable; evidence is retained.
+"""
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import selectors
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+GUEST_CHECK = r"""
+set -euo pipefail
+test -d /sys/firmware/efi
+test "$(uname -m)" = x86_64
+test "$(findmnt -n -o FSTYPE /)" = tmpfs
+test "$(findmnt -n -o FSTYPE /iso)" = iso9660
+findmnt -n -o OPTIONS /iso | grep -qw ro
+test "$(lsblk -dn -o TYPE | grep -c '^disk$' || true)" = 0
+systemctl is-active NetworkManager.service
+nm-online --quiet --timeout=60
+systemctl is-active firewall.service
+! systemctl is-active --quiet sshd.service
+nmcli -t -f STATE general | grep -qx connected
+ip route show default | grep -q default
+ping -c 1 -W 5 10.0.2.2
+for tool in nix nixos-install nixos-generate-config nmcli nmtui timedatectl dig curl openssl jq lsblk lspci lsusb; do
+  command -v "$tool"
+done
+nmtui --help >/dev/null
+test "$(timedatectl show -p CanNTP --value)" = yes
+systemctl is-active systemd-timesyncd.service
+sb=unavailable
+for var in /sys/firmware/efi/efivars/SecureBoot-*; do
+  test -f "$var" || continue
+  sb=$(od -An -t u1 -j4 -N1 "$var" | tr -d ' \n')
+  test "$sb" = 0
+done
+test "$(jq -r .secureBootSupported /etc/kirios/installer-source.json)" = false
+test "$(jq -r .installerStage /etc/kirios/installer-source.json)" = M1-01-rescue-only
+test -r /etc/kirios/installer-help.txt
+jq -n --slurpfile metadata /etc/kirios/installer-source.json \
+  --arg kernel "$(uname -r)" --arg clock "$(timedatectl status)" \
+  --arg network "$(nmcli general status; nmcli device status; ip route)" \
+  --arg disks "$(lsblk -o NAME,TYPE,SIZE,MOUNTPOINTS)" \
+  --arg cmdline "$(cat /proc/cmdline)" --arg secureBoot "$sb" \
+  '{metadata:$metadata[0],kernel:$kernel,clock:$clock,network:$network,disks:$disks,cmdline:$cmdline,secureBoot:$secureBoot}' \
+  > /tmp/kirios-iso-guest.json
+printf '\nKIRIOS_GUEST_JSON='
+base64 -w0 /tmp/kirios-iso-guest.json
+printf '\nKIRIOS_CHECK_PASSED\n'
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("iso", "qemu", "firmware", "variables", "xorriso", "metadata", "output"):
+        parser.add_argument(f"--{name}", required=True, type=Path)
+    args = parser.parse_args()
+    args.output = args.output.resolve()
+    args.output.mkdir(parents=True, exist_ok=True)
+    # Use a relative socket path, including inside long remote job directories.
+    with tempfile.TemporaryDirectory(prefix="ki-", dir=os.environ.get("TMPDIR")) as temporary:
+        temp = Path(temporary)
+        variables = temp / "vars.fd"
+        shutil.copyfile(args.variables, variables)
+        variables.chmod(0o600)
+        for source, filename in (("/EFI/BOOT/grub.cfg", "grub.cfg"), ("/EFI/BOOT/BOOTX64.EFI", "BOOTX64.EFI")):
+            subprocess.run([str(args.xorriso), "-osirrox", "on", "-indev", str(args.iso),
+                            "-extract", source, str(args.output / filename)], check=True)
+        with (args.output / "eltorito.txt").open("w") as report:
+            subprocess.run([str(args.xorriso), "-indev", str(args.iso), "-report_el_torito", "plain"],
+                           stdout=report, stderr=subprocess.STDOUT, check=True)
+        command = [str(args.qemu), "-machine", "q35,accel=kvm", "-cpu", "host",
+                   "-m", "3072", "-smp", "2", "-display", "none", "-monitor", "none",
+                   "-serial", "unix:serial,server=on,wait=off", "-no-reboot",
+                   "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={args.firmware}",
+                   "-drive", f"if=pflash,format=raw,unit=1,file={variables}",
+                   "-cdrom", str(args.iso), "-boot", "order=d",
+                   "-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0"]
+        evidence = {"iso": str(args.iso), "isoSha256": sha256(args.iso),
+                    "isoBytes": args.iso.stat().st_size, "qemuArgv": command,
+                    "qemuVersion": subprocess.check_output([str(args.qemu), "--version"], text=True).splitlines()[0],
+                    "firmwareSha256": sha256(args.firmware), "variablesSeedSha256": sha256(args.variables),
+                    "efiBinarySha256": sha256(args.output / "BOOTX64.EFI"),
+                    "grubConfigSha256": sha256(args.output / "grub.cfg"),
+                    "targetDisksAttached": 0, "passed": False}
+        process = None
+        connection = socket.socket(socket.AF_UNIX)
+        selector = selectors.DefaultSelector()
+        received = bytearray()
+        started = time.monotonic()
+
+        def wait_for(marker, timeout):
+            deadline = time.monotonic() + timeout
+            while marker not in received:
+                if process.poll() is not None:
+                    raise RuntimeError(f"QEMU exited {process.returncode} before {marker!r}")
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f"Console did not reach {marker!r}")
+                for key, _ in selector.select(timeout=1):
+                    chunk = key.fileobj.recv(65536)
+                    if not chunk:
+                        raise RuntimeError("Serial console disconnected")
+                    received.extend(chunk)
+                    serial.write(chunk)
+                    serial.flush()
+
+        with (args.output / "serial.log").open("wb") as serial, (args.output / "qemu.log").open("wb") as qemu_log:
+            try:
+                os.chdir(temp)
+                process = subprocess.Popen(command, stdout=qemu_log, stderr=subprocess.STDOUT)
+                deadline = time.monotonic() + 20
+                while True:
+                    try:
+                        connection.connect("serial")
+                        break
+                    except (FileNotFoundError, ConnectionRefusedError):
+                        if process.poll() is not None or time.monotonic() > deadline:
+                            raise RuntimeError("QEMU serial socket did not become ready")
+                        time.sleep(0.1)
+                selector.register(connection, selectors.EVENT_READ)
+                wait_for(b"(automatic login)", 240)
+                connection.sendall(b"stty -echo; printf '\\nKIRIOS_CONSOLE_READY\\n'\n")
+                wait_for(b"\r\nKIRIOS_CONSOLE_READY\r\n", 30)
+                payload = base64.b64encode(GUEST_CHECK.encode()).decode()
+                connection.sendall((f"printf %s '{payload}' | base64 -d | sudo -n bash; "
+                                    "rc=$?; printf '\\nKIRIOS_CHECK_EXIT=%s\\n' \"$rc\"; "
+                                    "if [ \"$rc\" -eq 0 ]; then sudo -n systemctl poweroff; fi\n").encode())
+                wait_for(b"\r\nKIRIOS_CHECK_EXIT=", 120)
+                wait_for(b"\r\nKIRIOS_CHECK_EXIT=0\r\n", 5)
+                normalized = received.replace(b"\r\n", b"\n")
+                guest_line = next(line for line in normalized.splitlines() if line.startswith(b"KIRIOS_GUEST_JSON="))
+                evidence["guest"] = json.loads(base64.b64decode(guest_line.split(b"=", 1)[1]))
+                if evidence["guest"]["metadata"] != json.loads(args.metadata.read_text()):
+                    raise RuntimeError("Booted ISO metadata differs from the flake output")
+                # Continue draining serial output while the same shell command
+                # powers off. Sending another command before readline returns
+                # to its prompt can lose input during terminal mode changes.
+                deadline = time.monotonic() + 90
+                while process.poll() is None:
+                    if time.monotonic() > deadline:
+                        raise TimeoutError("Guest did not power off within 90 seconds")
+                    for key, _ in selector.select(timeout=1):
+                        chunk = key.fileobj.recv(65536)
+                        if chunk:
+                            serial.write(chunk)
+                            serial.flush()
+                            received.extend(chunk)
+                        else:
+                            selector.unregister(connection)
+                if process.returncode != 0:
+                    raise RuntimeError(f"QEMU poweroff exit {process.returncode}")
+                evidence["passed"] = True
+                print("PASS: actual ISO UEFI boot, local console, diagnostics, network, metadata and poweroff", flush=True)
+            except Exception:
+                print(received[-12000:].decode(errors="replace"), flush=True)
+                raise
+            finally:
+                if process is not None and process.poll() is None:
+                    process.terminate()
+                    try:
+                        process.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait()
+                connection.close()
+                selector.close()
+                evidence["durationSeconds"] = round(time.monotonic() - started, 2)
+                (args.output / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

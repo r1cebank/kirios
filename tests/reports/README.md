@@ -18,3 +18,7 @@ Never commit credentials, passwords/hashes, keys, personal diagnostic dumps, VM 
 | Report | Scope |
 |---|---|
 | [2026-11-07 planning](2026-11-07-planning.md) | Specification review, environment observations and documentation validation; no implementation gate passed |
+| [2026-11-07 Linux readiness](2026-11-07-linux-readiness.md) | SSH, resources, Documents checkout, Nix daemon and diskless nested KVM verified |
+| [2026-11-07 remote workflow](2026-11-07-remote-workflow.md) | Mac-source/Linux-job workflow, transfer/recovery guards and tiny native Nix build; historical evidence from before M0 resumed |
+| [2026-11-07 M1-01 installer ISO](2026-11-07-m1-01-installer-iso.md) | Actual x86_64 UEFI ISO boot, local diagnostics/network, source metadata and poweroff; guarded installation and Secure Boot pending |
+| [2026-11-07 M0 foundation](2026-11-07-m0-foundation.md) | Locked inputs, both-architecture evaluation and guards, native checks, real x86 Limine UEFI boot/reboot/network; installer and desktop pending |

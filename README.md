@@ -1,7 +1,7 @@
 # KiriOS: Agent Build Pack
 
-**Status:** Implementation specification, not a working distribution.  
-**Baseline:** NixOS 26.05, pinned via `flake.lock` at implementation time.  
+**Status:** M0 foundation and x86_64 development ISO boot tested; guarded installation and desktop pending.<br>
+**Baseline:** NixOS 26.05, pinned via `flake.lock`.<br>
 **Initial specification:** 2026-10-12.  
 **KiriOS branding revision:** 2026-10-13.  
 **Project name:** **KiriOS** (canonical); **namespace:** `kirios`; **management CLI:** `kirictl`.  
@@ -10,9 +10,15 @@
 
 ## Implementation planning
 
-Planning is documented as of **2026-11-07**. Implementation has not started; resume on a Linux host after the readiness checks below. The first implementation scope is M0, followed by M1; the usable desktop MVP is complete only after M2 passes.
+As of **2026-11-07**, the Mac-agent/Linux-execution workflow and M0 foundation are implemented. All four hosts evaluate; the minimal x86_64 guest boots and reboots through Limine under UEFI with local networking. M1-01 adds the stock-based rescue ISO and actual UEFI boot; guarded installation is next. The usable desktop MVP requires M2.
 
 - [Planning index and Linux handoff](docs/implementation/README.md)
+- [Mac agent and remote Linux workflow](docs/implementation/development-workflow.md)
+- [M0 foundation operations](docs/implementation/foundation.md)
+- [Development ISO and Secure Boot policy](docs/implementation/installer-iso.md)
+- [M1-01 ISO boot evidence](tests/reports/2026-11-07-m1-01-installer-iso.md)
+- [Locked sources and update policy](docs/implementation/sources-and-updates.md)
+- [M0 acceptance evidence](tests/reports/2026-11-07-m0-foundation.md)
 - [Implementation plan](docs/implementation/plan.md)
 - [Ordered backlog](docs/implementation/backlog.md)
 - [Validation and evidence](docs/implementation/validation.md)
@@ -29,7 +35,7 @@ The numbered specifications below remain the product baseline. The planning docu
 
 Build a reproducible, approachable NixOS distribution with a fast **network-assisted ISO installation**, first-boot **home/environment sync**, polished **Hyprland + Quickshell** desktop, **kirictl** management CLI, safe **Performance Center** widget, and optional **Steam/Proton/Gamescope gaming session**. Optimize *measured performance and efficiency*, not benchmark theater.
 
-This ZIP contains specifications, contracts, a proposed backlog and agent prompts. It deliberately does **not** claim to contain a functioning ISO, tested Nix modules, production signing keys, or a completed application.
+The repository contains specifications, contracts, an implementation backlog, a pinned foundation and VM tests. It includes a development rescue ISO; guarded installation, desktop, production signing keys and the management application remain unimplemented. Secure Boot must be disabled. Physical-host configurations are unqualified evaluation templates.
 
 ## Read first, in order
 
@@ -68,7 +74,7 @@ Ship a **VM-installable x86_64 MVP** before touching the XPS/ThinkStation disks.
 
 - NixOS owns the boot, drivers, system services and global packages; **integrated Home Manager** owns user packages and managed dotfiles; **XDG mutable files** own live widget preferences. No duplicate ownership of the same file.
 - The CLI is **`kirictl`**, not `homectl`: `homectl` already belongs to systemd-homed.
-- A single pinned flake exposes three host variants and separate ISO outputs; architecture-gated features prevent evaluation errors on ARM64.
+- A single pinned flake exposes four named hosts and both ISO architectures; only the x86_64 ISO has build/boot evidence. Architecture guards prevent unsupported feature selections on ARM64.
 - Start with stock NixOS kernels, standard binary caches, adaptive power management and measured benchmarks. CachyOS patches, x86-v4 recompilation, alternative schedulers and experimental graphics are **optional experiments**, not baseline requirements.
 - Steam/Proton and Gamescope are x86_64-only in this scope; ARM64 VM focuses on installer validation, terminal/development and a graphical session **only if the VM graphics stack supports it**.
 - Secure, recoverable installation and reproducible rollback are higher priority than zero-click disk wiping or visually elaborate setup.

@@ -1,0 +1,148 @@
+{
+  description = "KiriOS: a conservative, declarative NixOS foundation";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    disko = {
+      url = "github:nix-community/disko/cedd626e11b635470fa6f9fdb8ad79b0075dd7f9";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs =
+    inputs@{
+      self,
+      nixpkgs,
+      home-manager,
+      ...
+    }:
+    let
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+      forAllSystems = nixpkgs.lib.genAttrs systems;
+      mkHost =
+        name: system:
+        nixpkgs.lib.nixosSystem {
+          modules = [
+            { nixpkgs.hostPlatform = system; }
+            self.nixosModules.core
+            self.nixosModules.capabilities
+            self.nixosModules.uefi
+            home-manager.nixosModules.home-manager
+            (./hosts + "/${name}")
+          ];
+        };
+      mkInstaller =
+        system:
+        nixpkgs.lib.nixosSystem {
+          modules = [
+            self.nixosModules.installer
+            {
+              nixpkgs.hostPlatform = system;
+              kirios.installer = {
+                enable = true;
+                sourceMetadata = {
+                  schemaVersion = 1;
+                  developmentImage = true;
+                  sourceNarHash = self.narHash;
+                  lockSha256 = builtins.hashFile "sha256" ./flake.lock;
+                  inputs = nixpkgs.lib.mapAttrs (_: input: input.rev) {
+                    inherit nixpkgs home-manager;
+                    inherit (inputs) disko;
+                  };
+                };
+              };
+            }
+          ];
+        };
+      installers = {
+        installer-x86_64 = mkInstaller "x86_64-linux";
+        installer-aarch64 = mkInstaller "aarch64-linux";
+      };
+    in
+    {
+      nixosModules = {
+        core = import ./modules/core/common.nix;
+        capabilities = import ./modules/core/capabilities.nix;
+        uefi = import ./modules/core/uefi.nix;
+        virtualMachine = import ./modules/hardware/virtual-machine.nix;
+        templateStorage = import ./modules/hardware/template-storage.nix;
+        installer = import ./installer/iso;
+      };
+
+      packages = forAllSystems (system: {
+        iso = (mkInstaller system).config.system.build.isoImage;
+      });
+
+      nixosConfigurations = {
+        vm-test = mkHost "vm-test" "x86_64-linux";
+        arm-vm = mkHost "arm-vm" "aarch64-linux";
+        xps = mkHost "xps" "x86_64-linux";
+        thinkstation = mkHost "thinkstation" "x86_64-linux";
+      }
+      // installers;
+
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
+
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          default = pkgs.mkShell {
+            packages = with pkgs; [
+              nixfmt
+              statix
+              deadnix
+              python3
+              git
+              shellcheck
+              shfmt
+            ];
+          };
+        }
+      );
+
+      checks = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          evaluation = import ./tests/eval { inherit pkgs self; };
+          format = pkgs.runCommand "kirios-format" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
+            find ${self} -name '*.nix' -type f -print0 | xargs -0 nixfmt --check
+            touch "$out"
+          '';
+          workflow =
+            pkgs.runCommand "kirios-workflow-tests"
+              {
+                nativeBuildInputs = [
+                  pkgs.python3
+                  pkgs.git
+                ];
+              }
+              ''
+                cp -r ${self} source
+                chmod -R u+w source
+                cd source
+                export HOME="$TMPDIR/home"
+                mkdir -p "$HOME"
+                python3 -m unittest discover -s tests/workflow -v
+                touch "$out"
+              '';
+        }
+        // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+          foundation-vm = pkgs.testers.runNixOSTest (import ./tests/vm/foundation.nix { inherit self; });
+          installer-iso-boot = import ./tests/vm/installer-iso.nix { inherit pkgs self; };
+        }
+      );
+    };
+}

@@ -1,0 +1,45 @@
+name: Foundation checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@d9186cbdca7adedf113a159fa91f725a27866771 # v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - run: nix flake check --no-write-lock-file --no-build --all-systems path:.
+      - run: nix build --no-write-lock-file --no-link path:.#checks.x86_64-linux.evaluation path:.#checks.x86_64-linux.format path:.#checks.x86_64-linux.workflow
+
+  # Only an explicit trusted dispatch runs VM code. No self-hosted PR runner.
+  uefi-boot:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@d9186cbdca7adedf113a159fa91f725a27866771 # v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - run: test -r /dev/kvm && test -w /dev/kvm
+      - run: nix build --no-write-lock-file --no-link --print-out-paths -L path:.#checks.x86_64-linux.foundation-vm path:.#checks.x86_64-linux.installer-iso-boot

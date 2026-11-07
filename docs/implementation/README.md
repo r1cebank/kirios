@@ -1,11 +1,11 @@
 # KiriOS Implementation Planning
 
-Last updated: 2026-11-07. Status: planning complete; implementation not started. The user requested a stop after planning and continuation on a Linux host.
+Last updated: 2026-11-07. Status: M0 foundation passed on the verified Mac/Linux workflow. M1-01 ISO boot passed; M1-02 and later tickets have not started.
 
 ## Read and Resume
 
 1. Read [AGENTS.md](../../AGENTS.md), then [the implementation plan](plan.md).
-2. Check the Linux prerequisites below and [the open decisions](decisions-and-risks.md).
+2. Read [the Mac/Linux development workflow](development-workflow.md), then check prerequisites and [the open decisions](decisions-and-risks.md).
 3. Start with M0 in [the backlog](backlog.md). Work through one milestone at a time.
 4. Follow [the validation guide](validation.md); save actual results in [tests/reports](../../tests/reports/README.md).
 5. Update this status and the backlog after each accepted gate. A blocked gate remains incomplete.
@@ -15,13 +15,16 @@ Last updated: 2026-11-07. Status: planning complete; implementation not started.
 | Area | Observed state |
 |---|---|
 | Source | AGENTS.md, README, 20 numbered specifications, four prompts, six contract/example files, original manifest |
-| Implementation | No flake, lockfile, application source, CI, ISO, or VM tests yet |
+| Implementation | Pinned flake/lock, core/UEFI/capability modules, four host templates, integrated Home Manager, dev shells, CI definitions and real x86 UEFI boot/reboot test; stock-based development ISO and actual x86 UEFI ISO boot; guarded installation and desktop pending |
 | Version control | Git initialized on `main`; public repository [r1cebank/kirios](https://github.com/r1cebank/kirios) configured as `origin` on 2026-11-07 |
 | Planning host | Darwin 27.0.0, arm64; an editing environment, not a verified Linux builder |
 | Tools | Git, SSH, Rust/Cargo, Python and Node found; Nix, QEMU, shellcheck, shfmt and nixfmt not found on PATH |
-| Evidence | [Planning report](../../tests/reports/2026-11-07-planning.md); no Nix, ISO, boot or installation passes claimed |
-| Next action | Establish the Linux build/test environment, then implement M0 |
-| Bootloader | Limine selected for installed systems; [ADR 0008](../adr/0008-limine-bootloader.md); integration and boot tests pending |
+| Remote Linux candidate | CachyOS x86_64 VM under Proxmox, 8 vCPUs, approximately 16 GiB RAM and 307 GiB free; Nix/QEMU and nested diskless KVM smoke test pass |
+| Remote checkout | `$HOME/Documents/kirios`, cloned from the public repository; user requires the checkout to remain under Documents |
+| Evidence | [M0 acceptance](../../tests/reports/2026-11-07-m0-foundation.md): both-architecture evaluation, negative gates, native checks and real x86 Limine UEFI boot/reboot/network pass; installation remains untested; [M1-01 ISO boot](../../tests/reports/2026-11-07-m1-01-installer-iso.md) also passes |
+| Next action | M1-02: no-write preflight and minimal Kiri Setup; stop after the authorized M1-01 slice |
+| Bootloader | Limine 12.5.2 through the locked upstream module; x86 UEFI boot/reboot verified; ARM runtime, installer/generation recovery and Secure Boot remain unverified |
+| Live ISO | Upstream GRUB EFI, UEFI only, Secure Boot must be disabled; local rescue autologin, SSH disabled; guarded installation pending |
 
 No disks were changed, packages installed, or implementation milestones completed during planning. After planning, the user requested public GitHub publication; Git tracking and the remote were established separately. The original planning report remains a historical record of the environment before that setup.
 
@@ -33,25 +36,31 @@ Prefer a native **x86_64 Linux** machine for M0-M2. It may run an existing Linux
 - Provide QEMU x86_64, OVMF/UEFI firmware, and working KVM access for the test user. If Linux itself runs in a VM, verify nested virtualization before scheduling E2E tests.
 - Start with a planning budget of 8 CPU threads, 16-32 GiB RAM and 100 GiB free storage; these are estimates to revisit after the first build, not measured minimums.
 - Keep the source checkout and build artifacts on the Linux filesystem. Use only newly created virtual disks; do not pass host block devices through to the guest.
+- The provided remote checkout must be under the user's Documents folder: `$HOME/Documents/kirios`. Do not create a second checkout at `$HOME/kirios`.
 - Record OS, architecture, Nix/QEMU/firmware versions, virtualization access and storage before the first build. Pin test dependencies through the flake where practical.
 - Inspect the new checkout for local instructions and changes. Establish Git tracking locally if it is still absent; repository hosting and pushing remain separate actions.
 - Keep any SSH builder credentials outside Git, the flake and build logs. Use a narrowly scoped build account if a remote builder is configured.
 
-Exact provisioning commands depend on the Linux distribution. No toolchain installation or host configuration was performed in this planning session. See [validation](validation.md) for proposed readiness checks.
+Exact provisioning commands depend on the Linux distribution. The original planning session installed no tools; the user subsequently provisioned the Linux guest and corrected Proxmox CPU exposure. The [readiness report](../../tests/reports/2026-11-07-linux-readiness.md) records these stages. See [validation](validation.md) for milestone checks.
 
-## Suggested Resume Request
+## Suggested Next Request
 
-> Read AGENTS.md and docs/implementation/README.md, plan.md, backlog.md, validation.md, decisions-and-risks.md, and docs/adr/0008-limine-bootloader.md. Inspect this Linux host and the working tree. Implement M0 only, using the specified 26.05 baseline unless source verification requires a documented change. Use the user-selected Limine bootloader for installed systems and verify its locked upstream integration. Evaluate all four hosts, build and boot vm-test under QEMU/UEFI on disposable storage, and record exact evidence. If M0 passes, report it and identify M1 as the next milestone. Do not touch physical disks or start later features while a gate is failing.
+> Read AGENTS.md, the implementation index, ISO runbook, M1-01 report and M1 backlog. Implement M1-02 only: no-write network/clock/source and safe hardware/disk preflight, minimal Kiri Setup and the shared read-only kirictl hardware probe subset. Keep Mac source/Git authoritative and test on Linux. Do not implement partitioning or execute an InstallPlan; preserve Secure Boot as explicitly unsupported.
 
 ## Planning Documents
 
 | Document | Responsibility |
 |---|---|
+| [Development workflow](development-workflow.md) | Mac source/Git ownership, remote snapshots/jobs, evidence and generated-file retrieval |
+| [Foundation operations](foundation.md) | M0 outputs, template/test boundaries and commands |
+| [Development ISO](installer-iso.md) | M1-01 outputs, boot/access policy, Secure Boot limitation and actual-image test |
+| [Sources and updates](sources-and-updates.md) | Exact input revisions, licenses and deliberate lock updates |
 | [Plan](plan.md) | Product boundaries, architecture and milestone gates |
 | [Backlog](backlog.md) | Ordered implementation slices and acceptance criteria |
 | [Validation](validation.md) | Environments, planned checks, failure tests and report format |
 | [Decisions and risks](decisions-and-risks.md) | Defaults, unresolved choices and when information is needed |
 | [ADR 0007](../adr/0007-delivery-boundaries-and-early-cli.md) | Reconciliation of sequencing conflicts in the original pack |
 | [ADR 0008](../adr/0008-limine-bootloader.md) | User-selected Limine bootloader and required integration/recovery tests |
+| [ADR 0009](../adr/0009-mac-agent-linux-execution-workflow.md) | Mac agent with isolated Linux execution snapshots |
 
 The original [delivery roadmap](../15-delivery-roadmap.md) retains the canonical M0-M8 ticket IDs. Update implementation status here and in the backlog, and update its checkboxes only when the corresponding acceptance evidence exists. Do not interpret old agent prompts as authorization to exceed the current request.

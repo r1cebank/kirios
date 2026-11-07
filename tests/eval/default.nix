@@ -1,0 +1,85 @@
+{ pkgs, self }:
+let
+  lib = pkgs.lib;
+  hosts = lib.getAttrs [
+    "vm-test"
+    "arm-vm"
+    "xps"
+    "thinkstation"
+  ] self.nixosConfigurations;
+  installers = map (name: self.nixosConfigurations.${name}.config) [
+    "installer-x86_64"
+    "installer-aarch64"
+  ];
+  # Remove string context: evaluation must not build other architectures.
+  paths = lib.mapAttrs (
+    _: host: builtins.unsafeDiscardStringContext host.config.system.build.toplevel.drvPath
+  ) hosts;
+  rejected =
+    host: module: message:
+    let
+      candidate = (host.extendModules { modules = [ module ]; }).config;
+    in
+    lib.any (item: item.message == message && !item.assertion) candidate.assertions
+    && !(builtins.tryEval candidate.system.build.toplevel.drvPath).success;
+  results = {
+    inherit paths;
+    installerPaths = map (
+      config: builtins.unsafeDiscardStringContext config.system.build.isoImage.drvPath
+    ) installers;
+    installerDefaults = lib.all (
+      config:
+      config.kirios.installer.enable
+      && config.isoImage.makeEfiBootable
+      && !config.isoImage.makeBiosBootable
+      && !config.services.openssh.enable
+      && !config.boot.loader.limine.enable
+      && !config.boot.swraid.enable
+      && !config.boot.zfs.forceImportRoot
+      && !config.boot.zfs.forceImportAll
+      && config.networking.firewall.enable
+      && config.kirios.installer.sourceMetadata.lockSha256 == builtins.hashFile "sha256" ../../flake.lock
+    ) installers;
+    armSteamRejected = rejected hosts.arm-vm {
+      programs.steam.enable = true;
+    } "KiriOS: Steam requires x86_64-linux and verified graphics.";
+    armNvidiaRejected = rejected hosts.arm-vm {
+      services.xserver.videoDrivers = [ "nvidia" ];
+      hardware.nvidia.open = true;
+    } "KiriOS: NVIDIA requires x86_64-linux and verified NVIDIA hardware.";
+    armExperimentalRejected = rejected hosts.arm-vm {
+      kirios.capabilities.allowExperimentalKernel = true;
+    } "KiriOS: experimental kernels are restricted to x86_64-linux.";
+    unknownX86SteamRejected = rejected hosts.vm-test {
+      programs.steam.enable = true;
+    } "KiriOS: Steam requires x86_64-linux and verified graphics.";
+    unknownX86NvidiaRejected = rejected hosts.vm-test {
+      services.xserver.videoDrivers = [ "nvidia" ];
+      hardware.nvidia.open = true;
+    } "KiriOS: NVIDIA requires x86_64-linux and verified NVIDIA hardware.";
+    baselineChangeRejected = rejected hosts.vm-test {
+      boot.kernelPackages = pkgs.linuxPackages_latest;
+    } "KiriOS: a nonbaseline kernel requires the experimental-kernel flag and recovery testing.";
+    armSafeDefaults =
+      !hosts.arm-vm.config.programs.steam.enable
+      && !(builtins.elem "nvidia" hosts.arm-vm.config.services.xserver.videoDrivers)
+      && hosts.arm-vm.config.boot.loader.limine.efiSupport;
+    lockedAccounts = lib.all (
+      host:
+      host.config.users.users.kirios.password == null
+      && host.config.users.users.kirios.hashedPassword == null
+      && !host.config.services.openssh.enable
+    ) (builtins.attrValues hosts);
+  };
+  passed = lib.all (name: results.${name}) (
+    builtins.filter (
+      name:
+      !(builtins.elem name [
+        "paths"
+        "installerPaths"
+      ])
+    ) (builtins.attrNames results)
+  );
+in
+assert passed;
+pkgs.writeText "kirios-evaluation.json" (builtins.toJSON results)

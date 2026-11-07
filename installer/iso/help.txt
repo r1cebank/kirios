@@ -1,0 +1,31 @@
+KiriOS development rescue image — M1-01
+
+This is a UEFI-only, console-based development image. Disable Secure Boot.
+The live image uses upstream GRUB EFI; installed KiriOS uses Limine.
+The nixos and root accounts have empty passwords. The local nixos account has
+passwordless sudo. SSH is disabled. Treat access to this console as root access.
+
+Kiri Setup, guarded disk selection, source verification and installation are
+not implemented. Do not use this image to install onto physical storage.
+Upstream manual rescue tools are present and can alter disks if invoked.
+
+Read-only diagnostics:
+  nmcli general status
+  nmcli device status
+  ip address
+  ip route
+  dig example.com
+  curl --head https://cache.nixos.org/nix-cache-info
+  timedatectl status
+  timedatectl timesync-status
+  lsblk -o NAME,TYPE,SIZE,MODEL,SERIAL,MOUNTPOINTS
+  lspci -nn
+  lsusb
+  journalctl -b
+  cat /etc/kirios/installer-source.json
+
+Network setup: nmtui (enter Wi-Fi credentials interactively; never put them in
+command arguments, source files or diagnostic logs). Preferences are temporary.
+Network access is needed for future target builds; this image has no offline
+desktop installation payload. Development metadata is provenance, not a signed
+release or an implemented trust check. No project signing keys are included.

@@ -1,6 +1,6 @@
 # ADR 0008: Limine as the Installed-System Bootloader
 
-Date: 2026-11-07. Status: accepted by explicit user choice; implementation and compatibility validation pending.
+Date: 2026-11-07. Status: accepted by explicit user choice; M0 upstream integration, both-architecture evaluation and x86 UEFI boot/reboot verified. Later installer/recovery/ARM runtime gates remain pending.
 
 ## Context
 
@@ -14,6 +14,8 @@ Prefer the upstream module. If the locked release cannot provide the required in
 
 The live ISO's boot chain is a separate integration detail: begin from the pinned upstream installation module and inspect its firmware/boot configuration. Record the live image's actual bootloader in build evidence. This decision does not assume that selecting Limine for the installed system automatically changes the ISO's boot chain.
 
+M1-01 now confirms the live image uses pinned upstream GRUB EFI, with BIOS disabled. This is separate from installed-system Limine and has no Secure Boot signing chain; see [ISO policy](../implementation/installer-iso.md) and [boot evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md).
+
 ## Implementation and Acceptance
 
 - M0: evaluate the intended configuration for both architectures and prove the minimal x86_64 guest boots through Limine under QEMU/UEFI. Record the locked module/package revision and generated boot configuration.
@@ -26,4 +28,4 @@ Secure Boot remains a separate future track requiring a tested trust/signing cha
 
 ## Consequences
 
-The bootloader selection is resolved. Option names, ESP sizing/retention, firmware entry handling, architecture compatibility and repair commands remain implementation checks. No boot files, firmware settings or disks are modified during this planning update. Implementation remains paused pending Linux-host continuation.
+The bootloader selection is resolved. Option names, ESP sizing/retention, firmware entry handling, architecture compatibility and repair commands remain implementation checks. No boot files, firmware settings or disks were modified during the original planning update. The resumed M0 implementation uses only disposable guest images; see [M0 evidence](../../tests/reports/2026-11-07-m0-foundation.md). No physical disk or firmware was changed.

@@ -6,17 +6,17 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 
 **Goal:** a working flake/configuration skeleton, not a fake distribution.
 
-- [ ] M0-01 Create flake outputs (`xps`, `thinkstation`, `arm-vm`, `vm-test`) and lockfile for NixOS 26.05/Home Manager 26.05.
-- [ ] M0-02 Add a minimal core module, generic VM hardware, users/hostname template, UEFI boot and network management.
-- [ ] M0-03 Create architecture gates for graphics/gaming/NVIDIA/certain kernels.
-- [ ] M0-04 Add flake evaluation and formatting checks in CI.
-- [ ] M0-05 Document host unknowns and ADRs; ensure no credentials/source paths in store.
+- [x] M0-01 Create flake outputs (`xps`, `thinkstation`, `arm-vm`, `vm-test`) and lockfile for NixOS 26.05/Home Manager 26.05.
+- [x] M0-02 Add a minimal core module, generic VM hardware, users/hostname template, UEFI boot and network management.
+- [x] M0-03 Create architecture gates for graphics/gaming/NVIDIA/certain kernels.
+- [x] M0-04 Add flake evaluation and formatting checks in CI.
+- [x] M0-05 Document host unknowns and ADRs; ensure no credentials/source paths in store.
 
-**Gate:** `nix flake check` and host evaluation for both architectures; minimal x86_64 VM boots.
+**Gate:** `nix flake check` and host evaluation for both architectures; minimal x86_64 VM boots. Passed on 2026-11-07; see [M0 evidence](../tests/reports/2026-11-07-m0-foundation.md). M1-01 now has separate actual-ISO boot evidence; guarded installation remains pending.
 
 ## M1 · Bootable network installer (first usable slice)
 
-- [ ] M1-01 Build x86_64 custom install ISO from stock NixOS installer module.
+- [x] M1-01 Build x86_64 custom install ISO from stock NixOS installer module. [UEFI ISO boot evidence](../tests/reports/2026-11-07-m1-01-installer-iso.md); Secure Boot disabled, guarded installation not yet implemented.
 - [ ] M1-02 Implement TUI wizard and no-write connectivity/hardware/disk preflight.
 - [ ] M1-03 Implement schema-validated install plan + preview + typed target erase confirmation.
 - [ ] M1-04 Implement one simple Disko GPT + ESP + Btrfs layout; add optional LUKS after unencrypted path passes.

@@ -1,6 +1,6 @@
 # Validation and Evidence Plan
 
-Date: 2026-11-07. Commands in this document are **planned checks**, not execution results. The flake, checks and VM harness do not exist yet. Only the [planning report](../../tests/reports/2026-11-07-planning.md) records observations from this session.
+Date: 2026-11-07. Commands in this document define validation procedures, not execution results. M0 now has a flake, checks and VM harness; see [foundation operations](foundation.md) and [ISO operations](installer-iso.md) for the implemented commands and [reports](../../tests/reports/README.md) for actual observations.
 
 ## Environments
 
@@ -30,31 +30,34 @@ Also record CPU virtualization support, firmware package/path/version and actual
 
 ## Planned M0 Checks
 
-After the real flake exists, run the following on the appropriate Linux environment and save stdout, stderr and exit status. The attribute names are required/planned interfaces, not existing outputs.
+Run the following on Linux and save stdout, stderr and exit status. Inside a Git-free execution snapshot use explicit `path:.` references:
 
 ```sh
-nix flake metadata --json
-nix flake check --no-build
-nix eval --raw .#nixosConfigurations.vm-test.config.system.build.toplevel.drvPath
-nix eval --raw .#nixosConfigurations.arm-vm.config.system.build.toplevel.drvPath
-nix eval --raw .#nixosConfigurations.xps.config.system.build.toplevel.drvPath
-nix eval --raw .#nixosConfigurations.thinkstation.config.system.build.toplevel.drvPath
-nix flake check
+nix flake metadata --json path:.
+nix flake check --no-write-lock-file --no-build --all-systems path:.
+nix eval --raw --no-write-lock-file path:.#nixosConfigurations.vm-test.config.system.build.toplevel.drvPath
+nix eval --raw --no-write-lock-file path:.#nixosConfigurations.arm-vm.config.system.build.toplevel.drvPath
+nix eval --raw --no-write-lock-file path:.#nixosConfigurations.xps.config.system.build.toplevel.drvPath
+nix eval --raw --no-write-lock-file path:.#nixosConfigurations.thinkstation.config.system.build.toplevel.drvPath
+nix flake check --no-write-lock-file -L path:.
 ```
 
 Explicitly evaluate all four hosts; do not assume a platform-filtered check covers both architectures. Run native build checks on their respective runners. Add assertion tests for unsupported feature combinations and inspect the ARM dependency graph for unintended x86/vendor packages.
 
 The M0 VM check must boot the minimal x86_64 system through the selected Limine bootloader under UEFI, reach login and prove networking. Verify locked upstream module/options and architecture support first; see [ADR 0008](../adr/0008-limine-bootloader.md). Use the NixOS test framework where it fits; ordinary module tests supplement, rather than replace, the ISO installation test below.
 
-## Planned M1 ISO and Installation Checks
+## M1 ISO and Planned Installation Checks
 
 ```sh
-nix build .#packages.x86_64-linux.iso
+nix build --no-write-lock-file --no-link path:.#packages.x86_64-linux.iso
+nix build --no-write-lock-file --no-link path:.#checks.x86_64-linux.installer-iso-boot
 ```
 
 Build `.#packages.aarch64-linux.iso` separately on its native Linux builder when available. Record the output store path and ISO SHA-256, lockfile hash and source revision. Define the exact QEMU command only after firmware, disk layout and virtual devices have been selected and pinned; do not copy an untested host-specific firmware path into a runbook.
 
-The harness must:
+M1-01 actual-image boot is implemented and reported separately; it attaches no target disk. The following full-install harness requirements remain future work.
+
+The installation harness must:
 
 1. Create a fresh sparse target disk and a separate sentinel disk with stable distinct virtual serials; attach no physical host devices. Preserve a pristine baseline for negative tests.
 2. Boot the actual built ISO with fresh per-test UEFI variable storage, network and serial capture. Exercise the real frontend-to-executor path and type the guest's exact erase phrase after reviewing the plan.
