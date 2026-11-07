@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import selectors
 import shutil
 import socket
@@ -68,10 +69,45 @@ jq -n --slurpfile metadata /etc/kirios/installer-source.json \
 """
 
 GUEST_EXPORT = r"""
-printf '\nKIRIOS_GUEST_JSON='
-base64 -w0 /tmp/kirios-iso-guest.json
-printf '\nKIRIOS_CHECK_PASSED\n'
+export_evidence() {
+  rc=$?
+  trap - EXIT
+  set +e
+  test -s /tmp/kirios-iso-guest.json || printf '{}\n' > /tmp/kirios-iso-guest.json
+  for entry in hardwareProbe:probe preflight:preflight offlinePreflight:offline; do
+    key=${entry%%:*}
+    file=/tmp/kirios-${entry#*:}.json
+    if test -s "$file" && jq -e 'type == "object"' "$file" >/dev/null; then
+      jq --arg key "$key" --slurpfile value "$file" '. + {($key): $value[0]}' \
+        /tmp/kirios-iso-guest.json > /tmp/kirios-iso-export.json &&
+        mv /tmp/kirios-iso-export.json /tmp/kirios-iso-guest.json
+    fi
+  done
+  printf '\nKIRIOS_GUEST_JSON='
+  base64 -w0 /tmp/kirios-iso-guest.json
+  printf '\n'
+  exit "$rc"
+}
+trap export_evidence EXIT
 """
+
+
+EXIT_MARKER = re.compile(rb"(?:^|\r?\n)KIRIOS_CHECK_EXIT=(\d+)\r?\n")
+
+
+def guest_result(received):
+    """Parse completed diagnostics even when the guest check returned nonzero."""
+    match = EXIT_MARKER.search(received)
+    if match is None:
+        raise ValueError("Guest check has no complete exit marker")
+    lines = received.replace(b"\r\n", b"\n").splitlines()
+    exports = [line for line in lines if line.startswith(b"KIRIOS_GUEST_JSON=")]
+    if len(exports) != 1:
+        raise ValueError("Expected exactly one guest diagnostic export")
+    guest = json.loads(base64.b64decode(exports[0].split(b"=", 1)[1], validate=True))
+    if not isinstance(guest, dict):
+        raise ValueError("Guest diagnostics must be an object")
+    return int(match.group(1)), guest
 
 
 def main():
@@ -140,7 +176,7 @@ def main():
 
         def wait_for(marker, timeout):
             deadline = time.monotonic() + timeout
-            while marker not in received:
+            while not (marker.search(received) if hasattr(marker, "search") else marker in received):
                 if process.poll() is not None:
                     raise RuntimeError(f"QEMU exited {process.returncode} before {marker!r}")
                 if time.monotonic() > deadline:
@@ -170,26 +206,15 @@ def main():
                 wait_for(b"(automatic login)", 240)
                 connection.sendall(b"stty -echo; printf '\\nKIRIOS_CONSOLE_READY\\n'\n")
                 wait_for(b"\r\nKIRIOS_CONSOLE_READY\r\n", 30)
-                payload = base64.b64encode(gzip.compress((guest_check + GUEST_EXPORT).encode(), mtime=0)).decode()
+                payload = base64.b64encode(gzip.compress((GUEST_EXPORT + guest_check).encode(), mtime=0)).decode()
                 if len(payload) > 3600:
                     raise RuntimeError("Compressed console script exceeds safe canonical-input length")
                 connection.sendall((f"printf %s '{payload}' | base64 -d | gzip -d | sudo -n bash; "
                                     "rc=$?; printf '\\nKIRIOS_CHECK_EXIT=%s\\n' \"$rc\"; "
-                                    "if [ \"$rc\" -eq 0 ]; then sudo -n systemctl poweroff; fi\n").encode())
-                wait_for(b"\r\nKIRIOS_CHECK_EXIT=", 180)
-                wait_for(b"\r\nKIRIOS_CHECK_EXIT=0\r\n", 5)
-                normalized = received.replace(b"\r\n", b"\n")
-                guest_line = next(line for line in normalized.splitlines() if line.startswith(b"KIRIOS_GUEST_JSON="))
-                evidence["guest"] = json.loads(base64.b64decode(guest_line.split(b"=", 1)[1]))
-                if evidence["guest"]["metadata"] != json.loads(args.metadata.read_text()):
-                    raise RuntimeError("Booted ISO metadata differs from the flake output")
-                if args.scenario == "preflight":
-                    import jsonschema
-                    from referencing import Registry, Resource
-                    schemas = [json.loads((args.contracts / name).read_text()) for name in ("hardware-probe.schema.json", "preflight.schema.json")]
-                    registry = Registry().with_resources((s["$id"], Resource.from_contents(s)) for s in schemas)
-                    for key, schema in (("hardwareProbe", schemas[0]), ("preflight", schemas[1]), ("offlinePreflight", schemas[1])):
-                        jsonschema.Draft202012Validator(schema, registry=registry).validate(evidence["guest"][key])
+                                    "sudo -n systemctl poweroff\n").encode())
+                wait_for(EXIT_MARKER, 300 if args.require_online else 180)
+                code, evidence["guest"] = guest_result(received)
+                evidence["guestCheckExit"] = code
                 # Continue draining serial output while the same shell command
                 # powers off. Sending another command before readline returns
                 # to its prompt can lose input during terminal mode changes.
@@ -207,9 +232,21 @@ def main():
                             selector.unregister(connection)
                 if process.returncode != 0:
                     raise RuntimeError(f"QEMU poweroff exit {process.returncode}")
+                evidence["cleanPoweroff"] = True
                 evidence["diskHashesAfter"] = {p.name: sha256(p) for p in disk_files}
                 if evidence["diskHashesBefore"] != evidence["diskHashesAfter"]:
                     raise RuntimeError("Preflight changed a disposable target/sentinel disk")
+                if code != 0:
+                    raise RuntimeError(f"Guest check exited {code}; diagnostics retained in evidence.json")
+                if evidence["guest"]["metadata"] != json.loads(args.metadata.read_text()):
+                    raise RuntimeError("Booted ISO metadata differs from the flake output")
+                if args.scenario == "preflight":
+                    import jsonschema
+                    from referencing import Registry, Resource
+                    schemas = [json.loads((args.contracts / name).read_text()) for name in ("hardware-probe.schema.json", "preflight.schema.json")]
+                    registry = Registry().with_resources((s["$id"], Resource.from_contents(s)) for s in schemas)
+                    for key, schema in (("hardwareProbe", schemas[0]), ("preflight", schemas[1]), ("offlinePreflight", schemas[1])):
+                        jsonschema.Draft202012Validator(schema, registry=registry).validate(evidence["guest"][key])
                 evidence["passed"] = True
                 print("PASS: actual ISO UEFI boot, local console, diagnostics, network, metadata and poweroff", flush=True)
             except Exception:

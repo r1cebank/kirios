@@ -57,6 +57,7 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [Development ISO](installer-iso.md) | M1-01 outputs, boot/access policy, Secure Boot limitation and actual-image test |
 | [Read-only preflight](preflight.md) | M1-02 frontends, typed contracts, disk exclusions and network/source checks |
 | [Multi-year support](lts-evaluation.md) | Provider comparison, coverage/trust questions and staged migration plan |
+| [Maintenance model reassessment](maintenance-model.md) | Whether KiriOS should follow supported stable releases or retain one LTS base; recommendation pending policy decision |
 | [Sources and updates](sources-and-updates.md) | Exact input revisions, licenses and deliberate lock updates |
 | [Plan](plan.md) | Product boundaries, architecture and milestone gates |
 | [Backlog](backlog.md) | Ordered implementation slices and acceptance criteria |

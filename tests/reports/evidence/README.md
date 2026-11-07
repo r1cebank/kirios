@@ -10,5 +10,8 @@ source snapshot; later documentation changes alter the flake source hash.
 - [M1-02 no-write ISO](2026-11-07-m1-02-no-write.json): selected successful VM
   observations and disposable disk before/after hashes. The separate failed
   real-online run is described in the report and is not represented as passed.
+- [Online diagnostic follow-up](2026-11-08-online-diagnostics.json): failed
+  real-online check with per-check statuses and matching disposable-disk hashes
+  after clean poweroff; no raw hardware/network diagnostic dump.
 
 Keep raw logs, private connection settings, VM images and ISO files outside Git.

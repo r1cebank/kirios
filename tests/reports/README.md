@@ -24,3 +24,4 @@ Never commit credentials, passwords/hashes, private keys, personal diagnostic du
 | [2026-11-07 M0 foundation](2026-11-07-m0-foundation.md) | Locked inputs, both-architecture evaluation and guards, native checks, real x86 Limine UEFI boot/reboot/network; installer and desktop pending |
 | [2026-11-07 M1-02 preflight](2026-11-07-m1-02-preflight.md) | Partial read-only Rust/contract and actual ISO disk-hash evidence; real-online attempt failed, final gate incomplete and paused for LTS |
 | [2026-11-07 LTS evaluation](2026-11-07-lts-evaluation.md) | Provider research, immutable Cyberus evaluation on both architectures and guest trust inspection; no production migration or candidate build/boot acceptance |
+| [2026-11-08 preflight diagnostics](2026-11-08-preflight-diagnostics.md) | Failed online run now retains per-check JSON and clean-shutdown disk hashes; only source HTTPS fails, final gate remains incomplete |

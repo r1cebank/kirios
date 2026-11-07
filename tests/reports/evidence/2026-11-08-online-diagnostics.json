@@ -1,0 +1,73 @@
+{
+  "sourceSnapshot": "ba5ffff11c315bc2b96d8a05545ce62646109959b713f0747915a3a07dd0d8c8",
+  "passed": false,
+  "guestCheckExit": 1,
+  "cleanPoweroff": true,
+  "isoSha256": "b6808da9c21f96969d7a27e8263fcb1ae311d518a3e3514e359533659cbb40ec",
+  "diskHashesBefore": {
+    "target.raw": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "sentinel.raw": "a99403269203fa0a8670d5796a110899368c29cf2015a2adfd9f267aebede2d3"
+  },
+  "diskHashesAfter": {
+    "target.raw": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "sentinel.raw": "a99403269203fa0a8670d5796a110899368c29cf2015a2adfd9f267aebede2d3"
+  },
+  "preflight": {
+    "ok": false,
+    "checks": [
+      {
+        "id": "architecture",
+        "status": "pass",
+        "message": "Supported Linux architecture."
+      },
+      {
+        "id": "uefi",
+        "status": "pass",
+        "message": "Booted with UEFI."
+      },
+      {
+        "id": "sourceMetadata",
+        "status": "pass",
+        "message": "Embedded lock and input revisions match; provenance only."
+      },
+      {
+        "id": "network",
+        "status": "pass",
+        "message": "NetworkManager reports connected."
+      },
+      {
+        "id": "clock",
+        "status": "pass",
+        "message": "System clock is synchronized."
+      },
+      {
+        "id": "dns",
+        "status": "pass",
+        "message": "Cache and source hostnames resolve."
+      },
+      {
+        "id": "cacheHttps",
+        "status": "pass",
+        "message": "Cache metadata available over verified HTTPS."
+      },
+      {
+        "id": "sourceHttps",
+        "status": "fail",
+        "message": "Pinned Nixpkgs HTTPS source unavailable."
+      },
+      {
+        "id": "disks",
+        "status": "pass",
+        "message": "A disk is available for later explicit review."
+      }
+    ],
+    "checksPassed": false,
+    "installAllowed": false,
+    "sourceAssurance": "development-provenance-only; target release authentication pending M1-03",
+    "error": {
+      "code": "E_PREFLIGHT_BLOCKED",
+      "message": "Network, source, cache or synchronized-clock checks are unavailable.",
+      "recoverable": true
+    }
+  }
+}
