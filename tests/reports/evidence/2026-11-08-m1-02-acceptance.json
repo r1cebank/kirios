@@ -1,0 +1,154 @@
+{
+  "sourceSnapshot": "3013e002956aa534fb3f9c9fe5f42f70ad98621bbeda3f07630a765dedd2c5b1",
+  "job": "1fe328ea62d94281ad08bb7311620efe",
+  "jobExitCode": 0,
+  "passed": true,
+  "guestCheckExit": 0,
+  "cleanPoweroff": true,
+  "isoSha256": "09ab2dd37567872cb1861ed0695c91e174eb983215aad100d99a3ad9a9db0d82",
+  "isoBytes": 1497491456,
+  "qemuVersion": "QEMU emulator version 10.2.4",
+  "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+  "variablesSeedSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+  "efiBinarySha256": "1cd411badd13d1920edbf3eabdca9450a1ddad21fcd1e45db61acc345e71672f",
+  "grubConfigSha256": "0178dca595a76d000418cbc87b76fd6ccd8b5ff92832de4fdfacc6b0c061f8d2",
+  "targetDisksAttached": 2,
+  "requireOnline": true,
+  "diskHashesBefore": {
+    "target.raw": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "sentinel.raw": "353fe1b20a8b22a3777dabb0c0c2ad310337b041ac5b58383743007f0fa62306"
+  },
+  "diskHashesAfter": {
+    "target.raw": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "sentinel.raw": "353fe1b20a8b22a3777dabb0c0c2ad310337b041ac5b58383743007f0fa62306"
+  },
+  "durationSeconds": 83.76,
+  "metadata": {
+    "developmentImage": true,
+    "inputs": {
+      "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+      "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+      "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+    },
+    "installedBootloader": "limine",
+    "installerStage": "M1-02-no-write",
+    "liveBootloader": "upstream-grub-efi",
+    "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+    "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+    "schemaVersion": 1,
+    "secureBootSupported": false,
+    "sourceNarHash": "sha256-AB63aKjgsboQxAIuQkHbXEFdV/TzQnzJ5PmgLoUzKV8=",
+    "system": "x86_64-linux"
+  },
+  "preflight": {
+    "ok": true,
+    "checks": [
+      {
+        "id": "architecture",
+        "status": "pass",
+        "message": "Supported Linux architecture."
+      },
+      {
+        "id": "uefi",
+        "status": "pass",
+        "message": "Booted with UEFI."
+      },
+      {
+        "id": "sourceMetadata",
+        "status": "pass",
+        "message": "Embedded lock and input revisions match; provenance only."
+      },
+      {
+        "id": "network",
+        "status": "pass",
+        "message": "NetworkManager reports connected."
+      },
+      {
+        "id": "clock",
+        "status": "pass",
+        "message": "System clock is synchronized."
+      },
+      {
+        "id": "dns",
+        "status": "pass",
+        "message": "Cache and source hostnames resolve."
+      },
+      {
+        "id": "cacheHttps",
+        "status": "pass",
+        "message": "Cache metadata available over verified HTTPS."
+      },
+      {
+        "id": "sourceHttps",
+        "status": "pass",
+        "message": "Pinned Nixpkgs flake file matches over verified HTTPS."
+      },
+      {
+        "id": "disks",
+        "status": "pass",
+        "message": "A disk is available for later explicit review."
+      }
+    ],
+    "checksPassed": true,
+    "installAllowed": false,
+    "sourceAssurance": "development-provenance-only; target release authentication pending M1-03"
+  },
+  "offlinePreflight": {
+    "ok": false,
+    "checks": [
+      {
+        "id": "architecture",
+        "status": "pass",
+        "message": "Supported Linux architecture."
+      },
+      {
+        "id": "uefi",
+        "status": "pass",
+        "message": "Booted with UEFI."
+      },
+      {
+        "id": "sourceMetadata",
+        "status": "pass",
+        "message": "Embedded lock and input revisions match; provenance only."
+      },
+      {
+        "id": "network",
+        "status": "fail",
+        "message": "NetworkManager is disconnected or unavailable."
+      },
+      {
+        "id": "clock",
+        "status": "pass",
+        "message": "System clock is synchronized."
+      },
+      {
+        "id": "dns",
+        "status": "fail",
+        "message": "Cache/source DNS unavailable or network disconnected."
+      },
+      {
+        "id": "cacheHttps",
+        "status": "fail",
+        "message": "Cache HTTPS or cache metadata validation failed."
+      },
+      {
+        "id": "sourceHttps",
+        "status": "fail",
+        "message": "Pinned Nixpkgs HTTPS fetch or file fingerprint failed."
+      },
+      {
+        "id": "disks",
+        "status": "pass",
+        "message": "A disk is available for later explicit review."
+      }
+    ],
+    "checksPassed": false,
+    "installAllowed": false,
+    "sourceAssurance": "development-provenance-only; target release authentication pending M1-03",
+    "error": {
+      "code": "E_PREFLIGHT_BLOCKED",
+      "message": "Network, source, cache or synchronized-clock checks are unavailable.",
+      "recoverable": true
+    }
+  }
+}

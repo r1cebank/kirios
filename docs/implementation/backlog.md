@@ -1,10 +1,10 @@
 # Ordered Implementation Backlog
 
-Date: 2026-11-07. M0 and M1-01 passed. M1-02 is partially tested, final gate incomplete; later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
+Date: 2026-11-08. M0, M1-01 and M1-02 passed; M1-03 and later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
 
-## Current prerequisite: multi-year maintained base
+## Next work: M1-03 InstallPlan and consent on upstream stable
 
-[ADR 0010](../adr/0010-multi-year-support-requirement.md) records the user's LTS requirement. [Cyberus evaluation](../../tests/reports/2026-11-07-lts-evaluation.md) passes both architectures; the production pin remains unchanged. Follow [the qualification/migration plan](lts-evaluation.md) to establish package coverage, access/redistribution and cache trust, then validate the selected base with native builds and actual UEFI/ISO boots. Preserve M0/M1-01 as historical evidence for their original pin. Complete M1-02's real-online diagnostics/retest before M1-03; no executor work begins during this pause.
+The user accepted [ADR 0011](../adr/0011-supported-stable-release-maintenance.md): retain pinned upstream NixOS 26.05, maintain updates and qualify successor stable releases before support expires. No vendor migration is planned. M1-02 source HTTPS was corrected and actual-ISO acceptance passed; proceed to M1-03. [The maintenance policy](maintenance-model.md) replaces the prior provider-selection prerequisite.
 
 ## M0: Foundation
 
@@ -27,9 +27,9 @@ Gate: all named hosts evaluate, relevant native checks pass, and a minimal x86_6
 ## M1: Guarded Network Installer
 
 - [x] M1-01: Build an x86_64 ISO from the locked upstream installation module. Package network/clock diagnostics, rescue console, installer and source metadata. Boot the actual ISO under UEFI before implementing writes. [Passed evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md); upstream rescue installer only, Kiri Setup begins in M1-02.
-- [ ] M1-02: Implement no-write probe/preflight and minimal Kiri Setup TUI. Cover wired networking, runtime Wi-Fi credentials, clock/DNS/TLS, source/cache access and safe disk enumeration. Implement the small read-only `kirictl hardware probe` subset needed for diagnostics using the same typed probe model.
+- [x] M1-02: Implement no-write probe/preflight and minimal Kiri Setup TUI. Cover wired networking, runtime Wi-Fi credentials, clock/DNS/TLS, source/cache access and safe disk enumeration. Implement the small read-only `kirictl hardware probe` subset needed for diagnostics using the same typed probe model.
 
-  Implemented with successful Rust/contract checks and actual no-write ISO evidence; real-online check failed, final acceptance paused for LTS qualification. See [partial report](../../tests/reports/2026-11-07-m1-02-preflight.md) and [runbook](preflight.md). This checkbox remains open.
+  Passed with eleven Rust tests, eight native workflow tests, both-architecture evaluation and actual UEFI ISO online/offline preflight. Complete disposable-disk hashes stayed unchanged. See [acceptance](../../tests/reports/2026-11-08-m1-02-acceptance.md) and [runbook](preflight.md); physical Wi-Fi remains unqualified.
 
 - [ ] M1-03: Harden and test `InstallPlan` and confirmation protocol before the executor. Add valid/invalid fixtures; define source/hash validation, field constraints, architecture/feature rules and a fresh disk observation. Bind consent to immutable plan content. Freeze the fixture/schema relationship before UI integration.
 - [ ] M1-04: Implement one reviewed GPT + ESP + unencrypted Btrfs layout through pinned Disko. First dry-run the operation preview, then test only inside a disposable VM. Exclude installer/live media, mounted/in-use devices and ambiguous targets. Repeat identity checks after typed confirmation immediately before writes.

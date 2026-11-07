@@ -1,19 +1,13 @@
 # Multi-year Support Evaluation
 
 Reviewed: 2026-11-07; support horizons rechecked 2026-11-08 (Asia/Tokyo).
-The user clarified that the problem is the short support
-window, and requested evaluation of multi-year LTS. Provider selection and a
-production input migration remain pending. Production input declarations and
-the lockfile remain unchanged by this evaluation.
+Status: historical evaluation. The user subsequently accepted supported upstream
+stable NixOS with tested release upgrades in [ADR 0011](../adr/0011-supported-stable-release-maintenance.md).
+No LTS provider was adopted, no migration is planned, and production inputs and
+the lockfile remain unchanged. The comparison below records the earlier research
+for the narrower requirement of retaining one base release for years.
 
-On November 8 the user questioned whether a fixed multi-year base is needed for
-this NixOS desktop. [The maintenance-model reassessment](maintenance-model.md)
-recommends considering tested upgrades across supported upstream stable releases.
-That recommendation is pending a policy decision; it does not adopt a vendor or
-silently revoke ADR 0010. The candidate comparison below addresses the narrower
-requirement of retaining one maintained base release for years.
-
-## Recommendation
+## Earlier recommendation for a fixed multi-year base
 
 Evaluate **Cyberus Linux 26.05 LTS first** for KiriOS. Its public source branch
 makes a compatibility experiment possible without introducing authenticated

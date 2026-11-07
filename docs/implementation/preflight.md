@@ -4,10 +4,11 @@ M1-02 adds a read-only Rust probe and a small terminal menu to the development
 ISO. Installation, target selection, erase confirmation and Disko execution are
 not implemented. This slice does not complete M1 or the desktop MVP.
 
-Status: partial tests passed, final acceptance incomplete after a failed real-online
-check. Work is paused for [multi-year base qualification](lts-evaluation.md).
-See [the dated report](../../tests/reports/2026-11-07-m1-02-preflight.md) for exact
-tested snapshots, failures and the diagnostics/retest still required.
+Status: M1-02 passed the x86_64 no-write VM gate on the accepted
+[supported upstream stable policy](maintenance-model.md).
+See [acceptance evidence](../../tests/reports/2026-11-08-m1-02-acceptance.md) for
+exact snapshots, the corrected source check, actual online/offline results and
+unchanged full disk hashes. Physical Wi-Fi and installation remain unqualified.
 
 ## Frontends and contracts
 
@@ -84,8 +85,11 @@ alone is insufficient; unknown synchronization blocks checks.
 The ISO embeds `installer-source.json` and public `installer-flake.lock` under
 `/etc/kirios`. Strict metadata parsing checks architecture/stage, input commit
 formats, lock-content SHA-256 and matching lock revisions. The source NAR field
-is provenance: this slice does not fetch and authenticate a complete target
-closure or verify a signed release manifest. An HTTPS response is an access
+and the pinned Nixpkgs `flake.nix` SHA-256 are embedded at build time. The HTTPS
+probe requires exact file bytes matching `nixpkgsFlakeSha256`, including leading
+comments; it does not attempt to recognize Nix syntax from the first character.
+The source NAR field is provenance: this slice does not fetch and authenticate a
+complete target closure or verify a signed release manifest. An HTTPS response is an access
 check, not proof of target content. M1-03 must establish trusted target source
 validation before any executor is implemented.
 

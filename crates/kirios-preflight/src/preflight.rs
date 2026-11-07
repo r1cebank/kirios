@@ -73,6 +73,7 @@ pub struct Metadata {
     development_image: bool,
     source_nar_hash: String,
     lock_sha256: String,
+    nixpkgs_flake_sha256: String,
     inputs: BTreeMap<String, String>,
     system: String,
     live_bootloader: String,
@@ -89,7 +90,11 @@ fn source_error() -> Error {
     )
 }
 fn is_revision(value: &str) -> bool {
-    value.len() == 40
+    is_hex_digest(value, 40)
+}
+
+fn is_hex_digest(value: &str, length: usize) -> bool {
+    value.len() == length
         && value
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
@@ -118,6 +123,7 @@ pub fn validate_metadata(metadata: &[u8], lock: &[u8], system: &str) -> Result<M
             .iter()
             .all(|b| b.is_ascii_alphanumeric() || b"+/".contains(b))
         || meta.lock_sha256 != format!("{:x}", Sha256::digest(lock))
+        || !is_hex_digest(&meta.nixpkgs_flake_sha256, 64)
         || meta.inputs.len() != 3
     {
         return Err(source_error());
@@ -235,9 +241,9 @@ pub fn run_preflight(
                 "https://raw.githubusercontent.com/NixOS/nixpkgs/{}/flake.nix",
                 meta.inputs["nixpkgs"]
             );
-            transport
-                .https(&url)
-                .is_some_and(|body| body.trim_start().starts_with('{'))
+            transport.https(&url).is_some_and(|body| {
+                format!("{:x}", Sha256::digest(body.as_bytes())) == meta.nixpkgs_flake_sha256
+            })
         })
     } else {
         false
@@ -288,8 +294,8 @@ pub fn run_preflight(
         check(
             "sourceHttps",
             Some(source_https),
-            "Pinned Nixpkgs source available over verified HTTPS.",
-            "Pinned Nixpkgs HTTPS source unavailable.",
+            "Pinned Nixpkgs flake file matches over verified HTTPS.",
+            "Pinned Nixpkgs HTTPS fetch or file fingerprint failed.",
         ),
         check(
             "disks",
@@ -318,6 +324,8 @@ pub fn collect_preflight() -> Result<Preflight, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    // Nixpkgs legitimately has comments before its opening attribute set.
+    const SOURCE_FLAKE: &str = "# Nixpkgs flake fixture\n# Comment before the expression.\n{ }\n";
     struct Fake {
         online: bool,
         clock: Option<bool>,
@@ -339,7 +347,7 @@ mod tests {
             } else if url.ends_with("nix-cache-info") {
                 Some("StoreDir: /nix/store\n".into())
             } else {
-                Some("{ }".into())
+                Some(SOURCE_FLAKE.into())
             }
         }
     }
@@ -358,7 +366,7 @@ mod tests {
                 )
             })
             .collect();
-        let metadata = serde_json::json!({"schemaVersion":1,"developmentImage":true,"system":"x86_64-linux","installerStage":"M1-02-no-write","liveBootloader":"upstream-grub-efi","installedBootloader":"limine","secureBootSupported":false,"sourceNarHash":"sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","lockSha256":format!("{:x}",Sha256::digest(&lock)),"inputs":inputs});
+        let metadata = serde_json::json!({"schemaVersion":1,"developmentImage":true,"system":"x86_64-linux","installerStage":"M1-02-no-write","liveBootloader":"upstream-grub-efi","installedBootloader":"limine","secureBootSupported":false,"sourceNarHash":"sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","lockSha256":format!("{:x}",Sha256::digest(&lock)),"nixpkgsFlakeSha256":format!("{:x}",Sha256::digest(SOURCE_FLAKE.as_bytes())),"inputs":inputs});
         (serde_json::to_vec(&metadata).unwrap(), lock)
     }
     fn hardware() -> HardwareProbe {
@@ -406,6 +414,42 @@ mod tests {
         assert!(report.error().is_none());
         assert!(!report.install_allowed);
     }
+
+    #[test]
+    fn source_https_requires_exact_pinned_bytes_including_comments() {
+        struct SourceResponse(Option<&'static str>);
+        impl Transport for SourceResponse {
+            fn network_connected(&self) -> Option<bool> {
+                Some(true)
+            }
+            fn clock_synchronized(&self) -> Option<bool> {
+                Some(true)
+            }
+            fn dns(&self, _: &str) -> bool {
+                true
+            }
+            fn https(&self, url: &str) -> Option<String> {
+                if url.ends_with("nix-cache-info") {
+                    Some("StoreDir: /nix/store\n".into())
+                } else {
+                    self.0.map(str::to_owned)
+                }
+            }
+        }
+        let (metadata, lock) = inputs();
+        for (body, expected) in [
+            (Some(SOURCE_FLAKE), true),
+            (Some(""), false),
+            (Some("<html>error</html>"), false),
+            (Some("{ altered = true; }"), false),
+            (None, false),
+        ] {
+            let result = run_preflight(hardware(), &metadata, &lock, &SourceResponse(body));
+            assert_eq!(result.checks_passed, expected);
+            assert_eq!(result.error().map(|e| e.exit), (!expected).then_some(6));
+            assert!(!result.install_allowed);
+        }
+    }
     #[test]
     fn offline_tls_and_unknown_clock_block_without_raw_diagnostics() {
         let (m, l) = inputs();
@@ -439,6 +483,7 @@ mod tests {
         assert!(validate_metadata(&m, b"{}", "x86_64-linux").is_err());
         for (key, value) in [
             ("schemaVersion", serde_json::json!(2)),
+            ("nixpkgsFlakeSha256", serde_json::json!("not-a-fingerprint")),
             ("wifiPassword", serde_json::json!("synthetic-secret-canary")),
             ("system", serde_json::json!("aarch64-linux")),
         ] {

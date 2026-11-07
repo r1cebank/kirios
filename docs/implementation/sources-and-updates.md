@@ -3,10 +3,11 @@
 Initial lock reviewed on 2026-11-07. `flake.lock` is authoritative for revision,
 content hash and follows relationships; do not hand-edit hashes.
 
-The user now requires multi-year maintenance. [ADR 0010](../adr/0010-multi-year-support-requirement.md)
-and [the LTS evaluation](lts-evaluation.md) record the candidate and qualification
-plan. The table below remains the production lock; a temporary Cyberus evaluation
-did not change it or apply vendor trust settings to the Linux builder.
+The user chose supported upstream stable releases with tested upgrades in
+[ADR 0011](../adr/0011-supported-stable-release-maintenance.md); see the
+[maintenance policy](maintenance-model.md). The table below remains the
+production lock. The historical Cyberus evaluation changed neither the lock nor
+the Linux builder's trust settings; no vendor migration is planned.
 
 | Input | Declared source | Locked revision | Source license |
 |---|---|---|---|

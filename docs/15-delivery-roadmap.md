@@ -17,7 +17,7 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 ## M1 · Bootable network installer (first usable slice)
 
 - [x] M1-01 Build x86_64 custom install ISO from stock NixOS installer module. [UEFI ISO boot evidence](../tests/reports/2026-11-07-m1-01-installer-iso.md); Secure Boot disabled, guarded installation not yet implemented.
-- [ ] M1-02 Implement TUI wizard and no-write connectivity/hardware/disk preflight.
+- [x] M1-02 Implement TUI wizard and no-write connectivity/hardware/disk preflight. [Actual-ISO acceptance](../tests/reports/2026-11-08-m1-02-acceptance.md) passed on 2026-11-08; physical Wi-Fi remains unqualified.
 - [ ] M1-03 Implement schema-validated install plan + preview + typed target erase confirmation.
 - [ ] M1-04 Implement one simple Disko GPT + ESP + Btrfs layout; add optional LUKS after unencrypted path passes.
 - [ ] M1-05 Install pinned target closure and validated generated hardware config; reboot into TTY/greeter.

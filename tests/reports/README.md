@@ -22,6 +22,7 @@ Never commit credentials, passwords/hashes, private keys, personal diagnostic du
 | [2026-11-07 remote workflow](2026-11-07-remote-workflow.md) | Mac-source/Linux-job workflow, transfer/recovery guards and tiny native Nix build; historical evidence from before M0 resumed |
 | [2026-11-07 M1-01 installer ISO](2026-11-07-m1-01-installer-iso.md) | Actual x86_64 UEFI ISO boot, local diagnostics/network, source metadata and poweroff; guarded installation and Secure Boot pending |
 | [2026-11-07 M0 foundation](2026-11-07-m0-foundation.md) | Locked inputs, both-architecture evaluation and guards, native checks, real x86 Limine UEFI boot/reboot/network; installer and desktop pending |
-| [2026-11-07 M1-02 preflight](2026-11-07-m1-02-preflight.md) | Partial read-only Rust/contract and actual ISO disk-hash evidence; real-online attempt failed, final gate incomplete and paused for LTS |
+| [2026-11-07 M1-02 preflight](2026-11-07-m1-02-preflight.md) | Historical partial read-only Rust/contract and disk-hash evidence; first online failure and LTS pause, followed by November 8 acceptance |
 | [2026-11-07 LTS evaluation](2026-11-07-lts-evaluation.md) | Provider research, immutable Cyberus evaluation on both architectures and guest trust inspection; no production migration or candidate build/boot acceptance |
-| [2026-11-08 preflight diagnostics](2026-11-08-preflight-diagnostics.md) | Failed online run now retains per-check JSON and clean-shutdown disk hashes; only source HTTPS fails, final gate remains incomplete |
+| [2026-11-08 preflight diagnostics](2026-11-08-preflight-diagnostics.md) | Historical failed online run retains per-check JSON and shutdown disk hashes; source HTTPS isolated before the later fix and acceptance |
+| [2026-11-08 M1-02 acceptance](2026-11-08-m1-02-acceptance.md) | Stable maintenance policy adopted; source fingerprint fix, native checks and actual UEFI ISO online/offline no-write acceptance passed |

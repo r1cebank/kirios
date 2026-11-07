@@ -1,6 +1,6 @@
 # KiriOS Implementation Plan
 
-Date: 2026-11-07. Status: M0 and M1-01 passed; M1-02 partially tested and paused for multi-year support qualification. Guarded installation remains pending.
+Date: 2026-11-08. Status: M0, M1-01 and M1-02 passed; M1-03 is next on supported upstream stable NixOS. Guarded installation remains pending.
 
 ## Goal and Scope
 
@@ -8,7 +8,7 @@ Build a reproducible NixOS distribution through working, testable slices: boot -
 
 The first implementation delivery is M0 followed by M1: a pinned system and a guarded x86_64 VM installer. This is an **installer milestone**, not the MVP. The MVP is reached after M2, when that same installation path boots a usable desktop with Hyprland/UWSM, a minimal Quickshell panel and `kirictl doctor`. [ADR 0007](../adr/0007-delivery-boundaries-and-early-cli.md) explains the sequencing.
 
-The user resumed implementation on 2026-11-07 after workflow verification and authorized continued installer work. M1-02's read-only implementation and partial tests are preserved, but its real-online acceptance failed. The latest instruction prioritizes evaluation of multi-year LTS; [ADR 0010](../adr/0010-multi-year-support-requirement.md) makes base qualification a prerequisite to further installer execution work. No physical-machine installation, personal-profile access, release publishing or experimental tuning is part of this delivery.
+The user resumed implementation on 2026-11-07 after workflow verification and authorized continued installer work. M1-02's initial real-online acceptance failed; the source-file check was corrected and its actual-ISO acceptance subsequently passed. The latest instruction accepts supported upstream stable NixOS with tested release upgrades; [ADR 0011](../adr/0011-supported-stable-release-maintenance.md) supersedes the LTS-provider prerequisite. No physical-machine installation, personal-profile access, release publishing or experimental tuning is part of this delivery.
 
 ## Specification Traceability
 
@@ -30,7 +30,7 @@ The user resumed implementation on 2026-11-07 after workflow verification and au
 
 Use one pinned flake, integrated Home Manager and upstream modules wherever available. The initial lock now selects the specified NixOS 26.05 and Home Manager release-26.05, with Home Manager and Disko following Nixpkgs. See [locked sources and updates](sources-and-updates.md). Disko is pinned for M1 and not executed during M0.
 
-The upstream support window does not meet the user's multi-year requirement. [The LTS assessment](lts-evaluation.md) recommends Cyberus as the first candidate and records a successful temporary evaluation on both architectures. Provider coverage/terms, cache trust and production migration remain unresolved. Keep the current lock until that reviewed migration, then repeat native and UEFI gates; evaluation alone does not qualify the replacement base.
+Follow [the accepted maintenance policy](maintenance-model.md): keep the current upstream stable pin, review updates and qualify supported successor releases before the current release ends support. The LTS evaluation remains historical research; no provider migration or added vendor cache trust is planned. Validate release transitions with native and actual UEFI tests.
 
 Use **Limine** for installed-system UEFI boot, as explicitly selected by the user; see [ADR 0008](../adr/0008-limine-bootloader.md). Verify its upstream integration and both-architecture configuration against the lock in M0. Test current/previous generation boot, installed-disk boot without the ISO and later LUKS unlock before claiming those capabilities. Inspect and document the upstream live ISO's separate boot chain.
 
@@ -49,7 +49,7 @@ Create directories only when the owning slice needs them. Follow [the proposed r
 
 ## Milestones and Gates
 
-M0 passed; see [the acceptance report](../../tests/reports/2026-11-07-m0-foundation.md). M1-01 has [actual ISO boot evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md). [M1-02](../../tests/reports/2026-11-07-m1-02-preflight.md) is implemented and partially tested, with its final gate incomplete and paused for LTS qualification; M1-03 and later tickets are **not started**. The detailed slices are in [the backlog](backlog.md). Never treat evaluation, mock data, an ISO build or a boot screenshot as evidence for a later installation/desktop claim.
+M0 passed; see [the acceptance report](../../tests/reports/2026-11-07-m0-foundation.md). M1-01 has [actual ISO boot evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md). [M1-02](../../tests/reports/2026-11-08-m1-02-acceptance.md) passed its no-write actual-ISO online/offline gate; M1-03 and later tickets are **not started**. The detailed slices are in [the backlog](backlog.md). Never treat evaluation, mock data, an ISO build or a boot screenshot as evidence for a later installation/desktop claim.
 
 | Stage | Deliverable | Required acceptance gate |
 |---|---|---|

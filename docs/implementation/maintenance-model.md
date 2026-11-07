@@ -1,8 +1,8 @@
-# Maintenance Model Reassessment
+# Supported Stable Release Maintenance
 
-Date: 2026-11-08. Status: recommendation for discussion, not an adopted policy
-or replacement of ADR 0010. The user asked whether NixOS's short support window
-makes it unsuitable and whether support matters with Nix's system model.
+Date: 2026-11-08. Status: accepted by the user; [ADR 0011](../adr/0011-supported-stable-release-maintenance.md)
+supersedes ADR 0010. Continue with pinned upstream NixOS 26.05 and qualify
+successive supported stable releases through tested upgrades.
 
 ## Assessment
 
@@ -26,19 +26,19 @@ These properties are documented in the primary sources:
 - [NixOS upgrade and service migration guidance](https://nixos.org/manual/nixos/stable/).
 - [State compatibility is separate from release selection](https://wiki.nixos.org/wiki/FAQ/When_do_I_update_stateVersion).
 
-## Proposed default for this desktop project
+## Adopted default for this desktop project
 
-Prefer maintaining KiriOS across supported stable NixOS releases, with planned
-release transitions and regression tests. This is an engineering recommendation:
+Maintain KiriOS across supported stable NixOS releases, with planned
+release transitions and regression tests. The rationale is that
 the Hyprland/graphics/browser/gaming scope makes a desktop-wide five-year freeze
 and security-backport commitment a substantial additional responsibility.
 Commercial LTS is useful if retaining one base release for years is an actual
 requirement and its covered packages, terms and costs fit this project.
 
-A proposed maintenance contract for the upstream-stable approach is:
+The maintenance policy for the upstream-stable approach is:
 
 1. Review dependency/security updates at least weekly, with urgent vulnerability
-   fixes handled separately; pin each accepted result. This is a proposed work
+   fixes handled separately; pin each accepted result. This is a project work
    cadence, not an SLA or an automation already configured.
 2. Qualify successor stable releases before the current release's end of support.
    Keep Home Manager aligned; review other inputs and application dependencies
@@ -60,10 +60,9 @@ a different distribution before expanding the installer.
 
 ## Effect on current work
 
-No baseline or support decision changes as a result of this assessment alone.
-The production lock is unchanged; Cyberus compatibility evidence remains useful
-but is not a migration decision. [ADR 0010](../adr/0010-multi-year-support-requirement.md)
-and [the LTS comparison](lts-evaluation.md) remain available for an explicit
-choice. Defer provider-specific production changes while this policy is under
-discussion. Read-only preflight diagnosis remains useful under either approach;
-partitioning/executor work still waits for the preceding acceptance gates.
+The production lock is unchanged and no vendor migration is planned.
+[The LTS comparison](lts-evaluation.md) remains historical research. The user
+decision removes the provider-selection pause. M1-02 subsequently passed
+[actual-ISO acceptance](../../tests/reports/2026-11-08-m1-02-acceptance.md);
+M1-03 InstallPlan/consent is next. Partitioning/executor work still waits for
+the preceding gates.

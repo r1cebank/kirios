@@ -1,5 +1,8 @@
 # Preflight Failure Diagnostics Follow-up
 
+Follow-up: [M1-02 acceptance passed](2026-11-08-m1-02-acceptance.md) on 2026-11-08.
+The results below describe the earlier recorded snapshot.
+
 Date: 2026-11-08 (Asia/Tokyo). Status: diagnostic harness fix verified in an
 actual ISO test; real-online preflight acceptance still **failed**. No base
 migration, installation or milestone completion is claimed.

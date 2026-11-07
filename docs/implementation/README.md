@@ -1,12 +1,12 @@
 # KiriOS Implementation Planning
 
-Last updated: 2026-11-08. Status: M0 and M1-01 passed. M1-02 is implemented with partial evidence, final gate incomplete; work is paused for multi-year LTS qualification.
+Last updated: 2026-11-08. Status: M0, M1-01 and M1-02 passed. M1-03 InstallPlan/consent is next under the accepted upstream stable policy.
 
 ## Read and Resume
 
 1. Read [AGENTS.md](../../AGENTS.md), then [the implementation plan](plan.md).
 2. Read [the Mac/Linux development workflow](development-workflow.md), then check prerequisites and [the open decisions](decisions-and-risks.md).
-3. Read [the LTS evaluation](lts-evaluation.md) and [current backlog](backlog.md). Qualify the maintained base before resuming installer execution work.
+3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-02 acceptance is recorded; implement M1-03 before executor work.
 4. Follow [the validation guide](validation.md); save actual results in [tests/reports](../../tests/reports/README.md).
 5. Update this status and the backlog after each accepted gate. A blocked gate remains incomplete.
 
@@ -22,8 +22,8 @@ Last updated: 2026-11-08. Status: M0 and M1-01 passed. M1-02 is implemented with
 | Remote Linux candidate | CachyOS x86_64 VM under Proxmox, 8 vCPUs, approximately 16 GiB RAM and 307 GiB free; Nix/QEMU and nested diskless KVM smoke test pass |
 | Remote checkout | `$HOME/Documents/kirios`, cloned from the public repository; user requires the checkout to remain under Documents |
 | Evidence | [M0 acceptance](../../tests/reports/2026-11-07-m0-foundation.md): both-architecture evaluation, negative gates, native checks and real x86 Limine UEFI boot/reboot/network pass; installation remains untested; [M1-01 ISO boot](../../tests/reports/2026-11-07-m1-01-installer-iso.md) also passes |
-| Current gate | [M1-02 partial report](../../tests/reports/2026-11-07-m1-02-preflight.md): unit/contract and disposable-disk ISO checks passed; real-online acceptance failed and needs better diagnostics/retesting |
-| Next action | [LTS qualification](lts-evaluation.md): Cyberus candidate evaluated on both architectures, provider/coverage/terms and build/boot gates pending; production lock unchanged |
+| Current gate | [M1-02 acceptance](../../tests/reports/2026-11-08-m1-02-acceptance.md): source HTTPS fixed; native checks and actual UEFI ISO online/offline preflight passed; full disposable-disk hashes unchanged |
+| Next action | Implement M1-03 InstallPlan/consent contracts on the current upstream stable pin; [ADR 0011](../adr/0011-supported-stable-release-maintenance.md) removes the LTS pause |
 | Bootloader | Limine 12.5.2 through the locked upstream module; x86 UEFI boot/reboot verified; ARM runtime, installer/generation recovery and Secure Boot remain unverified |
 | Live ISO | Upstream GRUB EFI, UEFI only, Secure Boot must be disabled; local rescue autologin, SSH disabled; guarded installation pending |
 
@@ -46,7 +46,7 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 
 ## Suggested Next Request
 
-> Read AGENTS.md, ADR 0010, the LTS assessment and both latest reports. Qualify the provider's package coverage, access and redistribution model before a reviewed input/trust/provenance migration. Rerun both-architecture evaluation and native boot/ISO checks, diagnose the failed online preflight and complete M1-02 before M1-03. Preserve Mac source/Git authority, Documents-scoped Linux execution and Secure Boot as unsupported.
+> Read AGENTS.md, ADR 0011, the maintenance policy, M1-02 acceptance report and backlog. Implement M1-03 InstallPlan/consent contracts before adding an executor. Keep the upstream stable pin, Mac source/Git authority, Documents-scoped Linux execution and Secure Boot as unsupported.
 
 ## Planning Documents
 
@@ -56,8 +56,8 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [Foundation operations](foundation.md) | M0 outputs, template/test boundaries and commands |
 | [Development ISO](installer-iso.md) | M1-01 outputs, boot/access policy, Secure Boot limitation and actual-image test |
 | [Read-only preflight](preflight.md) | M1-02 frontends, typed contracts, disk exclusions and network/source checks |
-| [Multi-year support](lts-evaluation.md) | Provider comparison, coverage/trust questions and staged migration plan |
-| [Maintenance model reassessment](maintenance-model.md) | Whether KiriOS should follow supported stable releases or retain one LTS base; recommendation pending policy decision |
+| [Historical LTS research](lts-evaluation.md) | Provider comparison and candidate evidence; no migration selected |
+| [Maintenance policy](maintenance-model.md) | Accepted upstream stable release updates, qualification and maintenance ownership |
 | [Sources and updates](sources-and-updates.md) | Exact input revisions, licenses and deliberate lock updates |
 | [Plan](plan.md) | Product boundaries, architecture and milestone gates |
 | [Backlog](backlog.md) | Ordered implementation slices and acceptance criteria |
@@ -66,6 +66,7 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [ADR 0007](../adr/0007-delivery-boundaries-and-early-cli.md) | Reconciliation of sequencing conflicts in the original pack |
 | [ADR 0008](../adr/0008-limine-bootloader.md) | User-selected Limine bootloader and required integration/recovery tests |
 | [ADR 0009](../adr/0009-mac-agent-linux-execution-workflow.md) | Mac agent with isolated Linux execution snapshots |
-| [ADR 0010](../adr/0010-multi-year-support-requirement.md) | Accepted multi-year support requirement; provider selection remains pending |
+| [ADR 0010](../adr/0010-multi-year-support-requirement.md) | Historical LTS requirement, superseded by ADR 0011 |
+| [ADR 0011](../adr/0011-supported-stable-release-maintenance.md) | Accepted maintenance across supported upstream stable releases |
 
 The original [delivery roadmap](../15-delivery-roadmap.md) retains the canonical M0-M8 ticket IDs. Update implementation status here and in the backlog, and update its checkboxes only when the corresponding acceptance evidence exists. Do not interpret old agent prompts as authorization to exceed the current request.

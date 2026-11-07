@@ -1,7 +1,9 @@
 # ADR 0010: Require a Multi-year Maintained Base
 
 Date: 2026-11-07.
-Status: Accepted support requirement; provider selection and migration proposed.
+Status: Superseded on 2026-11-08 by [ADR 0011](0011-supported-stable-release-maintenance.md).
+The following records the earlier decision; the user now chooses supported
+upstream stable releases with tested upgrades.
 
 ## Context
 

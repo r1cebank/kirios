@@ -60,6 +60,7 @@
                   developmentImage = true;
                   sourceNarHash = self.narHash;
                   lockSha256 = builtins.hashFile "sha256" ./flake.lock;
+                  nixpkgsFlakeSha256 = builtins.hashFile "sha256" "${nixpkgs}/flake.nix";
                   inputs = nixpkgs.lib.mapAttrs (_: input: input.rev) {
                     inherit nixpkgs home-manager;
                     inherit (inputs) disko;
