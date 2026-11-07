@@ -1,12 +1,17 @@
-KiriOS development rescue image — M1-01
+KiriOS development preflight image — M1-02
 
 This is a UEFI-only, console-based development image. Disable Secure Boot.
 The live image uses upstream GRUB EFI; installed KiriOS uses Limine.
 The nixos and root accounts have empty passwords. The local nixos account has
 passwordless sudo. SSH is disabled. Treat access to this console as root access.
 
-Kiri Setup, guarded disk selection, source verification and installation are
-not implemented. Do not use this image to install onto physical storage.
+Kiri Setup starts on tty1; run kirios-setup from another rescue console.
+It offers no-write preflight, disk inspection and NetworkManager's interactive
+network UI. It never accepts Wi-Fi credentials as command arguments or JSON.
+Credentials entered in NetworkManager are temporary live-system state in RAM.
+Run kirictl hardware probe --json or kirios-setup --check --json for diagnostics.
+Guarded plan generation, target authentication and installation are pending.
+Passing checks do not authorize disk writes. Do not install onto physical storage.
 Upstream manual rescue tools are present and can alter disks if invoked.
 
 Read-only diagnostics:
@@ -23,9 +28,12 @@ Read-only diagnostics:
   lsusb
   journalctl -b
   cat /etc/kirios/installer-source.json
+  kirictl hardware probe --json
+  kirios-setup --check --json
 
 Network setup: nmtui (enter Wi-Fi credentials interactively; never put them in
 command arguments, source files or diagnostic logs). Preferences are temporary.
 Network access is needed for future target builds; this image has no offline
 desktop installation payload. Development metadata is provenance, not a signed
-release or an implemented trust check. No project signing keys are included.
+release or an authenticated target release. Embedded lock/revision consistency
+is checked; HTTPS probes test availability. No project signing keys are included.

@@ -26,6 +26,12 @@
         "aarch64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
+      mkTools =
+        system:
+        import ./tools/package.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          src = self;
+        };
       mkHost =
         name: system:
         nixpkgs.lib.nixosSystem {
@@ -47,6 +53,8 @@
               nixpkgs.hostPlatform = system;
               kirios.installer = {
                 enable = true;
+                toolsPackage = mkTools system;
+                sourceLock = ./flake.lock;
                 sourceMetadata = {
                   schemaVersion = 1;
                   developmentImage = true;
@@ -78,6 +86,8 @@
 
       packages = forAllSystems (system: {
         iso = (mkInstaller system).config.system.build.isoImage;
+        kirictl = mkTools system;
+        kirios-setup = mkTools system;
       });
 
       nixosConfigurations = {
@@ -105,6 +115,10 @@
               git
               shellcheck
               shfmt
+              cargo
+              rustc
+              rustfmt
+              clippy
             ];
           };
         }
@@ -117,10 +131,24 @@
         in
         {
           evaluation = import ./tests/eval { inherit pkgs self; };
-          format = pkgs.runCommand "kirios-format" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
-            find ${self} -name '*.nix' -type f -print0 | xargs -0 nixfmt --check
-            touch "$out"
-          '';
+          format =
+            pkgs.runCommand "kirios-format"
+              {
+                nativeBuildInputs = [
+                  pkgs.nixfmt
+                  pkgs.cargo
+                  pkgs.rustfmt
+                  pkgs.shellcheck
+                  pkgs.shfmt
+                ];
+              }
+              ''
+                find ${self} -name '*.nix' -type f -print0 | xargs -0 nixfmt --check
+                cargo fmt --manifest-path ${self}/Cargo.toml -- --check
+                shellcheck ${./tests/vm/preflight-check.sh}
+                shfmt -d ${./tests/vm/preflight-check.sh}
+                touch "$out"
+              '';
           workflow =
             pkgs.runCommand "kirios-workflow-tests"
               {
@@ -142,6 +170,10 @@
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
           foundation-vm = pkgs.testers.runNixOSTest (import ./tests/vm/foundation.nix { inherit self; });
           installer-iso-boot = import ./tests/vm/installer-iso.nix { inherit pkgs self; };
+          installer-preflight = import ./tests/vm/installer-iso.nix {
+            inherit pkgs self;
+            scenario = "preflight";
+          };
         }
       );
     };

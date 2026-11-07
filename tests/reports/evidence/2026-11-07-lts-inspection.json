@@ -1,0 +1,125 @@
+{
+  "candidate": "github:Cyberus-Linux/nixpkgs/f570da55f920270253277e4b75d36d995b453461",
+  "configurations": {
+    "installer-aarch64": {
+      "distroName": "KiriOS",
+      "kernel": "6.18.60",
+      "packages": {
+        "curl": {
+          "available": true,
+          "version": "8.23.0"
+        },
+        "hyprland": {
+          "available": true,
+          "version": "0.55.4"
+        },
+        "limine": {
+          "available": true,
+          "version": "12.5.2"
+        },
+        "mesa": {
+          "available": true,
+          "version": "26.1.8"
+        },
+        "networkmanager": {
+          "available": true,
+          "version": "1.56.0"
+        },
+        "pipewire": {
+          "available": true,
+          "version": "1.6.6"
+        },
+        "quickshell": {
+          "available": true,
+          "version": "0.3.0"
+        },
+        "rustc": {
+          "available": true,
+          "version": "1.95.0"
+        },
+        "uwsm": {
+          "available": true,
+          "version": "0.26.4"
+        }
+      },
+      "release": "26.05",
+      "substituters": [
+        "https://cache.cyberus-linux.com/",
+        "https://cache.nixos.org/"
+      ],
+      "system": "aarch64-linux",
+      "trustedPublicKeys": [
+        "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=",
+        "ctrl-os:baPzGxj33zp/P+GAIJXsr8ss9Law+qEEFViX1+flbv8="
+      ],
+      "vendorName": "Cyberus Technology GmbH"
+    },
+    "installer-x86_64": {
+      "distroName": "KiriOS",
+      "kernel": "6.18.60",
+      "packages": {
+        "curl": {
+          "available": true,
+          "version": "8.23.0"
+        },
+        "gamemode": {
+          "available": true,
+          "version": "1.8.2"
+        },
+        "gamescope": {
+          "available": true,
+          "version": "3.16.23"
+        },
+        "hyprland": {
+          "available": true,
+          "version": "0.55.4"
+        },
+        "limine": {
+          "available": true,
+          "version": "12.5.2"
+        },
+        "mesa": {
+          "available": true,
+          "version": "26.1.8"
+        },
+        "networkmanager": {
+          "available": true,
+          "version": "1.56.0"
+        },
+        "pipewire": {
+          "available": true,
+          "version": "1.6.6"
+        },
+        "quickshell": {
+          "available": true,
+          "version": "0.3.0"
+        },
+        "rustc": {
+          "available": true,
+          "version": "1.95.0"
+        },
+        "steam": {
+          "available": true,
+          "version": "1.0.0.85"
+        },
+        "uwsm": {
+          "available": true,
+          "version": "0.26.4"
+        }
+      },
+      "release": "26.05",
+      "substituters": [
+        "https://cache.cyberus-linux.com/",
+        "https://cache.nixos.org/"
+      ],
+      "system": "x86_64-linux",
+      "trustedPublicKeys": [
+        "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=",
+        "ctrl-os:baPzGxj33zp/P+GAIJXsr8ss9Law+qEEFViX1+flbv8="
+      ],
+      "vendorName": "Cyberus Technology GmbH"
+    }
+  },
+  "evaluationOnly": true,
+  "unchangedLockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6"
+}

@@ -16,7 +16,8 @@ Date: 2026-11-07. This register separates specification decisions from implement
 
 | Choice | Rationale / follow-up |
 |---|---|
-| Public GitHub repository: r1cebank/kirios | Explicit user request on 2026-11-07; local `main` branch and `origin` established; later workflow/M0/M1-01 changes remain local until committed/pushed |
+| Public GitHub repository: r1cebank/kirios | Explicit user request on 2026-11-07; local `main` branch and `origin` established; workflow/M0/M1-01 checkpoint committed as `92db4ce`, not pushed at that checkpoint |
+| Multi-year maintained base | Explicit user requirement on 2026-11-07; [ADR 0010](../adr/0010-multi-year-support-requirement.md). Cyberus is the first evaluated candidate, not yet the production provider |
 | Limine installed-system bootloader | Explicit user selection on 2026-11-07; verify locked upstream integration and VM boot/recovery in M0/M1; see [ADR 0008](../adr/0008-limine-bootloader.md) |
 | Mac agent/source with remote x86_64 Linux execution | User-selected setup; [workflow](development-workflow.md) and [ADR 0009](../adr/0009-mac-agent-linux-execution-workflow.md) define hashed snapshots, detached jobs and explicit generated-file retrieval |
 | M0/M1 first; MVP at M2 | Reconciles initial-deliverable wording with sequential gates; see [ADR 0007](../adr/0007-delivery-boundaries-and-early-cli.md) |
@@ -33,6 +34,7 @@ Date: 2026-11-07. This register separates specification decisions from implement
 | Linux distribution, runner ownership and artifact storage | Before M0 | Nix installation and actual KVM/UEFI launch; isolated disposable virtual disks |
 | CI runners and workflow permissions | Before remote CI | Repository is now [r1cebank/kirios](https://github.com/r1cebank/kirios); choose isolated native runners and minimal workflow permissions |
 | Locked revisions and option compatibility | M0-01 resolved | [Source policy](sources-and-updates.md) records exact commits/licenses; M0 evaluates both architectures and native boot |
+| LTS provider and covered package closure | Before further installer execution work | [Assessment](lts-evaluation.md) compares Cyberus and Determinate; require maintenance ownership, access/redistribution terms, reviewed cache trust and candidate build/boot evidence |
 | InstallPlan identity/fingerprint and privilege transport | Before M1 executor | Negative tests for changed disk/plan, injection and concurrent requests; see [contract gaps](backlog.md) |
 | Limine integration and architecture support | M0-02 resolved for evaluation/x86 boot | Upstream module/package verified; x86 UEFI boot/reboot passes. ARM build/boot and installer recovery remain later gates |
 | Minimal Btrfs subvolumes and Limine ESP details | M1-04 | Successful install/reboot, previous-generation boot and repair; verify sizing and retention with the selected layout |
@@ -51,7 +53,9 @@ Date: 2026-11-07. This register separates specification decisions from implement
 |---|---|---|
 | Mac cannot run target Linux builds natively | Local editing/portable checks do not validate x86_64 NixOS | Verified remote workflow now passes native M0 boot/reboot/network; installation remains untested |
 | CI execution not verified | Local CI definitions do not establish hosted-runner success | Immutable actions and hosted jobs are defined; publish/run separately and record actual results. No personal runner accepts PR code |
-| 26.05 support window is short | Release may outlive its supported baseline | Official announcement lists 2026-12-31 end of support; verify status at M0 and before release. If delivery extends beyond support, plan a separately tested lock upgrade/ADR rather than silently changing baseline |
+| Upstream support window is too short | Current pin does not meet the user's multi-year requirement | Upstream support ends 2026-12-31; pause executor work and qualify an LTS provider through [ADR 0010](../adr/0010-multi-year-support-requirement.md), with reviewed input/trust changes and native tests |
+| LTS label mistaken for full desktop coverage | Unmaintained desktop, gaming or separate dependencies despite a maintained base | Establish covered closure and KiriOS-owned exceptions; attribute availability and evaluation are not support commitments |
+| M1-02 real-online test failed | Successful sandbox/offline tests do not establish online acceptance | Preserve partial [evidence](../../tests/reports/2026-11-07-m1-02-preflight.md); export failure diagnostics before aborting, then rerun on the qualified base |
 | Published examples are not locked implementations | Wrong option names or schema assumptions could block build/boot | Inspect exact pinned sources and run real native checks |
 | Limine recovery and ARM runtime remain unverified | Passing x86 prebuilt-VM boot does not qualify installation, prior generations, LUKS or ARM | M1 tests ISO-detached boot/previous generation; M1a tests unlock; ARM needs its own native runner |
 | Development ISO grants local root | Console access bypasses installed-account restrictions; no Secure Boot trust chain | Keep SSH disabled, use isolated VM-only media, and document rescue access/signing limitations in [ISO policy](installer-iso.md) |

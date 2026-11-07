@@ -1,0 +1,151 @@
+{
+  "iso": "/nix/store/2ppglbipd7qlp587w4vq1i8xdl1dafx7-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+  "isoSha256": "54d7daa92dfb99e40a76b236b7c52677b13647cda0604f2af56e3f437ff06bba",
+  "isoBytes": 1497516032,
+  "qemuVersion": "QEMU emulator version 10.2.4",
+  "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+  "variablesSeedSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+  "efiBinarySha256": "1cd411badd13d1920edbf3eabdca9450a1ddad21fcd1e45db61acc345e71672f",
+  "grubConfigSha256": "bb5d4ab57058ea236b0e428737cf7acdbf7c4e01dbe30e6c1cbf3cad51605f02",
+  "targetDisksAttached": 2,
+  "scenario": "preflight",
+  "diskHashesBefore": {
+    "target.raw": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "sentinel.raw": "89611027cc16cd84e9e29dd76c592b69b439a0fbc4b08990bd6a73937977dd7d"
+  },
+  "passed": true,
+  "diskHashesAfter": {
+    "target.raw": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "sentinel.raw": "89611027cc16cd84e9e29dd76c592b69b439a0fbc4b08990bd6a73937977dd7d"
+  },
+  "durationSeconds": 42.63,
+  "sourceSnapshot": "66c33a608fac72d511b9093aec03e88bf9f49a010eedfaff2f85c5fc325d1376",
+  "metadata": {
+    "developmentImage": true,
+    "inputs": {
+      "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+      "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+      "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+    },
+    "installedBootloader": "limine",
+    "installerStage": "M1-02-no-write",
+    "liveBootloader": "upstream-grub-efi",
+    "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+    "schemaVersion": 1,
+    "secureBootSupported": false,
+    "sourceNarHash": "sha256-DuOIL61DDoBmFedlSgvhLB8MS+fn+j3cijl+J+BhYYk=",
+    "system": "x86_64-linux"
+  },
+  "preflight": {
+    "ok": false,
+    "error": {
+      "code": "E_PREFLIGHT_BLOCKED",
+      "message": "Network, source, cache or synchronized-clock checks are unavailable.",
+      "recoverable": true
+    },
+    "checks": [
+      {
+        "id": "architecture",
+        "status": "pass",
+        "message": "Supported Linux architecture."
+      },
+      {
+        "id": "uefi",
+        "status": "pass",
+        "message": "Booted with UEFI."
+      },
+      {
+        "id": "sourceMetadata",
+        "status": "pass",
+        "message": "Embedded lock and input revisions match; provenance only."
+      },
+      {
+        "id": "network",
+        "status": "pass",
+        "message": "NetworkManager reports connected."
+      },
+      {
+        "id": "clock",
+        "status": "fail",
+        "message": "Clock synchronization is required; inspect timedatectl."
+      },
+      {
+        "id": "dns",
+        "status": "fail",
+        "message": "Cache/source DNS unavailable or network disconnected."
+      },
+      {
+        "id": "cacheHttps",
+        "status": "fail",
+        "message": "Cache HTTPS or cache metadata validation failed."
+      },
+      {
+        "id": "sourceHttps",
+        "status": "fail",
+        "message": "Pinned Nixpkgs HTTPS source unavailable."
+      },
+      {
+        "id": "disks",
+        "status": "pass",
+        "message": "A disk is available for later explicit review."
+      }
+    ],
+    "installAllowed": false
+  },
+  "offlinePreflight": {
+    "ok": false,
+    "error": {
+      "code": "E_PREFLIGHT_BLOCKED",
+      "message": "Network, source, cache or synchronized-clock checks are unavailable.",
+      "recoverable": true
+    },
+    "checks": [
+      {
+        "id": "architecture",
+        "status": "pass",
+        "message": "Supported Linux architecture."
+      },
+      {
+        "id": "uefi",
+        "status": "pass",
+        "message": "Booted with UEFI."
+      },
+      {
+        "id": "sourceMetadata",
+        "status": "pass",
+        "message": "Embedded lock and input revisions match; provenance only."
+      },
+      {
+        "id": "network",
+        "status": "fail",
+        "message": "NetworkManager is disconnected or unavailable."
+      },
+      {
+        "id": "clock",
+        "status": "fail",
+        "message": "Clock synchronization is required; inspect timedatectl."
+      },
+      {
+        "id": "dns",
+        "status": "fail",
+        "message": "Cache/source DNS unavailable or network disconnected."
+      },
+      {
+        "id": "cacheHttps",
+        "status": "fail",
+        "message": "Cache HTTPS or cache metadata validation failed."
+      },
+      {
+        "id": "sourceHttps",
+        "status": "fail",
+        "message": "Pinned Nixpkgs HTTPS source unavailable."
+      },
+      {
+        "id": "disks",
+        "status": "pass",
+        "message": "A disk is available for later explicit review."
+      }
+    ],
+    "installAllowed": false
+  }
+}

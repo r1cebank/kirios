@@ -1,11 +1,13 @@
 """Boot the unmodified development ISO through UEFI and its local console.
 
-Linux/KVM only. No target disk, shared host directory, SSH, or test backdoor.
+Linux/KVM only. Preflight attaches disposable target/sentinel image files;
+rescue attaches no target. No host device, shared directory, SSH or test backdoor.
 Firmware variables and console scratch data are disposable; evidence is retained.
 """
 
 import argparse
 import base64
+import gzip
 import hashlib
 import json
 import os
@@ -54,7 +56,7 @@ for var in /sys/firmware/efi/efivars/SecureBoot-*; do
   test "$sb" = 0
 done
 test "$(jq -r .secureBootSupported /etc/kirios/installer-source.json)" = false
-test "$(jq -r .installerStage /etc/kirios/installer-source.json)" = M1-01-rescue-only
+test "$(jq -r .installerStage /etc/kirios/installer-source.json)" = M1-02-no-write
 test -r /etc/kirios/installer-help.txt
 jq -n --slurpfile metadata /etc/kirios/installer-source.json \
   --arg kernel "$(uname -r)" --arg clock "$(timedatectl status)" \
@@ -63,6 +65,9 @@ jq -n --slurpfile metadata /etc/kirios/installer-source.json \
   --arg cmdline "$(cat /proc/cmdline)" --arg secureBoot "$sb" \
   '{metadata:$metadata[0],kernel:$kernel,clock:$clock,network:$network,disks:$disks,cmdline:$cmdline,secureBoot:$secureBoot}' \
   > /tmp/kirios-iso-guest.json
+"""
+
+GUEST_EXPORT = r"""
 printf '\nKIRIOS_GUEST_JSON='
 base64 -w0 /tmp/kirios-iso-guest.json
 printf '\nKIRIOS_CHECK_PASSED\n'
@@ -73,6 +78,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("iso", "qemu", "firmware", "variables", "xorriso", "metadata", "output"):
         parser.add_argument(f"--{name}", required=True, type=Path)
+    parser.add_argument("--scenario", choices=["rescue", "preflight"], default="rescue")
+    parser.add_argument("--mkfs", type=Path)
+    parser.add_argument("--preflight-script", type=Path)
+    parser.add_argument("--contracts", type=Path)
+    parser.add_argument("--require-online", action="store_true",
+                        help="Outside the Nix sandbox, require real DNS/HTTPS/NTP success")
     args = parser.parse_args()
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -95,13 +106,32 @@ def main():
                    "-drive", f"if=pflash,format=raw,unit=1,file={variables}",
                    "-cdrom", str(args.iso), "-boot", "order=d",
                    "-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0"]
+        disk_files = []
+        guest_check = GUEST_CHECK
+        if args.scenario == "preflight":
+            if not all([args.mkfs, args.preflight_script, args.contracts]):
+                parser.error("preflight requires --mkfs, --preflight-script and --contracts")
+            for filename, size in (("target.raw", 16 * 1024**3), ("sentinel.raw", 128 * 1024**2)):
+                path = temp / filename
+                with path.open("wb") as disk:
+                    disk.truncate(size)
+                disk_files.append(path)
+            subprocess.run([str(args.mkfs), "-F", "-q", str(disk_files[1])], check=True)
+            command += ["-device", "virtio-scsi-pci,id=scsi0"]
+            for index, (path, serial_number) in enumerate(zip(disk_files, ["KIRIOS_TARGET_01", "KIRIOS_SENTINEL"])):
+                command += ["-drive", f"if=none,id=disk{index},format=raw,file={path}",
+                            "-device", f"scsi-hd,bus=scsi0.0,drive=disk{index},serial={serial_number}"]
+            online = "export KIRIOS_REQUIRE_ONLINE=1\n" if args.require_online else ""
+            guest_check = GUEST_CHECK.replace("= 0\nsystemctl is-active NetworkManager", "= 2\nsystemctl is-active NetworkManager") + online + args.preflight_script.read_text()
         evidence = {"iso": str(args.iso), "isoSha256": sha256(args.iso),
                     "isoBytes": args.iso.stat().st_size, "qemuArgv": command,
                     "qemuVersion": subprocess.check_output([str(args.qemu), "--version"], text=True).splitlines()[0],
                     "firmwareSha256": sha256(args.firmware), "variablesSeedSha256": sha256(args.variables),
                     "efiBinarySha256": sha256(args.output / "BOOTX64.EFI"),
                     "grubConfigSha256": sha256(args.output / "grub.cfg"),
-                    "targetDisksAttached": 0, "passed": False}
+                    "targetDisksAttached": len(disk_files), "scenario": args.scenario,
+                    "requireOnline": args.require_online,
+                    "diskHashesBefore": {p.name: sha256(p) for p in disk_files}, "passed": False}
         process = None
         connection = socket.socket(socket.AF_UNIX)
         selector = selectors.DefaultSelector()
@@ -140,17 +170,26 @@ def main():
                 wait_for(b"(automatic login)", 240)
                 connection.sendall(b"stty -echo; printf '\\nKIRIOS_CONSOLE_READY\\n'\n")
                 wait_for(b"\r\nKIRIOS_CONSOLE_READY\r\n", 30)
-                payload = base64.b64encode(GUEST_CHECK.encode()).decode()
-                connection.sendall((f"printf %s '{payload}' | base64 -d | sudo -n bash; "
+                payload = base64.b64encode(gzip.compress((guest_check + GUEST_EXPORT).encode(), mtime=0)).decode()
+                if len(payload) > 3600:
+                    raise RuntimeError("Compressed console script exceeds safe canonical-input length")
+                connection.sendall((f"printf %s '{payload}' | base64 -d | gzip -d | sudo -n bash; "
                                     "rc=$?; printf '\\nKIRIOS_CHECK_EXIT=%s\\n' \"$rc\"; "
                                     "if [ \"$rc\" -eq 0 ]; then sudo -n systemctl poweroff; fi\n").encode())
-                wait_for(b"\r\nKIRIOS_CHECK_EXIT=", 120)
+                wait_for(b"\r\nKIRIOS_CHECK_EXIT=", 180)
                 wait_for(b"\r\nKIRIOS_CHECK_EXIT=0\r\n", 5)
                 normalized = received.replace(b"\r\n", b"\n")
                 guest_line = next(line for line in normalized.splitlines() if line.startswith(b"KIRIOS_GUEST_JSON="))
                 evidence["guest"] = json.loads(base64.b64decode(guest_line.split(b"=", 1)[1]))
                 if evidence["guest"]["metadata"] != json.loads(args.metadata.read_text()):
                     raise RuntimeError("Booted ISO metadata differs from the flake output")
+                if args.scenario == "preflight":
+                    import jsonschema
+                    from referencing import Registry, Resource
+                    schemas = [json.loads((args.contracts / name).read_text()) for name in ("hardware-probe.schema.json", "preflight.schema.json")]
+                    registry = Registry().with_resources((s["$id"], Resource.from_contents(s)) for s in schemas)
+                    for key, schema in (("hardwareProbe", schemas[0]), ("preflight", schemas[1]), ("offlinePreflight", schemas[1])):
+                        jsonschema.Draft202012Validator(schema, registry=registry).validate(evidence["guest"][key])
                 # Continue draining serial output while the same shell command
                 # powers off. Sending another command before readline returns
                 # to its prompt can lose input during terminal mode changes.
@@ -168,6 +207,9 @@ def main():
                             selector.unregister(connection)
                 if process.returncode != 0:
                     raise RuntimeError(f"QEMU poweroff exit {process.returncode}")
+                evidence["diskHashesAfter"] = {p.name: sha256(p) for p in disk_files}
+                if evidence["diskHashesBefore"] != evidence["diskHashesAfter"]:
+                    raise RuntimeError("Preflight changed a disposable target/sentinel disk")
                 evidence["passed"] = True
                 print("PASS: actual ISO UEFI boot, local console, diagnostics, network, metadata and poweroff", flush=True)
             except Exception:

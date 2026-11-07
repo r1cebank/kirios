@@ -11,7 +11,7 @@ Use `YYYY-MM-DD-milestone-or-topic.md` filenames. Include:
 - Negative/safety tests, real versus mock providers and security implications.
 - Failures, unrun checks, hardware unknowns and next ticket.
 
-Never commit credentials, passwords/hashes, keys, personal diagnostic dumps, VM disks, ISO files or full unreviewed logs. Reports must describe the limits of rollback and data recovery where relevant.
+Never commit credentials, passwords/hashes, private keys, personal diagnostic dumps, VM disks, ISO files or full unreviewed logs. Public cache verification keys may be recorded explicitly as reviewed trust evidence. Reports must describe the limits of rollback and data recovery where relevant.
 
 ## Report Index
 
@@ -22,3 +22,5 @@ Never commit credentials, passwords/hashes, keys, personal diagnostic dumps, VM 
 | [2026-11-07 remote workflow](2026-11-07-remote-workflow.md) | Mac-source/Linux-job workflow, transfer/recovery guards and tiny native Nix build; historical evidence from before M0 resumed |
 | [2026-11-07 M1-01 installer ISO](2026-11-07-m1-01-installer-iso.md) | Actual x86_64 UEFI ISO boot, local diagnostics/network, source metadata and poweroff; guarded installation and Secure Boot pending |
 | [2026-11-07 M0 foundation](2026-11-07-m0-foundation.md) | Locked inputs, both-architecture evaluation and guards, native checks, real x86 Limine UEFI boot/reboot/network; installer and desktop pending |
+| [2026-11-07 M1-02 preflight](2026-11-07-m1-02-preflight.md) | Partial read-only Rust/contract and actual ISO disk-hash evidence; real-online attempt failed, final gate incomplete and paused for LTS |
+| [2026-11-07 LTS evaluation](2026-11-07-lts-evaluation.md) | Provider research, immutable Cyberus evaluation on both architectures and guest trust inspection; no production migration or candidate build/boot acceptance |

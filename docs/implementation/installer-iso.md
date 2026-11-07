@@ -1,8 +1,9 @@
 # Development Installer ISO
 
-Date: 2026-11-07. Scope: M1-01, a console rescue/diagnostics image based on the
-locked upstream minimal installation module. Kiri Setup, guarded installation,
-Disko execution and target desktop installation remain later tickets. Upstream
+Date: 2026-11-07. Scope: development console rescue and M1-02 no-write Kiri Setup,
+based on the locked upstream minimal installation module. See the
+[preflight runbook](preflight.md) for current frontends and contracts. Guarded
+installation, Disko execution and target desktop installation remain later tickets. Upstream
 `nixos-install` and manual rescue tools are present; they are not the guarded
 KiriOS installation path.
 
@@ -15,19 +16,23 @@ KiriOS installation path.
 | `nixosConfigurations.installer-x86_64` / `installer-aarch64` | Live system configurations, separate from installed host templates |
 | `nixosModules.installer` | Upstream minimal ISO import with opt-in `kirios.installer.enable` additions |
 | `checks.x86_64-linux.installer-iso-boot` | Boots the actual package ISO through UEFI/KVM using its local console |
+| `checks.x86_64-linux.installer-preflight` | Boots the same ISO with disposable target/sentinel images; validates probes, offline failure and unchanged disk hashes |
 
 The ISO imports `nixos/modules/installer/cd-dvd/installation-cd-minimal.nix`
 from the Nixpkgs revision in [the source policy](sources-and-updates.md). It does
 not import installed-system core/Home Manager, storage templates or Limine
 configuration. It keeps the stock upstream kernel/hardware support and
 NetworkManager, adds DNS/TLS/hardware diagnostic tools, and includes
-`/etc/kirios/installer-help.txt` and `/etc/kirios/installer-source.json`.
+`/etc/kirios/installer-help.txt`, `/etc/kirios/installer-source.json` and the public
+`/etc/kirios/installer-flake.lock`. Kiri Setup starts on tty1; other consoles
+retain the rescue shell.
 
 Source metadata records the exact input commits, SHA-256 of `flake.lock`, source
 NAR hash, architecture and current implementation stage. There is no private
 builder address, user credential, signing key or local source path in it. This
 is development provenance, not an authenticated release manifest or an
-implemented source-verification gate. Source hashes include documentation, so
+complete target-source authentication gate. M1-02 validates metadata structure,
+lock digest and matching revisions, and checks fixed source/cache HTTPS access. Source hashes include documentation, so
 later documentation changes can produce a different ISO; use the acceptance
 report's exact snapshot and artifact hash when reproducing an observation.
 
@@ -102,9 +107,9 @@ for exact tested snapshots, artifact hashes and limitations.
 The Nix result contains `evidence.json`, `serial.log`, `qemu.log`, `grub.cfg`,
 `BOOTX64.EFI` and `eltorito.txt`. Keep ISO and firmware binaries on Linux; fetch
 only small, reviewed evidence through a job working directory when needed.
-Full `nix flake check` now includes this expensive ISO check on x86_64. CI's
-evaluation job remains light; trusted manual dispatch runs foundation and ISO
-boot tests. A workflow definition is not a completed hosted CI run.
+Full `nix flake check` includes both expensive ISO checks on x86_64. CI's
+evaluation job builds the Rust tools and light checks; trusted manual dispatch
+runs foundation, ISO boot and preflight tests. A workflow definition is not a completed hosted CI run.
 
 ARM ISO evaluation preserves the output and configuration boundary. Build/boot,
 firmware and console behavior on ARM remain unrun until a native ARM Linux

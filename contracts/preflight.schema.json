@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kirios:preflight:1",
+  "title": "Kiri Setup diagnostic preflight envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^req-"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hardware": {
+          "$ref": "urn:kirios:hardware-probe:1#/$defs/hardware"
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 9,
+          "maxItems": 9,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "enum": [
+                  "architecture",
+                  "uefi",
+                  "sourceMetadata",
+                  "network",
+                  "clock",
+                  "dns",
+                  "cacheHttps",
+                  "sourceHttps",
+                  "disks"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "unknown"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "message"
+            ]
+          }
+        },
+        "checksPassed": {
+          "type": "boolean"
+        },
+        "installAllowed": {
+          "const": false
+        },
+        "sourceAssurance": {
+          "const": "development-provenance-only; target release authentication pending M1-03"
+        }
+      },
+      "required": [
+        "hardware",
+        "checks",
+        "checksPassed",
+        "installAllowed",
+        "sourceAssurance"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "E_ARGUMENTS",
+            "E_UNSUPPORTED",
+            "E_PROBE_UNAVAILABLE",
+            "E_SOURCE_INVALID",
+            "E_NO_REVIEW_DISK",
+            "E_PREFLIGHT_BLOCKED"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "recoverable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "recoverable"
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "ok",
+    "requestId",
+    "warnings"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "error": false
+        }
+      },
+      "else": {
+        "required": [
+          "error"
+        ]
+      }
+    }
+  ]
+}

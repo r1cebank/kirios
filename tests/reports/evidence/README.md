@@ -1,0 +1,14 @@
+# Selected Machine-readable Evidence
+
+These small JSON files contain reviewed public observations from the dated
+reports, not full logs or release artifacts. Match each result to its recorded
+source snapshot; later documentation changes alter the flake source hash.
+
+- [LTS inspection](2026-11-07-lts-inspection.json): immutable candidate, evaluated
+  versions, guest cache URLs/public verification keys and unchanged production
+  lock digest. Evaluation only; no provider coverage or runtime guarantee.
+- [M1-02 no-write ISO](2026-11-07-m1-02-no-write.json): selected successful VM
+  observations and disposable disk before/after hashes. The separate failed
+  real-online run is described in the report and is not represented as passed.
+
+Keep raw logs, private connection settings, VM images and ISO files outside Git.

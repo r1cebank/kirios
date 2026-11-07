@@ -16,7 +16,7 @@ let
         liveBootloader = "upstream-grub-efi";
         installedBootloader = "limine";
         secureBootSupported = false;
-        installerStage = "M1-01-rescue-only";
+        installerStage = "M1-02-no-write";
       }
     )
   );
@@ -29,6 +29,14 @@ in
     sourceMetadata = lib.mkOption {
       type = lib.types.attrs;
       description = "Public provenance supplied by the locked flake, without credentials or local paths.";
+    };
+    toolsPackage = lib.mkOption {
+      type = lib.types.package;
+      description = "Pinned Kiri Setup and kirictl read-only tools.";
+    };
+    sourceLock = lib.mkOption {
+      type = lib.types.path;
+      description = "Public flake lock matching the embedded metadata.";
     };
   };
 
@@ -67,24 +75,34 @@ in
       "flakes"
     ];
 
-    environment.systemPackages = with pkgs; [
+    environment.systemPackages = [
+      cfg.toolsPackage
+    ]
+    ++ (with pkgs; [
       curl
       dnsutils
       jq
       openssl
       pciutils
       usbutils
-    ];
+    ]);
     environment.etc = {
       "kirios/installer-source.json".source = metadata;
       "kirios/installer-help.txt".source = ./help.txt;
+      "kirios/installer-flake.lock".source = cfg.sourceLock;
     };
+    environment.loginShellInit = ''
+      if [ "$(tty)" = /dev/tty1 ] && [ "$(id -un)" = nixos ]; then
+        ${cfg.toolsPackage}/bin/kirios-setup
+      fi
+    '';
     system.build.kiriosInstallerMetadata = metadata;
     services.getty.helpLine = lib.mkForce ''
-      KiriOS development rescue image (M1-01).
+      KiriOS development preflight image (M1-02).
       Local nixos/root accounts have empty passwords; nixos has passwordless sudo.
       SSH is disabled. Secure Boot must be disabled.
-      Kiri Setup and guarded installation are not implemented yet.
+      Run kirios-setup for no-write checks; kirictl hardware probe --json for diagnostics.
+      Guarded installation is not implemented yet. Kiri Setup starts on tty1.
       Read: cat /etc/kirios/installer-help.txt
     '';
   };

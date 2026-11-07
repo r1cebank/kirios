@@ -51,11 +51,12 @@ The M0 VM check must boot the minimal x86_64 system through the selected Limine 
 ```sh
 nix build --no-write-lock-file --no-link path:.#packages.x86_64-linux.iso
 nix build --no-write-lock-file --no-link path:.#checks.x86_64-linux.installer-iso-boot
+nix build --no-write-lock-file --no-link path:.#checks.x86_64-linux.installer-preflight
 ```
 
 Build `.#packages.aarch64-linux.iso` separately on its native Linux builder when available. Record the output store path and ISO SHA-256, lockfile hash and source revision. Define the exact QEMU command only after firmware, disk layout and virtual devices have been selected and pinned; do not copy an untested host-specific firmware path into a runbook.
 
-M1-01 actual-image boot is implemented and reported separately; it attaches no target disk. The following full-install harness requirements remain future work.
+M1-01 actual-image boot is implemented and reported separately; it attaches no target disk. M1-02 adds the actual-ISO no-write test with two disposable images, schema checks and before/after disk hashes; see [preflight operations](preflight.md). The following full-install harness requirements remain future work.
 
 The installation harness must:
 

@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kirios:hardware-probe:1",
+  "title": "kirictl hardware probe envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^req-"
+    },
+    "data": {
+      "$ref": "#/$defs/hardware"
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "E_ARGUMENTS",
+            "E_UNSUPPORTED",
+            "E_PROBE_UNAVAILABLE",
+            "E_SOURCE_INVALID",
+            "E_NO_REVIEW_DISK",
+            "E_PREFLIGHT_BLOCKED"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "recoverable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "recoverable"
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "ok",
+    "requestId",
+    "warnings"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "error": false
+        }
+      },
+      "else": {
+        "required": [
+          "error"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "system": {
+          "enum": [
+            "x86_64-linux",
+            "aarch64-linux"
+          ]
+        },
+        "uefi": {
+          "type": "boolean"
+        },
+        "secureBoot": {
+          "enum": [
+            "enabled",
+            "disabled",
+            "unknown",
+            "not-uefi"
+          ]
+        },
+        "virtualMachine": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "container": {
+          "type": "boolean"
+        },
+        "disks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/blockDevice"
+          }
+        },
+        "installAllowed": {
+          "const": false
+        }
+      },
+      "required": [
+        "system",
+        "uefi",
+        "secureBoot",
+        "virtualMachine",
+        "container",
+        "disks",
+        "installAllowed"
+      ]
+    },
+    "blockDevice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/dev/"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "majorMinor": {
+          "type": "string",
+          "pattern": "^\\d+:\\d+$"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "serial": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "filesystem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "removable": {
+          "type": "boolean"
+        },
+        "mountpoints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "byId": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/dev/disk/by-id/"
+          }
+        },
+        "holders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "eligibleForReview": {
+          "type": "boolean"
+        },
+        "exclusionReasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "kind",
+        "parent",
+        "majorMinor",
+        "sizeBytes",
+        "model",
+        "serial",
+        "filesystem",
+        "readOnly",
+        "removable",
+        "mountpoints",
+        "byId",
+        "holders",
+        "eligibleForReview",
+        "exclusionReasons"
+      ]
+    }
+  }
+}

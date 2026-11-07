@@ -26,7 +26,7 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
       - run: nix flake check --no-write-lock-file --no-build --all-systems path:.
-      - run: nix build --no-write-lock-file --no-link path:.#checks.x86_64-linux.evaluation path:.#checks.x86_64-linux.format path:.#checks.x86_64-linux.workflow
+      - run: nix build --no-write-lock-file --no-link path:.#checks.x86_64-linux.evaluation path:.#checks.x86_64-linux.format path:.#checks.x86_64-linux.workflow path:.#packages.x86_64-linux.kirictl
 
   # Only an explicit trusted dispatch runs VM code. No self-hosted PR runner.
   uefi-boot:
@@ -42,4 +42,4 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
       - run: test -r /dev/kvm && test -w /dev/kvm
-      - run: nix build --no-write-lock-file --no-link --print-out-paths -L path:.#checks.x86_64-linux.foundation-vm path:.#checks.x86_64-linux.installer-iso-boot
+      - run: nix build --no-write-lock-file --no-link --print-out-paths -L path:.#checks.x86_64-linux.foundation-vm path:.#checks.x86_64-linux.installer-iso-boot path:.#checks.x86_64-linux.installer-preflight

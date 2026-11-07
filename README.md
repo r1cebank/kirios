@@ -1,7 +1,7 @@
 # KiriOS: Agent Build Pack
 
-**Status:** M0 foundation and x86_64 development ISO boot tested; guarded installation and desktop pending.<br>
-**Baseline:** NixOS 26.05, pinned via `flake.lock`.<br>
+**Status:** M0 and M1-01 passed; M1-02 partially tested and paused for multi-year LTS selection.<br>
+**Baseline:** Upstream NixOS 26.05 remains pinned; an LTS provider is under evaluation.<br>
 **Initial specification:** 2026-10-12.  
 **KiriOS branding revision:** 2026-10-13.  
 **Project name:** **KiriOS** (canonical); **namespace:** `kirios`; **management CLI:** `kirictl`.  
@@ -10,13 +10,15 @@
 
 ## Implementation planning
 
-As of **2026-11-07**, the Mac-agent/Linux-execution workflow and M0 foundation are implemented. All four hosts evaluate; the minimal x86_64 guest boots and reboots through Limine under UEFI with local networking. M1-01 adds the stock-based rescue ISO and actual UEFI boot; guarded installation is next. The usable desktop MVP requires M2.
+As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and M1-01 ISO boot have passed their recorded gates. M1-02 adds read-only diagnostics and Kiri Setup with successful disposable-disk tests, but its final gate remains incomplete after an unsuccessful real-online check. The user requested multi-year LTS: Cyberus is the first candidate and passes both-architecture evaluation; production inputs remain unchanged pending coverage/trust review and build/boot qualification. Guarded installation and the M2 desktop MVP remain pending.
 
 - [Planning index and Linux handoff](docs/implementation/README.md)
 - [Mac agent and remote Linux workflow](docs/implementation/development-workflow.md)
 - [M0 foundation operations](docs/implementation/foundation.md)
 - [Development ISO and Secure Boot policy](docs/implementation/installer-iso.md)
 - [M1-01 ISO boot evidence](tests/reports/2026-11-07-m1-01-installer-iso.md)
+- [Read-only preflight implementation](docs/implementation/preflight.md) and [partial M1-02 evidence](tests/reports/2026-11-07-m1-02-preflight.md)
+- [Multi-year LTS comparison and migration plan](docs/implementation/lts-evaluation.md) and [evaluation evidence](tests/reports/2026-11-07-lts-evaluation.md)
 - [Locked sources and update policy](docs/implementation/sources-and-updates.md)
 - [M0 acceptance evidence](tests/reports/2026-11-07-m0-foundation.md)
 - [Implementation plan](docs/implementation/plan.md)
@@ -35,7 +37,7 @@ The numbered specifications below remain the product baseline. The planning docu
 
 Build a reproducible, approachable NixOS distribution with a fast **network-assisted ISO installation**, first-boot **home/environment sync**, polished **Hyprland + Quickshell** desktop, **kirictl** management CLI, safe **Performance Center** widget, and optional **Steam/Proton/Gamescope gaming session**. Optimize *measured performance and efficiency*, not benchmark theater.
 
-The repository contains specifications, contracts, an implementation backlog, a pinned foundation and VM tests. It includes a development rescue ISO; guarded installation, desktop, production signing keys and the management application remain unimplemented. Secure Boot must be disabled. Physical-host configurations are unqualified evaluation templates.
+The repository contains specifications, contracts, an implementation backlog, a pinned foundation and VM tests. Its development ISO includes read-only Kiri Setup and `kirictl hardware probe`; guarded installation, desktop, production signing keys and other management commands remain unimplemented. Secure Boot must be disabled. Physical-host configurations are unqualified evaluation templates.
 
 ## Read first, in order
 

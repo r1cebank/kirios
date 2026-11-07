@@ -1,12 +1,12 @@
 # KiriOS Implementation Planning
 
-Last updated: 2026-11-07. Status: M0 foundation passed on the verified Mac/Linux workflow. M1-01 ISO boot passed; M1-02 and later tickets have not started.
+Last updated: 2026-11-08. Status: M0 and M1-01 passed. M1-02 is implemented with partial evidence, final gate incomplete; work is paused for multi-year LTS qualification.
 
 ## Read and Resume
 
 1. Read [AGENTS.md](../../AGENTS.md), then [the implementation plan](plan.md).
 2. Read [the Mac/Linux development workflow](development-workflow.md), then check prerequisites and [the open decisions](decisions-and-risks.md).
-3. Start with M0 in [the backlog](backlog.md). Work through one milestone at a time.
+3. Read [the LTS evaluation](lts-evaluation.md) and [current backlog](backlog.md). Qualify the maintained base before resuming installer execution work.
 4. Follow [the validation guide](validation.md); save actual results in [tests/reports](../../tests/reports/README.md).
 5. Update this status and the backlog after each accepted gate. A blocked gate remains incomplete.
 
@@ -15,14 +15,15 @@ Last updated: 2026-11-07. Status: M0 foundation passed on the verified Mac/Linux
 | Area | Observed state |
 |---|---|
 | Source | AGENTS.md, README, 20 numbered specifications, four prompts, six contract/example files, original manifest |
-| Implementation | Pinned flake/lock, core/UEFI/capability modules, four host templates, integrated Home Manager, dev shells, CI definitions and real x86 UEFI boot/reboot test; stock-based development ISO and actual x86 UEFI ISO boot; guarded installation and desktop pending |
+| Implementation | Pinned foundation, four host templates, integrated Home Manager and real x86 UEFI boot/reboot; development ISO with read-only Rust probe/preflight and Kiri Setup. Guarded installation and desktop pending |
 | Version control | Git initialized on `main`; public repository [r1cebank/kirios](https://github.com/r1cebank/kirios) configured as `origin` on 2026-11-07 |
 | Planning host | Darwin 27.0.0, arm64; an editing environment, not a verified Linux builder |
 | Tools | Git, SSH, Rust/Cargo, Python and Node found; Nix, QEMU, shellcheck, shfmt and nixfmt not found on PATH |
 | Remote Linux candidate | CachyOS x86_64 VM under Proxmox, 8 vCPUs, approximately 16 GiB RAM and 307 GiB free; Nix/QEMU and nested diskless KVM smoke test pass |
 | Remote checkout | `$HOME/Documents/kirios`, cloned from the public repository; user requires the checkout to remain under Documents |
 | Evidence | [M0 acceptance](../../tests/reports/2026-11-07-m0-foundation.md): both-architecture evaluation, negative gates, native checks and real x86 Limine UEFI boot/reboot/network pass; installation remains untested; [M1-01 ISO boot](../../tests/reports/2026-11-07-m1-01-installer-iso.md) also passes |
-| Next action | M1-02: no-write preflight and minimal Kiri Setup; stop after the authorized M1-01 slice |
+| Current gate | [M1-02 partial report](../../tests/reports/2026-11-07-m1-02-preflight.md): unit/contract and disposable-disk ISO checks passed; real-online acceptance failed and needs better diagnostics/retesting |
+| Next action | [LTS qualification](lts-evaluation.md): Cyberus candidate evaluated on both architectures, provider/coverage/terms and build/boot gates pending; production lock unchanged |
 | Bootloader | Limine 12.5.2 through the locked upstream module; x86 UEFI boot/reboot verified; ARM runtime, installer/generation recovery and Secure Boot remain unverified |
 | Live ISO | Upstream GRUB EFI, UEFI only, Secure Boot must be disabled; local rescue autologin, SSH disabled; guarded installation pending |
 
@@ -45,7 +46,7 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 
 ## Suggested Next Request
 
-> Read AGENTS.md, the implementation index, ISO runbook, M1-01 report and M1 backlog. Implement M1-02 only: no-write network/clock/source and safe hardware/disk preflight, minimal Kiri Setup and the shared read-only kirictl hardware probe subset. Keep Mac source/Git authoritative and test on Linux. Do not implement partitioning or execute an InstallPlan; preserve Secure Boot as explicitly unsupported.
+> Read AGENTS.md, ADR 0010, the LTS assessment and both latest reports. Qualify the provider's package coverage, access and redistribution model before a reviewed input/trust/provenance migration. Rerun both-architecture evaluation and native boot/ISO checks, diagnose the failed online preflight and complete M1-02 before M1-03. Preserve Mac source/Git authority, Documents-scoped Linux execution and Secure Boot as unsupported.
 
 ## Planning Documents
 
@@ -54,6 +55,8 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [Development workflow](development-workflow.md) | Mac source/Git ownership, remote snapshots/jobs, evidence and generated-file retrieval |
 | [Foundation operations](foundation.md) | M0 outputs, template/test boundaries and commands |
 | [Development ISO](installer-iso.md) | M1-01 outputs, boot/access policy, Secure Boot limitation and actual-image test |
+| [Read-only preflight](preflight.md) | M1-02 frontends, typed contracts, disk exclusions and network/source checks |
+| [Multi-year support](lts-evaluation.md) | Provider comparison, coverage/trust questions and staged migration plan |
 | [Sources and updates](sources-and-updates.md) | Exact input revisions, licenses and deliberate lock updates |
 | [Plan](plan.md) | Product boundaries, architecture and milestone gates |
 | [Backlog](backlog.md) | Ordered implementation slices and acceptance criteria |
@@ -62,5 +65,6 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [ADR 0007](../adr/0007-delivery-boundaries-and-early-cli.md) | Reconciliation of sequencing conflicts in the original pack |
 | [ADR 0008](../adr/0008-limine-bootloader.md) | User-selected Limine bootloader and required integration/recovery tests |
 | [ADR 0009](../adr/0009-mac-agent-linux-execution-workflow.md) | Mac agent with isolated Linux execution snapshots |
+| [ADR 0010](../adr/0010-multi-year-support-requirement.md) | Accepted multi-year support requirement; provider selection remains pending |
 
 The original [delivery roadmap](../15-delivery-roadmap.md) retains the canonical M0-M8 ticket IDs. Update implementation status here and in the backlog, and update its checkboxes only when the corresponding acceptance evidence exists. Do not interpret old agent prompts as authorization to exceed the current request.

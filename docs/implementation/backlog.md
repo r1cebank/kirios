@@ -1,6 +1,10 @@
 # Ordered Implementation Backlog
 
-Date: 2026-11-07. M0 and M1-01 passed; M1-02 and later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
+Date: 2026-11-07. M0 and M1-01 passed. M1-02 is partially tested, final gate incomplete; later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
+
+## Current prerequisite: multi-year maintained base
+
+[ADR 0010](../adr/0010-multi-year-support-requirement.md) records the user's LTS requirement. [Cyberus evaluation](../../tests/reports/2026-11-07-lts-evaluation.md) passes both architectures; the production pin remains unchanged. Follow [the qualification/migration plan](lts-evaluation.md) to establish package coverage, access/redistribution and cache trust, then validate the selected base with native builds and actual UEFI/ISO boots. Preserve M0/M1-01 as historical evidence for their original pin. Complete M1-02's real-online diagnostics/retest before M1-03; no executor work begins during this pause.
 
 ## M0: Foundation
 
@@ -24,6 +28,9 @@ Gate: all named hosts evaluate, relevant native checks pass, and a minimal x86_6
 
 - [x] M1-01: Build an x86_64 ISO from the locked upstream installation module. Package network/clock diagnostics, rescue console, installer and source metadata. Boot the actual ISO under UEFI before implementing writes. [Passed evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md); upstream rescue installer only, Kiri Setup begins in M1-02.
 - [ ] M1-02: Implement no-write probe/preflight and minimal Kiri Setup TUI. Cover wired networking, runtime Wi-Fi credentials, clock/DNS/TLS, source/cache access and safe disk enumeration. Implement the small read-only `kirictl hardware probe` subset needed for diagnostics using the same typed probe model.
+
+  Implemented with successful Rust/contract checks and actual no-write ISO evidence; real-online check failed, final acceptance paused for LTS qualification. See [partial report](../../tests/reports/2026-11-07-m1-02-preflight.md) and [runbook](preflight.md). This checkbox remains open.
+
 - [ ] M1-03: Harden and test `InstallPlan` and confirmation protocol before the executor. Add valid/invalid fixtures; define source/hash validation, field constraints, architecture/feature rules and a fresh disk observation. Bind consent to immutable plan content. Freeze the fixture/schema relationship before UI integration.
 - [ ] M1-04: Implement one reviewed GPT + ESP + unencrypted Btrfs layout through pinned Disko. First dry-run the operation preview, then test only inside a disposable VM. Exclude installer/live media, mounted/in-use devices and ambiguous targets. Repeat identity checks after typed confirmation immediately before writes.
 - [ ] M1-05: Build/fetch the pinned target before destruction where feasible, install generated and validated target/hardware configuration, set account credentials through protected runtime input, install Limine and save non-secret source metadata. Verify closure/mount/ESP state, then offer reboot. Prove ISO-detached boot, current/previous generation boot and rescue repair. Never encode passwords/hashes as Nix strings.
