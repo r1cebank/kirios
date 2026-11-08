@@ -29,7 +29,7 @@ The image includes Nix CLI, networking/Wi-Fi tools, SSH/recovery utilities, TUI 
 ## Execution phases
 
 1. **Preflight, no disk writes:** UEFI/arch, real target identity, AC power guidance, clock, DNS/TLS, caches accessible, release integrity verification, required payload prefetch where feasible, target flake evaluation, key availability.
-2. **Plan generation:** typed `InstallPlan v1` JSON (see contracts), validate schema and host capabilities; provide `--dry-run` output and full disk operation diff.
+2. **Plan generation:** typed `InstallPlan v2` JSON (see contracts and [ADR 0012](adr/0012-install-plan-and-consent.md)), validate schema and host capabilities; provide read-only preview and full disk operation diff. The initial proposal was v1; it was replaced before any implementation accepted it.
 3. **Destructive stage:** explicit interactive confirmation with disk ID, Disko format/mount. No generic `curl | sh`. Journal sensitive-free results.
 4. **System stage:** `nixos-install` against generated configuration, generated host hardware configuration and proper ESP/LUKS mounts, create account securely, install bootloader, validate closure/ESP.
 5. **Completion:** unmount, save non-secret installer report and pinned source revision on target, reboot only after user approval.
@@ -42,7 +42,7 @@ Do not concatenate an untrusted disk path into shell. Use stable `/dev/disk/by-i
 
 - Use NixOS's installation ISO module as the base; add `installer` service or autostart only on a safe live TTY. The normal rescue shell remains available.
 - Installer frontend and executor communicate over a typed serialized plan (JSON/IPC); executor owns all privileged operations.
-- Install source must be a **pinned Git revision or signed release manifest**, not a floating branch that can change while installation is running.
+- Install source must be a **complete verified content hash of the ISO-pinned development snapshot**, a verified pinned Git revision, or a verified signed release manifest; never a floating branch. The implemented v2 development protocol accepts only the ISO-pinned NAR hash plus exact lock hash; signed releases remain future work. See [ADR 0012](adr/0012-install-plan-and-consent.md).
 - Optionally support offline artifact cache later; network-enabled install is core v1.
 - Persist progress in RAM and optional destination `/var/lib/kirios/install-journal.json` only after filesystem mounts; do not misrepresent interrupted formatting as safe resume.
 - Include “Install in VM” workflow with sparse virtual disk and OVMF UEFI; emit artifact hashes/manifest.

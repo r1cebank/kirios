@@ -26,3 +26,4 @@ Never commit credentials, passwords/hashes, private keys, personal diagnostic du
 | [2026-11-07 LTS evaluation](2026-11-07-lts-evaluation.md) | Provider research, immutable Cyberus evaluation on both architectures and guest trust inspection; no production migration or candidate build/boot acceptance |
 | [2026-11-08 preflight diagnostics](2026-11-08-preflight-diagnostics.md) | Historical failed online run retains per-check JSON and shutdown disk hashes; source HTTPS isolated before the later fix and acceptance |
 | [2026-11-08 M1-02 acceptance](2026-11-08-m1-02-acceptance.md) | Stable maintenance policy adopted; source fingerprint fix, native checks and actual UEFI ISO online/offline no-write acceptance passed |
+| [2026-11-08 M1-03 plan review](2026-11-08-m1-03-plan-review.md) | Read-only v2 plan/source/consent implementation and portable checks; native/actual-ISO acceptance blocked by Mac SSH-agent signing |

@@ -16,7 +16,7 @@ let
         liveBootloader = "upstream-grub-efi";
         installedBootloader = "limine";
         secureBootSupported = false;
-        installerStage = "M1-02-no-write";
+        installerStage = "M1-03-no-write";
       }
     )
   );
@@ -37,6 +37,10 @@ in
     sourceLock = lib.mkOption {
       type = lib.types.path;
       description = "Public flake lock matching the embedded metadata.";
+    };
+    sourceTree = lib.mkOption {
+      type = lib.types.path;
+      description = "Exact public development source tree matching the embedded NAR hash.";
     };
   };
 
@@ -90,6 +94,7 @@ in
       "kirios/installer-source.json".source = metadata;
       "kirios/installer-help.txt".source = ./help.txt;
       "kirios/installer-flake.lock".source = cfg.sourceLock;
+      "kirios/install-source".source = cfg.sourceTree;
     };
     environment.loginShellInit = ''
       if [ "$(tty)" = /dev/tty1 ] && [ "$(id -un)" = nixos ]; then
@@ -98,7 +103,7 @@ in
     '';
     system.build.kiriosInstallerMetadata = metadata;
     services.getty.helpLine = lib.mkForce ''
-      KiriOS development preflight image (M1-02).
+      KiriOS development preflight and plan-review image (M1-03).
       Local nixos/root accounts have empty passwords; nixos has passwordless sudo.
       SSH is disabled. Secure Boot must be disabled.
       Run kirios-setup for no-write checks; kirictl hardware probe --json for diagnostics.

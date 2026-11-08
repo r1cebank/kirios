@@ -1,12 +1,12 @@
 # KiriOS Implementation Planning
 
-Last updated: 2026-11-08. Status: M0, M1-01 and M1-02 passed. M1-03 InstallPlan/consent is next under the accepted upstream stable policy.
+Last updated: 2026-11-08. Status: M0, M1-01 and M1-02 passed. M1-03 has a read-only implementation and portable tests; Linux/actual-ISO acceptance is pending Mac SSH-agent unlock.
 
 ## Read and Resume
 
 1. Read [AGENTS.md](../../AGENTS.md), then [the implementation plan](plan.md).
 2. Read [the Mac/Linux development workflow](development-workflow.md), then check prerequisites and [the open decisions](decisions-and-risks.md).
-3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-02 acceptance is recorded; implement M1-03 before executor work.
+3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-02 acceptance is recorded; finish M1-03 native acceptance before executor work.
 4. Follow [the validation guide](validation.md); save actual results in [tests/reports](../../tests/reports/README.md).
 5. Update this status and the backlog after each accepted gate. A blocked gate remains incomplete.
 
@@ -23,7 +23,7 @@ Last updated: 2026-11-08. Status: M0, M1-01 and M1-02 passed. M1-03 InstallPlan/
 | Remote checkout | `$HOME/Documents/kirios`, cloned from the public repository; user requires the checkout to remain under Documents |
 | Evidence | [M0 acceptance](../../tests/reports/2026-11-07-m0-foundation.md): both-architecture evaluation, negative gates, native checks and real x86 Limine UEFI boot/reboot/network pass; installation remains untested; [M1-01 ISO boot](../../tests/reports/2026-11-07-m1-01-installer-iso.md) also passes |
 | Current gate | [M1-02 acceptance](../../tests/reports/2026-11-08-m1-02-acceptance.md): source HTTPS fixed; native checks and actual UEFI ISO online/offline preflight passed; full disposable-disk hashes unchanged |
-| Next action | Implement M1-03 InstallPlan/consent contracts on the current upstream stable pin; [ADR 0011](../adr/0011-supported-stable-release-maintenance.md) removes the LTS pause |
+| Next action | Unlock Mac SSH agent, then run M1-03 pinned Linux formatting/native/evaluation/actual-ISO acceptance; [partial checkpoint](../../tests/reports/2026-11-08-m1-03-plan-review.md). No M1-04 writes before acceptance |
 | Bootloader | Limine 12.5.2 through the locked upstream module; x86 UEFI boot/reboot verified; ARM runtime, installer/generation recovery and Secure Boot remain unverified |
 | Live ISO | Upstream GRUB EFI, UEFI only, Secure Boot must be disabled; local rescue autologin, SSH disabled; guarded installation pending |
 
@@ -46,7 +46,7 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 
 ## Suggested Next Request
 
-> Read AGENTS.md, ADR 0011, the maintenance policy, M1-02 acceptance report and backlog. Implement M1-03 InstallPlan/consent contracts before adding an executor. Keep the upstream stable pin, Mac source/Git authority, Documents-scoped Linux execution and Secure Boot as unsupported.
+> Read AGENTS.md, ADRs 0011/0012, the InstallPlan contract, M1-03 partial report and backlog. Restore SSH-agent signing for the existing Linux connection, run pinned formatting and retrieve/review corrections, then sync and complete M1-03 native checks and actual-ISO no-write acceptance. Keep its checkbox open until evidence passes. No executor before that gate; preserve Mac source/Git authority, Documents-scoped Linux execution and Secure Boot as unsupported.
 
 ## Planning Documents
 
@@ -56,6 +56,7 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [Foundation operations](foundation.md) | M0 outputs, template/test boundaries and commands |
 | [Development ISO](installer-iso.md) | M1-01 outputs, boot/access policy, Secure Boot limitation and actual-image test |
 | [Read-only preflight](preflight.md) | M1-02 frontends, typed contracts, disk exclusions and network/source checks |
+| [InstallPlan and consent](install-plan.md) | M1-03 v2 plan, source verification, preview/review, privilege boundary and pending Linux gate |
 | [Historical LTS research](lts-evaluation.md) | Provider comparison and candidate evidence; no migration selected |
 | [Maintenance policy](maintenance-model.md) | Accepted upstream stable release updates, qualification and maintenance ownership |
 | [Sources and updates](sources-and-updates.md) | Exact input revisions, licenses and deliberate lock updates |
@@ -68,5 +69,6 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [ADR 0009](../adr/0009-mac-agent-linux-execution-workflow.md) | Mac agent with isolated Linux execution snapshots |
 | [ADR 0010](../adr/0010-multi-year-support-requirement.md) | Historical LTS requirement, superseded by ADR 0011 |
 | [ADR 0011](../adr/0011-supported-stable-release-maintenance.md) | Accepted maintenance across supported upstream stable releases |
+| [ADR 0012](../adr/0012-install-plan-and-consent.md) | Strict VM plan v2 and read-only in-process consent |
 
 The original [delivery roadmap](../15-delivery-roadmap.md) retains the canonical M0-M8 ticket IDs. Update implementation status here and in the backlog, and update its checkboxes only when the corresponding acceptance evidence exists. Do not interpret old agent prompts as authorization to exceed the current request.

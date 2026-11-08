@@ -39,6 +39,7 @@ let
       && !config.boot.zfs.forceImportAll
       && config.networking.firewall.enable
       && config.kirios.installer.sourceMetadata.lockSha256 == builtins.hashFile "sha256" ../../flake.lock
+      && toString config.kirios.installer.sourceTree == toString self
       &&
         config.kirios.installer.sourceMetadata.nixpkgsFlakeSha256
         == builtins.hashFile "sha256" "${self.inputs.nixpkgs}/flake.nix"

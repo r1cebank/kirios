@@ -3,6 +3,11 @@
 Initial lock reviewed on 2026-11-07. `flake.lock` is authoritative for revision,
 content hash and follows relationships; do not hand-edit hashes.
 
+M1-03's development plan/source fixtures deliberately include the current lock
+digest and a frozen plan fingerprint. An intentional lock transition must update
+those public test values and rerun both the Rust and independent schema/vector
+checks; never change expected hashes merely to hide a failed integrity check.
+
 The user chose supported upstream stable releases with tested upgrades in
 [ADR 0011](../adr/0011-supported-stable-release-maintenance.md); see the
 [maintenance policy](maintenance-model.md). The table below remains the

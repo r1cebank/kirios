@@ -71,8 +71,8 @@ impl Preflight {
 pub struct Metadata {
     schema_version: u8,
     development_image: bool,
-    source_nar_hash: String,
-    lock_sha256: String,
+    pub(crate) source_nar_hash: String,
+    pub(crate) lock_sha256: String,
     nixpkgs_flake_sha256: String,
     inputs: BTreeMap<String, String>,
     system: String,
@@ -93,11 +93,22 @@ fn is_revision(value: &str) -> bool {
     is_hex_digest(value, 40)
 }
 
-fn is_hex_digest(value: &str, length: usize) -> bool {
+pub(crate) fn is_hex_digest(value: &str, length: usize) -> bool {
     value.len() == length
         && value
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+pub(crate) fn is_sha256_sri(value: &str) -> bool {
+    value.strip_prefix("sha256-").is_some_and(|sri| {
+        sri.len() == 44
+            && sri.ends_with('=')
+            && sri.as_bytes()[..42]
+                .iter()
+                .all(|b| b.is_ascii_alphanumeric() || b"+/".contains(b))
+            && b"AEIMQUYcgkosw048".contains(&sri.as_bytes()[42])
+    })
 }
 
 pub fn validate_metadata(metadata: &[u8], lock: &[u8], system: &str) -> Result<Metadata, Error> {
@@ -106,22 +117,14 @@ pub fn validate_metadata(metadata: &[u8], lock: &[u8], system: &str) -> Result<M
     }
     let meta: Metadata = serde_json::from_slice(metadata).map_err(|_| source_error())?;
     let locked: serde_json::Value = serde_json::from_slice(lock).map_err(|_| source_error())?;
-    let sri = meta
-        .source_nar_hash
-        .strip_prefix("sha256-")
-        .ok_or_else(source_error)?;
     if meta.schema_version != 1
         || !meta.development_image
         || meta.system != system
-        || meta.installer_stage != "M1-02-no-write"
+        || meta.installer_stage != "M1-03-no-write"
         || meta.secure_boot_supported
         || meta.live_bootloader != "upstream-grub-efi"
         || meta.installed_bootloader != "limine"
-        || sri.len() != 44
-        || !sri.ends_with('=')
-        || !sri.as_bytes()[..43]
-            .iter()
-            .all(|b| b.is_ascii_alphanumeric() || b"+/".contains(b))
+        || !is_sha256_sri(&meta.source_nar_hash)
         || meta.lock_sha256 != format!("{:x}", Sha256::digest(lock))
         || !is_hex_digest(&meta.nixpkgs_flake_sha256, 64)
         || meta.inputs.len() != 3
@@ -310,7 +313,7 @@ pub fn run_preflight(
         checks,
         checks_passed,
         install_allowed: false,
-        source_assurance: "development-provenance-only; target release authentication pending M1-03",
+        source_assurance: "development-provenance-only; full source verification requires plan validation",
     }
 }
 
@@ -366,7 +369,7 @@ mod tests {
                 )
             })
             .collect();
-        let metadata = serde_json::json!({"schemaVersion":1,"developmentImage":true,"system":"x86_64-linux","installerStage":"M1-02-no-write","liveBootloader":"upstream-grub-efi","installedBootloader":"limine","secureBootSupported":false,"sourceNarHash":"sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","lockSha256":format!("{:x}",Sha256::digest(&lock)),"nixpkgsFlakeSha256":format!("{:x}",Sha256::digest(SOURCE_FLAKE.as_bytes())),"inputs":inputs});
+        let metadata = serde_json::json!({"schemaVersion":1,"developmentImage":true,"system":"x86_64-linux","installerStage":"M1-03-no-write","liveBootloader":"upstream-grub-efi","installedBootloader":"limine","secureBootSupported":false,"sourceNarHash":"sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","lockSha256":format!("{:x}",Sha256::digest(&lock)),"nixpkgsFlakeSha256":format!("{:x}",Sha256::digest(SOURCE_FLAKE.as_bytes())),"inputs":inputs});
         (serde_json::to_vec(&metadata).unwrap(), lock)
     }
     fn hardware() -> HardwareProbe {

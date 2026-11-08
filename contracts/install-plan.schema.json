@@ -1,61 +1,255 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/kirios/install-plan.schema.json",
-  "title": "KiriOS InstallPlan v1",
-  "description": "Data validation only; executor MUST independently re-identify physical disk and require typed confirmation.",
+  "$id": "urn:kirios:install-plan:2",
+  "title": "KiriOS VM InstallPlan v2",
+  "description": "Read-only plan contract. Requires live source/device validation; never an installation authorization.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "release", "target", "disk", "account", "features"],
+  "required": [
+    "schemaVersion",
+    "release",
+    "target",
+    "disk",
+    "account",
+    "features"
+  ],
   "properties": {
-    "schemaVersion": {"const": 1},
+    "schemaVersion": {
+      "const": 2
+    },
     "release": {
-      "type": "object", "additionalProperties": false,
-      "required": ["gitRevision", "flakeLockSha256"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceNarHash",
+        "flakeLockSha256"
+      ],
       "properties": {
-        "gitRevision": {"type": "string", "minLength": 7, "maxLength": 64},
-        "flakeLockSha256": {"type": "string", "minLength": 32}
+        "sourceNarHash": {
+          "type": "string",
+          "pattern": "^sha256-[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$(?![\\s\\S])"
+        },
+        "flakeLockSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        }
       }
     },
     "target": {
-      "type": "object", "additionalProperties": false,
-      "required": ["hostProfile", "architecture", "uefi"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hostProfile",
+        "architecture",
+        "uefi"
+      ],
       "properties": {
-        "hostProfile": {"enum": ["xps", "thinkstation", "arm-vm", "vm-test"]},
-        "architecture": {"enum": ["x86_64-linux", "aarch64-linux"]},
-        "uefi": {"const": true}
+        "hostProfile": {
+          "enum": [
+            "vm-test",
+            "arm-vm"
+          ]
+        },
+        "architecture": {
+          "enum": [
+            "x86_64-linux",
+            "aarch64-linux"
+          ]
+        },
+        "uefi": {
+          "const": true
+        }
       }
     },
     "disk": {
-      "type": "object", "additionalProperties": false,
-      "required": ["byIdPath", "sizeBytes", "erase", "filesystem", "encryption"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "byIdPath",
+        "model",
+        "serial",
+        "sizeBytes",
+        "erase",
+        "layout",
+        "filesystem",
+        "encryption"
+      ],
       "properties": {
-        "byIdPath": {"type": "string", "pattern": "^/dev/disk/by-id/[^/]+$"},
-        "model": {"type": "string", "maxLength": 128},
-        "serial": {"type": ["string", "null"], "maxLength": 128},
-        "sizeBytes": {"type": "integer", "minimum": 8589934592},
-        "erase": {"const": true},
-        "filesystem": {"const": "btrfs"},
-        "encryption": {"enum": ["luks2", "none"]}
+        "byIdPath": {
+          "type": "string",
+          "maxLength": 216,
+          "pattern": "^/dev/disk/by-id/[A-Za-z0-9_+:.=-]{1,200}$(?![\\s\\S])",
+          "not": {
+            "anyOf": [
+              {
+                "enum": [
+                  "/dev/disk/by-id/.",
+                  "/dev/disk/by-id/.."
+                ]
+              },
+              {
+                "pattern": "-part[0-9]+$(?![\\s\\S])"
+              }
+            ]
+          }
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~](?:[ -~]*[!-~])?$(?![\\s\\S])"
+        },
+        "serial": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~](?:[ -~]*[!-~])?$(?![\\s\\S])"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 17179869184,
+          "maximum": 9007199254740991
+        },
+        "erase": {
+          "const": true
+        },
+        "layout": {
+          "const": "gpt-esp1g-btrfs-v1"
+        },
+        "filesystem": {
+          "const": "btrfs"
+        },
+        "encryption": {
+          "const": "none"
+        }
       }
     },
     "account": {
-      "type": "object", "additionalProperties": false,
-      "required": ["username", "hostname", "locale", "timezone"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "username",
+        "hostname",
+        "locale",
+        "timezone"
+      ],
       "properties": {
-        "username": {"type": "string", "pattern": "^[a-z_][a-z0-9_-]{0,31}$"},
-        "hostname": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"},
-        "locale": {"type": "string", "minLength": 2},
-        "timezone": {"type": "string", "minLength": 3}
+        "username": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$(?![\\s\\S])",
+          "not": {
+            "anyOf": [
+              {
+                "enum": [
+                  "root",
+                  "nixos",
+                  "nobody",
+                  "daemon",
+                  "bin",
+                  "sys",
+                  "sync",
+                  "games",
+                  "man",
+                  "lp",
+                  "mail",
+                  "news",
+                  "uucp",
+                  "proxy",
+                  "www-data",
+                  "backup",
+                  "list",
+                  "irc",
+                  "gnats",
+                  "dbus",
+                  "sshd",
+                  "polkituser",
+                  "networkmanager"
+                ]
+              },
+              {
+                "pattern": "^(systemd-|nixbld)"
+              }
+            ]
+          }
+        },
+        "hostname": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$(?![\\s\\S])",
+          "not": {
+            "enum": [
+              "localhost",
+              "kirios-live"
+            ]
+          }
+        },
+        "locale": {
+          "const": "en_US.UTF-8"
+        },
+        "timezone": {
+          "enum": [
+            "UTC",
+            "Asia/Tokyo"
+          ]
+        }
       }
     },
     "features": {
-      "type": "object", "additionalProperties": false,
-      "required": ["desktop", "developer", "gaming"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "desktop",
+        "developer",
+        "gaming"
+      ],
       "properties": {
-        "desktop": {"type": "boolean"},
-        "developer": {"type": "boolean"},
-        "gaming": {"type": "boolean"}
+        "desktop": {
+          "const": false
+        },
+        "developer": {
+          "const": false
+        },
+        "gaming": {
+          "const": false
+        }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "hostProfile": {
+                "const": "vm-test"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "properties": {
+              "architecture": {
+                "const": "x86_64-linux"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "target": {
+            "properties": {
+              "architecture": {
+                "const": "aarch64-linux"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

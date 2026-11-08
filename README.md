@@ -1,6 +1,6 @@
 # KiriOS: Agent Build Pack
 
-**Status:** M0, M1-01 and M1-02 passed; M1-03 InstallPlan/consent is next.<br>
+**Status:** M0, M1-01 and M1-02 passed; M1-03 is implemented read-only, with Linux acceptance pending SSH-agent unlock.<br>
 **Baseline:** Pinned upstream NixOS 26.05 with tested upgrades across supported stable releases.<br>
 **Initial specification:** 2026-10-12.  
 **KiriOS branding revision:** 2026-10-13.  
@@ -10,7 +10,7 @@
 
 ## Implementation planning
 
-As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and M1-01 ISO boot have passed their recorded gates. M1-02 passed actual UEFI ISO online/offline preflight and unchanged disposable-disk hash checks; it provides read-only diagnostics and Kiri Setup. The user accepted maintaining KiriOS across supported upstream stable releases; the existing input pins remain, with no vendor migration. See [ADR 0011](docs/adr/0011-supported-stable-release-maintenance.md). Guarded installation and the M2 desktop MVP remain pending.
+As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and M1-01 ISO boot have passed their recorded gates. M1-02 passed actual UEFI ISO online/offline preflight and unchanged disposable-disk hash checks; it provides read-only diagnostics and Kiri Setup. The user accepted maintaining KiriOS across supported upstream stable releases; the existing input pins remain, with no vendor migration. See [ADR 0011](docs/adr/0011-supported-stable-release-maintenance.md). M1-03 adds read-only plan validation and consent checking; Linux/actual-ISO acceptance is pending SSH-agent unlock. Guarded installation and the M2 desktop MVP remain pending.
 
 - [Planning index and Linux handoff](docs/implementation/README.md)
 - [Mac agent and remote Linux workflow](docs/implementation/development-workflow.md)
@@ -18,6 +18,7 @@ As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and 
 - [Development ISO and Secure Boot policy](docs/implementation/installer-iso.md)
 - [M1-01 ISO boot evidence](tests/reports/2026-11-07-m1-01-installer-iso.md)
 - [Read-only preflight implementation](docs/implementation/preflight.md) and [M1-02 acceptance evidence](tests/reports/2026-11-08-m1-02-acceptance.md)
+- [InstallPlan/consent contract](docs/implementation/install-plan.md) and [M1-03 partial checkpoint](tests/reports/2026-11-08-m1-03-plan-review.md)
 - [Supported stable maintenance policy](docs/implementation/maintenance-model.md) and [historical LTS research](docs/implementation/lts-evaluation.md)
 - [Locked sources and update policy](docs/implementation/sources-and-updates.md)
 - [M0 acceptance evidence](tests/reports/2026-11-07-m0-foundation.md)

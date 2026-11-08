@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kirios:install-plan-preview:1",
+  "title": "Kiri Setup read-only InstallPlan preview envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^req-"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plan": {
+          "$ref": "urn:kirios:install-plan:2"
+        },
+        "planSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "diskObservationSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "diskObservation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selected": {
+              "$ref": "urn:kirios:hardware-probe:1#/$defs/blockDevice"
+            },
+            "descendants": {
+              "type": "array",
+              "items": {
+                "$ref": "urn:kirios:hardware-probe:1#/$defs/blockDevice"
+              }
+            }
+          },
+          "required": [
+            "selected",
+            "descendants"
+          ]
+        },
+        "confirmationPhrase": {
+          "type": "string",
+          "pattern": "^ERASE [A-Za-z0-9_+:.=-]{1,200} [0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "layoutPreview": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string"
+          }
+        },
+        "dataLossWarning": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceAssurance": {
+          "const": "iso-pinned-development-source-verified; unsigned"
+        },
+        "installAllowed": {
+          "const": false
+        }
+      },
+      "required": [
+        "plan",
+        "planSha256",
+        "diskObservationSha256",
+        "diskObservation",
+        "confirmationPhrase",
+        "layoutPreview",
+        "dataLossWarning",
+        "sourceAssurance",
+        "installAllowed"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "E_ARGUMENTS",
+            "E_UNSUPPORTED",
+            "E_PROBE_UNAVAILABLE",
+            "E_SOURCE_INVALID",
+            "E_NO_REVIEW_DISK",
+            "E_PREFLIGHT_BLOCKED",
+            "E_PLAN_INVALID",
+            "E_DISK_CHANGED",
+            "E_CONFIRMATION_REQUIRED"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "recoverable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "recoverable"
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "ok",
+    "requestId",
+    "warnings"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "error": false
+        }
+      },
+      "else": {
+        "required": [
+          "error"
+        ]
+      }
+    }
+  ]
+}

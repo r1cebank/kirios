@@ -1,8 +1,10 @@
 # Kiri Setup Preflight
 
 M1-02 adds a read-only Rust probe and a small terminal menu to the development
-ISO. Installation, target selection, erase confirmation and Disko execution are
-not implemented. This slice does not complete M1 or the desktop MVP.
+ISO. Installation, a target-selection wizard and Disko execution are not implemented.
+The separate [M1-03 plan/review interface](install-plan.md) checks a supplied plan
+and typed consent without granting write permission; its Linux gate is pending.
+Neither slice completes M1 or the desktop MVP.
 
 Status: M1-02 passed the x86_64 no-write VM gate on the accepted
 [supported upstream stable policy](maintenance-model.md).
@@ -90,8 +92,9 @@ probe requires exact file bytes matching `nixpkgsFlakeSha256`, including leading
 comments; it does not attempt to recognize Nix syntax from the first character.
 The source NAR field is provenance: this slice does not fetch and authenticate a
 complete target closure or verify a signed release manifest. An HTTPS response is an access
-check, not proof of target content. M1-03 must establish trusted target source
-validation before any executor is implemented.
+check, not proof of target content. M1-03 separately hashes the embedded development source
+and lock during plan validation; native acceptance remains pending before any
+executor is implemented.
 
 Secure Boot remains unsupported. The live ISO uses upstream GRUB EFI; installed
 host templates use Limine. See [the ISO policy](installer-iso.md).

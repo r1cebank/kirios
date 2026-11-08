@@ -68,7 +68,7 @@
           "const": false
         },
         "sourceAssurance": {
-          "const": "development-provenance-only; target release authentication pending M1-03"
+          "const": "development-provenance-only; full source verification requires plan validation"
         }
       },
       "required": [

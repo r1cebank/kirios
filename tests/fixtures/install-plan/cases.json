@@ -1,0 +1,154 @@
+[
+  {
+    "file": "valid-x86.json",
+    "valid": true
+  },
+  {
+    "file": "valid-arm.json",
+    "valid": true
+  },
+  {
+    "file": "invalid-old-version.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-short-lock.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-uppercase-lock.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-noncanonical-nar.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-git-revision-instead.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-source-url.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-host-arch-mismatch.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-physical-profile.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-bios.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-path-traversal.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-byid-dot.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-partition-id.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-control-serial.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-null-serial.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-empty-model.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-small-disk.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-negative-size.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-float-size.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-no-erase.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-encryption.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-unknown-layout.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-root-user.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-reserved-prefix.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-username-injection.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-hostname-trailing-dash.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-hostname-control.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-locale.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-timezone-path.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-desktop.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-developer.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-arm-gaming.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-password.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-command.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-missing-model.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-duplicate.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-integral-float.json",
+    "valid": false
+  }
+]

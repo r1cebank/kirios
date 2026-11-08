@@ -55,6 +55,7 @@
                 enable = true;
                 toolsPackage = mkTools system;
                 sourceLock = ./flake.lock;
+                sourceTree = self.outPath;
                 sourceMetadata = {
                   schemaVersion = 1;
                   developmentImage = true;
@@ -148,6 +149,8 @@
                 cargo fmt --manifest-path ${self}/Cargo.toml -- --check
                 shellcheck ${./tests/vm/preflight-check.sh}
                 shfmt -d ${./tests/vm/preflight-check.sh}
+                shellcheck ${./tests/vm/plan-check.sh}
+                shfmt -d ${./tests/vm/plan-check.sh}
                 touch "$out"
               '';
           workflow =
@@ -167,6 +170,16 @@
                 python3 -m unittest discover -s tests/workflow -v
                 touch "$out"
               '';
+          install-plan-contracts =
+            pkgs.runCommand "kirios-install-plan-contracts"
+              {
+                nativeBuildInputs = [ (pkgs.python3.withPackages (p: [ p.jsonschema ])) ];
+              }
+              ''
+                cd ${self}
+                python3 -m unittest discover -s tests/contracts -v
+                touch "$out"
+              '';
         }
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
           foundation-vm = pkgs.testers.runNixOSTest (import ./tests/vm/foundation.nix { inherit self; });
@@ -174,6 +187,10 @@
           installer-preflight = import ./tests/vm/installer-iso.nix {
             inherit pkgs self;
             scenario = "preflight";
+          };
+          installer-plan = import ./tests/vm/installer-iso.nix {
+            inherit pkgs self;
+            scenario = "plan";
           };
         }
       );

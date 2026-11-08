@@ -1,4 +1,5 @@
 mod hardware;
+pub mod install_plan;
 mod preflight;
 
 pub use hardware::{BlockDevice, HardwareProbe, assess_disks, hardware_probe};
@@ -56,7 +57,7 @@ pub fn envelope<T: Serialize>(data: Option<T>, error: Option<Error>) -> Envelope
         ),
         data,
         error,
-        warnings: vec!["Disk eligibility is preliminary; installation is unavailable in M1-02."],
+        warnings: vec!["Read-only development tools; installation is unavailable."],
     }
 }
 

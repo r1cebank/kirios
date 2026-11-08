@@ -1,6 +1,6 @@
 # KiriOS Implementation Plan
 
-Date: 2026-11-08. Status: M0, M1-01 and M1-02 passed; M1-03 is next on supported upstream stable NixOS. Guarded installation remains pending.
+Date: 2026-11-08. Status: M0, M1-01 and M1-02 passed; M1-03 read-only implementation has portable tests; Linux/ISO acceptance is pending SSH-agent unlock on supported upstream stable NixOS. Guarded installation remains pending.
 
 ## Goal and Scope
 
@@ -49,7 +49,7 @@ Create directories only when the owning slice needs them. Follow [the proposed r
 
 ## Milestones and Gates
 
-M0 passed; see [the acceptance report](../../tests/reports/2026-11-07-m0-foundation.md). M1-01 has [actual ISO boot evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md). [M1-02](../../tests/reports/2026-11-08-m1-02-acceptance.md) passed its no-write actual-ISO online/offline gate; M1-03 and later tickets are **not started**. The detailed slices are in [the backlog](backlog.md). Never treat evaluation, mock data, an ISO build or a boot screenshot as evidence for a later installation/desktop claim.
+M0 passed; see [the acceptance report](../../tests/reports/2026-11-07-m0-foundation.md). M1-01 has [actual ISO boot evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md). [M1-02](../../tests/reports/2026-11-08-m1-02-acceptance.md) passed its no-write actual-ISO online/offline gate; [M1-03](../../tests/reports/2026-11-08-m1-03-plan-review.md) is implemented read-only with portable checks; its Linux/actual-ISO gate is pending SSH-agent unlock. M1-04 and later tickets are **not started**. The detailed slices are in [the backlog](backlog.md). Never treat evaluation, mock data, an ISO build or a boot screenshot as evidence for a later installation/desktop claim.
 
 | Stage | Deliverable | Required acceptance gate |
 |---|---|---|

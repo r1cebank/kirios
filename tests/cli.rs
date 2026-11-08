@@ -64,3 +64,62 @@ fn setup_quits_and_refuses_network_credentials_without_a_terminal() {
             .contains("requires an interactive terminal")
     );
 }
+
+#[test]
+fn plan_errors_are_typed_bounded_and_do_not_echo_input() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/install-plan");
+    for name in [
+        "invalid-password.json",
+        "invalid-source-url.json",
+        "invalid-duplicate.json",
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_kirios-setup"))
+            .arg("--validate-plan")
+            .arg(root.join(name))
+            .arg("--json")
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(8));
+        assert!(result.stderr.is_empty());
+        let output = String::from_utf8(result.stdout).unwrap();
+        assert_eq!(output.lines().count(), 1);
+        let value: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(value["error"]["code"], "E_PLAN_INVALID");
+        assert!(!output.contains("synthetic-secret-canary"));
+        assert!(!output.contains("example.invalid"));
+        assert!(!output.contains(root.to_str().unwrap()));
+    }
+}
+
+#[test]
+fn plan_review_requires_a_terminal_and_has_no_yes_or_token_input() {
+    let binary = env!("CARGO_BIN_EXE_kirios-setup");
+    let result = Command::new(binary)
+        .args(["--review-plan", "ignored-path"])
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(7));
+    assert!(result.stdout.is_empty());
+    assert!(
+        String::from_utf8(result.stderr)
+            .unwrap()
+            .contains("interactive terminal")
+    );
+    for args in [
+        vec!["--validate-plan", "--json"],
+        vec!["--review-plan", "ignored-path", "--yes", "--json"],
+        vec![
+            "--validate-plan",
+            "ignored-path",
+            "--token",
+            "canary",
+            "--json",
+        ],
+    ] {
+        let result = Command::new(binary).args(args).output().unwrap();
+        assert_eq!(result.status.code(), Some(2));
+        assert!(result.stderr.is_empty());
+        let value: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(value["error"]["code"], "E_ARGUMENTS");
+    }
+}

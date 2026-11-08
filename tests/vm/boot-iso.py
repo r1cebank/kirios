@@ -57,7 +57,7 @@ for var in /sys/firmware/efi/efivars/SecureBoot-*; do
   test "$sb" = 0
 done
 test "$(jq -r .secureBootSupported /etc/kirios/installer-source.json)" = false
-test "$(jq -r .installerStage /etc/kirios/installer-source.json)" = M1-02-no-write
+test "$(jq -r .installerStage /etc/kirios/installer-source.json)" = M1-03-no-write
 test -r /etc/kirios/installer-help.txt
 jq -n --slurpfile metadata /etc/kirios/installer-source.json \
   --arg kernel "$(uname -r)" --arg clock "$(timedatectl status)" \
@@ -74,7 +74,7 @@ export_evidence() {
   trap - EXIT
   set +e
   test -s /tmp/kirios-iso-guest.json || printf '{}\n' > /tmp/kirios-iso-guest.json
-  for entry in hardwareProbe:probe preflight:preflight offlinePreflight:offline; do
+  for entry in hardwareProbe:probe preflight:preflight offlinePreflight:offline planPreview:plan-preview planReview:plan-review; do
     key=${entry%%:*}
     file=/tmp/kirios-${entry#*:}.json
     if test -s "$file" && jq -e 'type == "object"' "$file" >/dev/null; then
@@ -114,7 +114,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("iso", "qemu", "firmware", "variables", "xorriso", "metadata", "output"):
         parser.add_argument(f"--{name}", required=True, type=Path)
-    parser.add_argument("--scenario", choices=["rescue", "preflight"], default="rescue")
+    parser.add_argument("--scenario", choices=["rescue", "preflight", "plan"], default="rescue")
     parser.add_argument("--mkfs", type=Path)
     parser.add_argument("--preflight-script", type=Path)
     parser.add_argument("--contracts", type=Path)
@@ -144,7 +144,7 @@ def main():
                    "-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0"]
         disk_files = []
         guest_check = GUEST_CHECK
-        if args.scenario == "preflight":
+        if args.scenario in ("preflight", "plan"):
             if not all([args.mkfs, args.preflight_script, args.contracts]):
                 parser.error("preflight requires --mkfs, --preflight-script and --contracts")
             for filename, size in (("target.raw", 16 * 1024**3), ("sentinel.raw", 128 * 1024**2)):
@@ -159,6 +159,8 @@ def main():
                             "-device", f"scsi-hd,bus=scsi0.0,drive=disk{index},serial={serial_number}"]
             online = "export KIRIOS_REQUIRE_ONLINE=1\n" if args.require_online else ""
             guest_check = GUEST_CHECK.replace("= 0\nsystemctl is-active NetworkManager", "= 2\nsystemctl is-active NetworkManager") + online + args.preflight_script.read_text()
+            if args.scenario == "plan":
+                guest_check += "\nbash /etc/kirios/install-source/tests/vm/plan-check.sh\n"
         evidence = {"iso": str(args.iso), "isoSha256": sha256(args.iso),
                     "isoBytes": args.iso.stat().st_size, "qemuArgv": command,
                     "qemuVersion": subprocess.check_output([str(args.qemu), "--version"], text=True).splitlines()[0],
@@ -240,13 +242,20 @@ def main():
                     raise RuntimeError(f"Guest check exited {code}; diagnostics retained in evidence.json")
                 if evidence["guest"]["metadata"] != json.loads(args.metadata.read_text()):
                     raise RuntimeError("Booted ISO metadata differs from the flake output")
-                if args.scenario == "preflight":
+                if args.scenario in ("preflight", "plan"):
                     import jsonschema
                     from referencing import Registry, Resource
-                    schemas = [json.loads((args.contracts / name).read_text()) for name in ("hardware-probe.schema.json", "preflight.schema.json")]
+                    schemas = [json.loads((args.contracts / name).read_text()) for name in ("hardware-probe.schema.json", "preflight.schema.json", "install-plan.schema.json", "install-plan-preview.schema.json")]
                     registry = Registry().with_resources((s["$id"], Resource.from_contents(s)) for s in schemas)
                     for key, schema in (("hardwareProbe", schemas[0]), ("preflight", schemas[1]), ("offlinePreflight", schemas[1])):
                         jsonschema.Draft202012Validator(schema, registry=registry).validate(evidence["guest"][key])
+                    if args.scenario == "plan":
+                        jsonschema.Draft202012Validator(schemas[3], registry=registry).validate(evidence["guest"]["planPreview"])
+                        expected = {"pipedExit": 7, "wrongPhraseExit": 7, "correctPhraseExit": 0,
+                                    "changedPlanExit": 7, "changedDiskExit": 5, "sourceMismatchExit": 8,
+                                    "installAllowed": False}
+                        if evidence["guest"]["planReview"] != expected:
+                            raise RuntimeError("Plan/consent failure cases did not produce expected results")
                 evidence["passed"] = True
                 print("PASS: actual ISO UEFI boot, local console, diagnostics, network, metadata and poweroff", flush=True)
             except Exception:

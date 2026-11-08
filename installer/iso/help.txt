@@ -1,4 +1,4 @@
-KiriOS development preflight image — M1-02
+KiriOS development preflight and plan-review image — M1-03
 
 This is a UEFI-only, console-based development image. Disable Secure Boot.
 The live image uses upstream GRUB EFI; installed KiriOS uses Limine.
@@ -10,7 +10,11 @@ It offers no-write preflight, disk inspection and NetworkManager's interactive
 network UI. It never accepts Wi-Fi credentials as command arguments or JSON.
 Credentials entered in NetworkManager are temporary live-system state in RAM.
 Run kirictl hardware probe --json or kirios-setup --check --json for diagnostics.
-Guarded plan generation, target authentication and installation are pending.
+Review a supplied v2 VM plan with kirios-setup --validate-plan FILE --json.
+Use kirios-setup --review-plan FILE from a terminal for a read-only consent check.
+The entire embedded development source and lock must match ISO-pinned hashes.
+Plans contain no passwords. Validation/review never authorizes installation.
+Wizard plan generation, target closure checks and installation are pending.
 Passing checks do not authorize disk writes. Do not install onto physical storage.
 Upstream manual rescue tools are present and can alter disks if invoked.
 
