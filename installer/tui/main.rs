@@ -152,8 +152,15 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args == ["--help"] {
         println!(
-            "Kiri Setup\nkirios-setup [--check [--json]]\nkirios-setup --validate-plan FILE [--json]\nkirios-setup --review-plan FILE\nkirios-setup --format-vm-plan FILE\nkirios-setup --install-vm-plan FILE\nDevelopment installer: diagnostics, plan review and guarded fixed-VM format/install commands. Secure Boot is unsupported."
+            "Kiri Setup\nkirios-setup [--check [--json]]\nkirios-setup --validate-plan FILE [--json]\nkirios-setup --review-plan FILE"
         );
+        if option_env!("KIRIOS_DISKO_FORMAT").is_some() {
+            println!("kirios-setup --format-vm-plan FILE");
+        }
+        if option_env!("KIRIOS_VM_INSTALL").is_some() {
+            println!("kirios-setup --install-vm-plan FILE");
+        }
+        println!("{}. Secure Boot is unsupported.", installation_status());
         return;
     }
     if args
@@ -211,7 +218,8 @@ fn main() {
     }
     loop {
         println!(
-            "\nKiri Setup — development preflight\nFixed-VM installation is available through --install-vm-plan FILE. Secure Boot must be disabled.\n1  Check network, clock and pinned source/cache\n2  Configure network / Wi-Fi (NetworkManager)\n3  Inspect hardware and disk exclusions\nq  Return to rescue shell"
+            "\nKiri Setup — development preflight\n{}. Secure Boot must be disabled.\n1  Check network, clock and pinned source/cache\n2  Configure network / Wi-Fi (NetworkManager)\n3  Inspect hardware and disk exclusions\nq  Return to rescue shell",
+            installation_status()
         );
         print!("> ");
         io::stdout().flush().ok();
@@ -278,5 +286,13 @@ fn main() {
             "q" | "Q" => break,
             _ => eprintln!("Choose 1, 2, 3 or q."),
         }
+    }
+}
+
+fn installation_status() -> &'static str {
+    if option_env!("KIRIOS_VM_INSTALL").is_some() {
+        "Fixed x86_64 VM installation is available through --install-vm-plan FILE"
+    } else {
+        "Diagnostics; plan review requires qualified x86_64 KVM/UEFI; no installation executor"
     }
 }

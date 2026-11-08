@@ -1,0 +1,15 @@
+Qualified installation scope: fixed disposable x86_64 VM only (M1-06).
+The fixed minimal VM install uses offline prebuilt closures.
+Experimental: kirios-setup --format-vm-plan FILE performs a separate root review
+and can format only the fixed disposable 16 GiB KIRIOS_TARGET_01 QEMU test disk.
+It rejects existing layouts, shows the exact pinned Disko script and requires
+a separate FORMAT-VM phrase. It installs no OS or bootloader. One formatting
+attempt per boot; never automatically retry a failed/partial operation.
+Experimental: kirios-setup --install-vm-plan FILE formats and installs only the
+same fixed disk, kirios account, kirios-vm hostname, en_US.UTF-8 and UTC defaults.
+It verifies the offline prebuilt system closures, collects a password twice with
+echo disabled, then requires exact INSTALL-VM consent. Never put credentials in
+plans, Nix expressions, arguments or logs. On success remove the ISO before reboot.
+The installed root account is locked; kirios sudo requires its runtime password.
+Generation 1 is an initial recovery configuration; generation 2 is current.
+Root-only attempt/log files are under /run/kirios-installer; no resume is provided.

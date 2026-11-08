@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "status": "prepared-arm-acceptance-not-run",
+  "baseRevision": "522484f",
+  "job": "f17e94df05cd4c18b8ca6ee57c994e90",
+  "snapshot": "8003e6634edbf273bb9a6ed4085a2e552a98794b4839e49e42a2a2c32b04fa07",
+  "startedAt": "2026-11-08T09:43:48.204765+00:00",
+  "finishedAt": "2026-11-08T09:51:27.424124+00:00",
+  "jobExitCode": 0,
+  "sourceNarHash": "sha256-bdLch/ek9mb2JvaCyCy2VFGjMe7sapG0md0IieRfb0Q=",
+  "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+  "nativeRunner": {
+    "os": "CachyOS Linux",
+    "architecture": "x86_64",
+    "nix": "2.35.4"
+  },
+  "checks": {
+    "clippy": "passed",
+    "rustLibraryTests": 26,
+    "rustCliTests": 8,
+    "workflowTestsLinux": 12,
+    "contractTests": 3,
+    "planFixtures": 38,
+    "bothArchitectureFlakeEvaluation": "passed",
+    "format": "passed",
+    "checkOutputs": [
+      "/nix/store/j4v9hya1hmsajxbsip4zfdqxz55v3376-kirios-format",
+      "/nix/store/si93s2d32xv64a9wrxmv3sd7bqg31gsv-kirios-evaluation.json",
+      "/nix/store/1bkqz41s93abc0lvsd8smbjzzpd0scv6-kirios-workflow-tests",
+      "/nix/store/ha3w6plb9hyn1sq8s7g2z8m2mlw7dkqb-kirios-install-plan-contracts"
+    ]
+  },
+  "evaluation": {
+    "armExperimentalRejected": true,
+    "armInstallerWriteGate": true,
+    "armNvidiaRejected": true,
+    "armSafeDefaults": true,
+    "armSmokeCheck": true,
+    "armSteamRejected": true,
+    "baselineChangeRejected": true,
+    "installedVmContract": true,
+    "installerDefaults": true,
+    "installerPaths": [
+      "/nix/store/0njsxp2hq14f88f5is1xj357pfq9hmx7-kirios-installer-x86_64.iso.drv",
+      "/nix/store/vzn0zmlnl5bm4q7rgrgg9262fhyrly0d-kirios-installer-aarch64.iso.drv"
+    ],
+    "lockedAccounts": true,
+    "paths": {
+      "arm-vm": "/nix/store/sssja1vhzr9ppjpyjv9n2ia3ayfidzdk-nixos-system-kirios-arm-vm-26.05.20261105.c56a87d.drv",
+      "thinkstation": "/nix/store/3abbflyvzhcr109b5g1bnp4a576x2dxv-nixos-system-kirios-thinkstation-26.05.20261105.c56a87d.drv",
+      "vm-test": "/nix/store/lccbv7650njpm8c96wiln15w07c7pzr2-nixos-system-kirios-vm-26.05.20261105.c56a87d.drv",
+      "xps": "/nix/store/a3zr7gflaf4y123i68xspqd8mqp2d3mm-nixos-system-kirios-xps-26.05.20261105.c56a87d.drv"
+    },
+    "unknownX86NvidiaRejected": true,
+    "unknownX86SteamRejected": true,
+    "vmFormatArchitectureGate": true,
+    "vmInstallArchitectureGate": true,
+    "vmLayoutContract": true
+  },
+  "armEvaluationOnly": {
+    "console": [
+      "console=ttyAMA0,115200n8",
+      "nohibernate",
+      "root=fstab",
+      "loglevel=4",
+      "lsm=landlock,yama,bpf"
+    ],
+    "firmware": "/nix/store/s5l7byary36hp9xfghjsj8wrg3x46w3j-OVMF-202602-fd/FV/AAVMF_CODE.fd",
+    "formatExecutorConfigured": false,
+    "installExecutorConfigured": false,
+    "isoDerivation": "/nix/store/vzn0zmlnl5bm4q7rgrgg9262fhyrly0d-kirios-installer-aarch64.iso.drv",
+    "metadata": {
+      "developmentImage": true,
+      "inputs": {
+        "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+        "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+        "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+      },
+      "installedBootloader": "limine",
+      "installerStage": "M1-07-arm-console-unqualified",
+      "liveBootloader": "upstream-grub-efi",
+      "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+      "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+      "schemaVersion": 1,
+      "secureBootSupported": false,
+      "sourceNarHash": "sha256-bdLch/ek9mb2JvaCyCy2VFGjMe7sapG0md0IieRfb0Q=",
+      "system": "aarch64-linux"
+    },
+    "qemu": "/nix/store/jb3dkqphka9g2n038gh1mpggwann1g6c-qemu-host-cpu-only-for-vm-tests-10.2.4",
+    "requiredFeatures": [
+      "kvm"
+    ],
+    "smokeDerivation": "/nix/store/wamm6k7p63cv7zvc9x4y1r330yr5yi2q-kirios-installer-iso-rescue.drv",
+    "smokeSystem": "aarch64-linux",
+    "system": "aarch64-linux",
+    "variables": "/nix/store/s5l7byary36hp9xfghjsj8wrg3x46w3j-OVMF-202602-fd/FV/AAVMF_VARS.fd"
+  },
+  "x86IsoRegression": {
+    "system": "x86_64-linux",
+    "nativeRunner": true,
+    "iso": "/nix/store/31fq689hni571x6zvwv9s0hgrg6a3zs8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+    "isoSha256": "6a5c1dc116841a97a1f617eddc1ebe7c553b3689c716b7b3259b719ddde63a1c",
+    "isoBytes": 1540868096,
+    "qemuArgv": [
+      "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+      "-machine",
+      "q35,accel=kvm",
+      "-cpu",
+      "host",
+      "-m",
+      "3072",
+      "-smp",
+      "2",
+      "-display",
+      "none",
+      "-monitor",
+      "none",
+      "-serial",
+      "unix:serial,server=on,wait=off",
+      "-no-reboot",
+      "-drive",
+      "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+      "-drive",
+      "if=pflash,format=raw,unit=1,file=/build/ki-6uj5heoc/vars.fd",
+      "-cdrom",
+      "/nix/store/31fq689hni571x6zvwv9s0hgrg6a3zs8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+      "-boot",
+      "order=d",
+      "-netdev",
+      "user,id=net0",
+      "-device",
+      "virtio-net-pci,netdev=net0"
+    ],
+    "qemuVersion": "QEMU emulator version 10.2.4",
+    "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+    "variablesSeedSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+    "efiBinarySha256": "1cd411badd13d1920edbf3eabdca9450a1ddad21fcd1e45db61acc345e71672f",
+    "grubConfigSha256": "26368b43b4d2d9c0d52761c0cf57922bb12f7ae305dd3461f329b67c3b9d1733",
+    "targetDisksAttached": 0,
+    "scenario": "rescue",
+    "requireOnline": false,
+    "diskHashesBefore": {},
+    "passed": true,
+    "guestCheckExit": 0,
+    "cleanPoweroff": true,
+    "diskHashesAfter": {},
+    "durationSeconds": 28.01,
+    "guest": {
+      "metadata": {
+        "developmentImage": true,
+        "inputs": {
+          "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+          "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+          "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+        },
+        "installedBootloader": "limine",
+        "installerStage": "M1-06-vm-journal",
+        "liveBootloader": "upstream-grub-efi",
+        "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+        "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+        "schemaVersion": 1,
+        "secureBootSupported": false,
+        "sourceNarHash": "sha256-bdLch/ek9mb2JvaCyCy2VFGjMe7sapG0md0IieRfb0Q=",
+        "system": "x86_64-linux"
+      },
+      "kernel": "6.18.60",
+      "cmdline": "BOOT_IMAGE=/boot//nix/store/jyb28mnqm5vaxfggp513xkivabwqvkpy-linux-6.18.60/bzImage findiso= init=/nix/store/ibf0nnx1nja525rpg22ndqdizgkdk346-nixos-system-kirios-live-26.05.20261105.c56a87d/init console=ttyS0,115200n8 nohibernate root=fstab loglevel=4 lsm=landlock,yama,bpf",
+      "secureBoot": "unavailable",
+      "probe": {
+        "system": "x86_64-linux",
+        "uefi": true,
+        "secureBoot": "unknown",
+        "virtualMachine": "kvm",
+        "container": false,
+        "installAllowed": false
+      }
+    }
+  },
+  "armRuntime": {
+    "nativePackageBuild": "not-run",
+    "isoBuild": "not-run",
+    "isoUefiBoot": "not-run",
+    "installation": "not-implemented-or-run",
+    "detachedInstalledBoot": "not-run",
+    "reason": "No native ARM64 Linux runner provided; write executors remain disabled"
+  }
+}

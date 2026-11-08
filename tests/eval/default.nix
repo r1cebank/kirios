@@ -93,6 +93,29 @@ let
     vmFormatArchitectureGate =
       !(self.packages.aarch64-linux.kirictl ? KIRIOS_DISKO_FORMAT)
       && self.packages.x86_64-linux.kirictl ? KIRIOS_DISKO_FORMAT;
+    armInstallerWriteGate =
+      let
+        c = self.nixosConfigurations.installer-aarch64.config;
+      in
+      lib.all (
+        rule:
+        !(builtins.elem "nixos" rule.users)
+        && lib.all (command: !lib.hasInfix "/libexec/kirios-vm-" command.command) rule.commands
+      ) c.security.sudo.extraRules
+      && !lib.hasInfix "/libexec/kirios-vm-" c.security.sudo.extraConfig
+      && builtins.elem "console=ttyAMA0,115200n8" c.boot.kernelParams
+      && lib.hasInfix "KiriOS disk writes are disabled" c.services.getty.helpLine
+      && rejected self.nixosConfigurations.arm-vm {
+        imports = [ self.nixosModules.vmTarget ];
+        kirios.templateStorage.enable = lib.mkForce false;
+        kirios.vmTarget.enable = true;
+      } "KiriOS: VM installation is qualified only on x86_64-linux.";
+    armSmokeCheck =
+      self.checks.aarch64-linux.installer-iso-boot.system == "aarch64-linux"
+      && builtins.elem "kvm" self.checks.aarch64-linux.installer-iso-boot.requiredSystemFeatures
+      && !(self.checks.aarch64-linux ? installer-install)
+      && !(self.checks.aarch64-linux ? installer-format)
+      && !(self.checks.aarch64-linux ? installer-failures);
     installerPaths = map (
       config: builtins.unsafeDiscardStringContext config.system.build.isoImage.drvPath
     ) installers;

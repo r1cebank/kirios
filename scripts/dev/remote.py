@@ -117,20 +117,27 @@ def verify_snapshot(folder, expected):
 def doctor():
     results = {"platform": os.uname().sysname, "architecture": os.uname().machine}
     results["workspace"] = str(REMOTE_BASE.parent.parent)
+    if results["platform"] != "Linux" or results["architecture"] not in ("x86_64", "aarch64"):
+        results["error"] = "A native x86_64 or aarch64 Linux runner is required"
+        emit(results)
+        return 1
+    arch = results["architecture"]
+    qemu = "qemu-system-" + arch
+    machine = "q35" if arch == "x86_64" else "virt,gic-version=host"
     results["tools"] = {name: shutil.which(name) for name in (
-        "git", "nix", "qemu-system-x86_64", "qemu-img", "python3"
+        "git", "nix", qemu, "qemu-img", "python3"
     )}
     results["freeBytes"] = shutil.disk_usage(REMOTE_BASE).free
     results["kvmAccess"] = os.access("/dev/kvm", os.R_OK | os.W_OK)
     results["firmware"] = [str(path) for path in (
         Path("/usr/share/edk2/x64/OVMF_CODE.4m.fd"),
         Path("/usr/share/edk2/x64/OVMF_VARS.4m.fd"),
-    ) if path.is_file()]
+    ) if arch == "x86_64" and path.is_file()]
     commands = {
         "nixDaemon": ["nix", "--extra-experimental-features", "nix-command flakes",
                       "store", "info", "--store", "daemon"],
-        "kvm": ["qemu-system-x86_64", "-accel", "kvm", "-cpu", "host",
-                "-machine", "q35", "-m", "128", "-nodefaults", "-display",
+        "kvm": [qemu, "-accel", "kvm", "-cpu", "host",
+                "-machine", machine, "-m", "128", "-nodefaults", "-display",
                 "none", "-S", "-qmp", "stdio"],
     }
     for name, argv in commands.items():

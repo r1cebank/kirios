@@ -1,7 +1,8 @@
 """Boot the unmodified development ISO through UEFI and its local console.
 
-Linux/KVM only. Preflight attaches disposable target/sentinel image files;
-rescue attaches no target. No host device, shared directory, SSH or test backdoor.
+Native Linux/KVM only. ARM64 supports the diskless rescue scenario only.
+Preflight attaches disposable target/sentinel image files; rescue attaches no
+target. No host device, shared directory, SSH or test backdoor.
 Firmware variables and console scratch data are disposable; evidence is retained.
 """
 
@@ -32,7 +33,7 @@ def sha256(path):
 GUEST_CHECK = r"""
 set -euo pipefail
 test -d /sys/firmware/efi
-test "$(uname -m)" = x86_64
+test "$(uname -m)" = @ARCH@
 test "$(findmnt -n -o FSTYPE /)" = tmpfs
 test "$(findmnt -n -o FSTYPE /iso)" = iso9660
 findmnt -n -o OPTIONS /iso | grep -qw ro
@@ -57,8 +58,14 @@ for var in /sys/firmware/efi/efivars/SecureBoot-*; do
   test "$sb" = 0
 done
 test "$(jq -r .secureBootSupported /etc/kirios/installer-source.json)" = false
-test "$(jq -r .installerStage /etc/kirios/installer-source.json)" = M1-06-vm-journal
+test "$(jq -r .installerStage /etc/kirios/installer-source.json)" = @STAGE@
 test -r /etc/kirios/installer-help.txt
+kirictl hardware probe --json > /tmp/kirios-probe.json
+jq -e '.ok and .data.system == "@SYSTEM@"' /tmp/kirios-probe.json
+kirios-setup --help > /tmp/kirios-setup-help.txt
+if test @ARCH@ = aarch64; then
+  ! grep -q -- '--install-vm-plan\|--format-vm-plan' /tmp/kirios-setup-help.txt
+fi
 jq -n --slurpfile metadata /etc/kirios/installer-source.json \
   --arg kernel "$(uname -r)" --arg clock "$(timedatectl status)" \
   --arg network "$(nmcli general status; nmcli device status; ip route)" \
@@ -95,6 +102,39 @@ trap export_evidence EXIT
 EXIT_MARKER = re.compile(rb"(?:^|\r?\n)KIRIOS_CHECK_EXIT=(\d+)\r?\n")
 
 
+def platform_spec(system, scenario):
+    if system not in ("x86_64-linux", "aarch64-linux"):
+        raise ValueError("Unsupported ISO test architecture")
+    if system == "aarch64-linux" and scenario != "rescue":
+        raise ValueError("ARM64 permits only the diskless rescue check; writes remain disabled")
+    if system == "x86_64-linux":
+        return ("x86_64", "q35,accel=kvm", "BOOTX64.EFI", "M1-06-vm-journal")
+    return ("aarch64", "virt,accel=kvm,gic-version=host", "BOOTAA64.EFI",
+            "M1-07-arm-console-unqualified")
+
+
+def require_native(system):
+    host = os.uname()
+    if host.sysname != "Linux" or host.machine + "-linux" != system:
+        raise ValueError("ISO check requires a native matching Linux/KVM runner")
+
+
+def boot_command(args, variables):
+    _, machine, _, _ = platform_spec(args.system, args.scenario)
+    command = [str(args.qemu), "-machine", machine, "-cpu", "host",
+               "-m", "3072", "-smp", "2", "-display", "none", "-monitor", "none",
+               "-serial", "unix:serial,server=on,wait=off", "-no-reboot",
+               "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={args.firmware}",
+               "-drive", f"if=pflash,format=raw,unit=1,file={variables}"]
+    if args.system == "x86_64-linux":
+        command += ["-cdrom", str(args.iso), "-boot", "order=d"]
+    else:
+        command += ["-device", "virtio-scsi-pci,id=cdscsi",
+                    "-drive", f"if=none,id=iso,format=raw,media=cdrom,readonly=on,file={args.iso}",
+                    "-device", "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1"]
+    return command + ["-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0"]
+
+
 def guest_result(received):
     """Parse completed diagnostics even when the guest check returned nonzero."""
     match = EXIT_MARKER.search(received)
@@ -112,6 +152,7 @@ def guest_result(received):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--system", choices=["x86_64-linux", "aarch64-linux"], default="x86_64-linux")
     for name in ("iso", "qemu", "firmware", "variables", "xorriso", "metadata", "output"):
         parser.add_argument(f"--{name}", required=True, type=Path)
     parser.add_argument("--scenario", choices=["rescue", "preflight", "plan", "format"], default="rescue")
@@ -121,6 +162,8 @@ def main():
     parser.add_argument("--require-online", action="store_true",
                         help="Outside the Nix sandbox, require real DNS/HTTPS/NTP success")
     args = parser.parse_args()
+    arch, _, efi_binary, stage = platform_spec(args.system, args.scenario)
+    require_native(args.system)
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
     # Use a relative socket path, including inside long remote job directories.
@@ -129,21 +172,16 @@ def main():
         variables = temp / "vars.fd"
         shutil.copyfile(args.variables, variables)
         variables.chmod(0o600)
-        for source, filename in (("/EFI/BOOT/grub.cfg", "grub.cfg"), ("/EFI/BOOT/BOOTX64.EFI", "BOOTX64.EFI")):
+        for source, filename in (("/EFI/BOOT/grub.cfg", "grub.cfg"), (f"/EFI/BOOT/{efi_binary}", efi_binary)):
             subprocess.run([str(args.xorriso), "-osirrox", "on", "-indev", str(args.iso),
                             "-extract", source, str(args.output / filename)], check=True)
         with (args.output / "eltorito.txt").open("w") as report:
             subprocess.run([str(args.xorriso), "-indev", str(args.iso), "-report_el_torito", "plain"],
                            stdout=report, stderr=subprocess.STDOUT, check=True)
-        command = [str(args.qemu), "-machine", "q35,accel=kvm", "-cpu", "host",
-                   "-m", "3072", "-smp", "2", "-display", "none", "-monitor", "none",
-                   "-serial", "unix:serial,server=on,wait=off", "-no-reboot",
-                   "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={args.firmware}",
-                   "-drive", f"if=pflash,format=raw,unit=1,file={variables}",
-                   "-cdrom", str(args.iso), "-boot", "order=d",
-                   "-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0"]
+        command = boot_command(args, variables)
         disk_files = []
-        guest_check = GUEST_CHECK
+        base_check = GUEST_CHECK.replace("@ARCH@", arch).replace("@SYSTEM@", args.system).replace("@STAGE@", stage)
+        guest_check = base_check
         if args.scenario in ("preflight", "plan", "format"):
             if not all([args.mkfs, args.preflight_script, args.contracts]):
                 parser.error("preflight requires --mkfs, --preflight-script and --contracts")
@@ -158,16 +196,17 @@ def main():
                 command += ["-drive", f"if=none,id=disk{index},format=raw,file={path}",
                             "-device", f"scsi-hd,bus=scsi0.0,drive=disk{index},serial={serial_number}"]
             online = "export KIRIOS_REQUIRE_ONLINE=1\n" if args.require_online else ""
-            guest_check = GUEST_CHECK.replace("= 0\nsystemctl is-active NetworkManager", "= 2\nsystemctl is-active NetworkManager") + online + args.preflight_script.read_text()
+            guest_check = base_check.replace("= 0\nsystemctl is-active NetworkManager", "= 2\nsystemctl is-active NetworkManager") + online + args.preflight_script.read_text()
             if args.scenario in ("plan", "format"):
                 guest_check += "\nbash /etc/kirios/install-source/tests/vm/plan-check.sh\n"
             if args.scenario == "format":
                 guest_check += "\nbash /etc/kirios/install-source/tests/vm/format-check.sh\n"
-        evidence = {"iso": str(args.iso), "isoSha256": sha256(args.iso),
+        evidence = {"system": args.system, "nativeRunner": True,
+                    "iso": str(args.iso), "isoSha256": sha256(args.iso),
                     "isoBytes": args.iso.stat().st_size, "qemuArgv": command,
                     "qemuVersion": subprocess.check_output([str(args.qemu), "--version"], text=True).splitlines()[0],
                     "firmwareSha256": sha256(args.firmware), "variablesSeedSha256": sha256(args.variables),
-                    "efiBinarySha256": sha256(args.output / "BOOTX64.EFI"),
+                    "efiBinarySha256": sha256(args.output / efi_binary),
                     "grubConfigSha256": sha256(args.output / "grub.cfg"),
                     "targetDisksAttached": len(disk_files), "scenario": args.scenario,
                     "requireOnline": args.require_online,

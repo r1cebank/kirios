@@ -66,6 +66,26 @@ fn setup_quits_and_refuses_network_credentials_without_a_terminal() {
 }
 
 #[test]
+fn setup_only_advertises_packaged_write_capabilities() {
+    let result = Command::new(env!("CARGO_BIN_EXE_kirios-setup"))
+        .arg("--help")
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    assert!(result.stderr.is_empty());
+    let help = String::from_utf8(result.stdout).unwrap();
+    assert_eq!(
+        help.contains("--format-vm-plan"),
+        option_env!("KIRIOS_DISKO_FORMAT").is_some()
+    );
+    assert_eq!(
+        help.contains("--install-vm-plan"),
+        option_env!("KIRIOS_VM_INSTALL").is_some()
+    );
+    assert!(help.contains("--review-plan"));
+}
+
+#[test]
 fn plan_errors_are_typed_bounded_and_do_not_echo_input() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/install-plan");
     for name in [

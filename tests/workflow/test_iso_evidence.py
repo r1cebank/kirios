@@ -4,7 +4,9 @@ import base64
 import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "vm/boot-iso.py"
@@ -31,6 +33,37 @@ class GuestEvidence(unittest.TestCase):
             iso.guest_result(b"KIRIOS_CHECK_EXIT=1\r\n")
         with self.assertRaisesRegex(ValueError, "exactly one"):
             iso.guest_result(self.transcript(0, {}) * 2)
+
+
+class ArchitectureBoundary(unittest.TestCase):
+    def test_arm_disk_scenarios_are_rejected_before_vm_creation(self):
+        for scenario in ("preflight", "plan", "format"):
+            with self.subTest(scenario=scenario), self.assertRaisesRegex(ValueError, "diskless"):
+                iso.platform_spec("aarch64-linux", scenario)
+
+    def test_cross_architecture_and_non_linux_runners_are_rejected(self):
+        for name, machine in (("Linux", "x86_64"), ("Darwin", "arm64")):
+            with patch.object(iso.os, "uname", return_value=SimpleNamespace(sysname=name, machine=machine)):
+                with self.assertRaisesRegex(ValueError, "native matching Linux"):
+                    iso.require_native("aarch64-linux")
+        with patch.object(iso.os, "uname", return_value=SimpleNamespace(sysname="Linux", machine="aarch64")):
+            iso.require_native("aarch64-linux")
+
+    def test_arm_boot_uses_only_readonly_optical_media_and_private_variables(self):
+        args = SimpleNamespace(system="aarch64-linux", scenario="rescue", qemu=Path("/nix/store/qemu"),
+                               firmware=Path("/nix/store/code.fd"), iso=Path("/nix/store/kirios.iso"))
+        command = iso.boot_command(args, Path("/tmp/private/vars.fd"))
+        drives = [command[i + 1] for i, value in enumerate(command) if value == "-drive"]
+        self.assertEqual(len(drives), 3)
+        self.assertEqual(sum("readonly=on" in drive for drive in drives), 2)
+        self.assertTrue(any("media=cdrom,readonly=on" in drive for drive in drives))
+        self.assertTrue(any("file=/tmp/private/vars.fd" in drive for drive in drives))
+        self.assertFalse(any("/dev/" in drive for drive in drives))
+        self.assertNotIn("-kernel", command)
+        self.assertNotIn("-initrd", command)
+        self.assertNotIn("-virtfs", command)
+        self.assertNotIn("-fsdev", command)
+        self.assertTrue(any("accel=kvm" in value for value in command))
 
 
 if __name__ == "__main__":

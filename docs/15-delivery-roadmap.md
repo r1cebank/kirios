@@ -22,7 +22,7 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 - [x] M1-04 Implement one simple Disko GPT + ESP + Btrfs layout. [Native/actual-ISO acceptance](../tests/reports/2026-11-08-m1-04-acceptance.md) passed for the fixed disposable x86_64 VM fixture; optional LUKS remains M1a. OS installation/reboot is M1-05.
 - [x] M1-05 Install pinned target closure and validated hardware configuration; boot into TTY. [Actual-ISO acceptance](../tests/reports/2026-11-08-m1-05-acceptance.md) passed for the fixed x86_64 VM, including runtime credentials, detached current/previous boots and rescue repair. [ADR 0014](adr/0014-offline-fixed-vm-installation.md) bounds the fixed by-id profile and UUID provenance instead of general generated hardware configuration.
 - [x] M1-06 Test failure paths and emit redacted install journal. [Actual-ISO acceptance](../tests/reports/2026-11-08-m1-06-acceptance.md) passed for the fixed x86_64 VM: real failure/power cut, strict no-log-replay retrieval, independent identity checks and unchanged retry/sentinel hashes. [ADR 0015](adr/0015-install-journal-and-fail-closed-recovery.md) accepts diagnostic recovery and refusal of partial layouts; no resume command.
-- [ ] M1-07 Build ARM64 ISO and VM console installer after x86 flow works; do not rely on GPU.
+- [ ] M1-07 Build ARM64 ISO and VM console installer after x86 flow works; do not rely on GPU. [Preparation](implementation/arm-installer.md) preserves evaluation, explicit write gates and a native diskless UEFI check; ARM build/boot/install remain unrun without a native runner.
 
 **Gate:** disposable UEFI x86_64 VM install->reboot, no credential leaks, wrong-disk guard tests; ARM64 ISO boot if test runner available.
 

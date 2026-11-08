@@ -10,6 +10,8 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 
 sys.dont_write_bytecode = True
@@ -20,6 +22,22 @@ SPEC.loader.exec_module(remote)
 
 
 class TransferGuards(unittest.TestCase):
+    def test_arm_doctor_requires_qmp_confirmed_native_kvm(self):
+        replies = [SimpleNamespace(returncode=0, stdout="daemon available", stderr=""),
+                   SimpleNamespace(returncode=0, stdout='{"return":{"enabled":true,"present":true}}\n', stderr="")]
+        host = SimpleNamespace(sysname="Linux", machine="aarch64")
+        with patch.object(remote.os, "uname", return_value=host), \
+                patch.object(remote.shutil, "disk_usage", return_value=SimpleNamespace(free=1024)), \
+                patch.object(remote.subprocess, "run", side_effect=replies) as run, \
+                patch.object(remote, "emit") as emit:
+            self.assertEqual(remote.doctor(), 0)
+            self.assertEqual(run.call_args_list[1].args[0][0], "qemu-system-aarch64")
+            self.assertIn("virt,gic-version=host", run.call_args_list[1].args[0])
+            self.assertEqual(emit.call_args.args[0]["firmware"], [])
+            replies[1].stdout = '{"return":{"enabled":false,"present":true}}\n'
+            run.side_effect = replies
+            self.assertEqual(remote.doctor(), 1)
+
     def test_atomic_status_writes_can_overlap(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "status.json"

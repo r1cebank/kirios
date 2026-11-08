@@ -8,6 +8,7 @@
 let
   cfg = config.kirios.installer;
   arch = pkgs.stdenv.hostPlatform.uname.processor;
+  fixedVm = pkgs.stdenv.hostPlatform.isx86_64;
   metadata = pkgs.writeText "kirios-installer-source.json" (
     builtins.toJSON (
       cfg.sourceMetadata
@@ -16,7 +17,7 @@ let
         liveBootloader = "upstream-grub-efi";
         installedBootloader = "limine";
         secureBootSupported = false;
-        installerStage = "M1-06-vm-journal";
+        installerStage = if fixedVm then "M1-06-vm-journal" else "M1-07-arm-console-unqualified";
       }
     )
   );
@@ -94,7 +95,23 @@ in
     ]);
     environment.etc = {
       "kirios/installer-source.json".source = metadata;
-      "kirios/installer-help.txt".source = ./help.txt;
+      "kirios/installer-help.txt".source = pkgs.writeText "kirios-installer-help.txt" (
+        builtins.readFile ./help.txt
+        + "\n"
+        + (
+          if fixedVm then
+            builtins.readFile ./vm-help.txt
+          else
+            ''
+              ARM64 status: console diagnostics only; runtime plan review is unqualified.
+              ARM ISO build/UEFI boot and installation are not qualified.
+              This package has no KiriOS format/install executor or helper sudo allowlist.
+              A valid arm-vm plan does not authorize writes or prove installation support.
+              ARM plan syntax fixtures exist; live plan validation/review refuses ARM.
+              Native ARM64 Linux acceptance is required before enabling ARM writes.
+            ''
+        )
+      );
       "kirios/installer-flake.lock".source = cfg.sourceLock;
       "kirios/install-source".source = cfg.sourceTree;
     };
@@ -133,11 +150,17 @@ in
       }
     ];
     services.getty.helpLine = lib.mkForce ''
-      KiriOS development fixed-VM installer (M1-05).
+      KiriOS development console image (${arch}).
       Local nixos/root accounts have empty passwords; nixos has passwordless sudo.
       SSH is disabled. Secure Boot must be disabled.
       Run kirios-setup for no-write checks; kirictl hardware probe --json for diagnostics.
-      Use --install-vm-plan FILE only for the documented disposable VM. Kiri Setup starts on tty1.
+      ${
+        if fixedVm then
+          "Fixed x86_64 VM only: --install-vm-plan FILE."
+        else
+          "ARM64 installation is unqualified; KiriOS disk writes are disabled."
+      }
+      Kiri Setup starts on tty1.
       Read: cat /etc/kirios/installer-help.txt
     '';
   };

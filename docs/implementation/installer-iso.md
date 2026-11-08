@@ -1,9 +1,9 @@
 # Development Installer ISO
 
-Date: 2026-11-07. Scope: development console rescue and M1-02 no-write Kiri Setup,
+Date: 2026-11-08. Scope: development console rescue and Kiri Setup,
 based on the locked upstream minimal installation module. See the
-[preflight runbook](preflight.md) for current frontends and contracts. Guarded
-installation, Disko execution and target desktop installation remain later tickets. Upstream
+[preflight runbook](preflight.md) and [fixed x86 VM installation](vm-installation.md)
+for accepted diagnostics and guarded installation. ARM installation and desktop remain pending. Upstream
 `nixos-install` and manual rescue tools are present; they are not the guarded
 KiriOS installation path.
 
@@ -17,6 +17,7 @@ KiriOS installation path.
 | `nixosModules.installer` | Upstream minimal ISO import with opt-in `kirios.installer.enable` additions |
 | `checks.x86_64-linux.installer-iso-boot` | Boots the actual package ISO through UEFI/KVM using its local console |
 | `checks.x86_64-linux.installer-preflight` | Boots the same ISO with disposable target/sentinel images; validates probes, offline failure and unchanged disk hashes |
+| `checks.aarch64-linux.installer-iso-boot` | Prepared native ARM64 diskless UEFI console test; evaluation only, ARM build/boot not run |
 
 The ISO imports `nixos/modules/installer/cd-dvd/installation-cd-minimal.nix`
 from the Nixpkgs revision in [the source policy](sources-and-updates.md). It does
@@ -111,6 +112,12 @@ Full `nix flake check` includes both expensive ISO checks on x86_64. CI's
 evaluation job builds the Rust tools and light checks; trusted manual dispatch
 runs foundation, ISO boot and preflight tests. A workflow definition is not a completed hosted CI run.
 
-ARM ISO evaluation preserves the output and configuration boundary. Build/boot,
-firmware and console behavior on ARM remain unrun until a native ARM Linux
-runner is available. Secure Boot and graphical readiness are separate gates.
+ARM ISO evaluation preserves the output and configuration boundary. Its stage
+is `M1-07-arm-console-unqualified`, its help states the restriction, and no ARM
+format/install scripts or KiriOS helper-specific sudo rules are configured.
+Live plan validation/review still rejects ARM even though ARM syntax fixtures
+exist. The shared harness now defines an ARM diskless rescue check using pinned
+AAVMF and `BOOTAA64.EFI`; it rejects nonnative runners and ARM disk scenarios.
+ARM build/boot, firmware/console behavior and installation remain unrun until a
+native ARM Linux runner is available. Follow [ARM qualification](arm-installer.md).
+Secure Boot and graphical readiness are separate gates.

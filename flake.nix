@@ -166,6 +166,7 @@
         in
         {
           evaluation = import ./tests/eval { inherit pkgs self; };
+          installer-iso-boot = import ./tests/vm/installer-iso.nix { inherit pkgs self; };
           format =
             pkgs.runCommand "kirios-format"
               {
@@ -218,7 +219,6 @@
         }
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
           foundation-vm = pkgs.testers.runNixOSTest (import ./tests/vm/foundation.nix { inherit self; });
-          installer-iso-boot = import ./tests/vm/installer-iso.nix { inherit pkgs self; };
           installer-preflight = import ./tests/vm/installer-iso.nix {
             inherit pkgs self;
             scenario = "preflight";

@@ -30,7 +30,7 @@ python3 scripts/dev/remote.py doctor
 
 Use an existing SSH alias instead of `USER@HOST` if preferred. Keep ports, identity selection and jump hosts in the Mac's `~/.ssh/config`. The configured host is private local state and must not be committed. SSH uses the existing key/1Password agent with batch authentication, strict known-host checking and agent forwarding disabled. Approve local signing requests if needed. New hosts must first be verified through the normal SSH connection setup.
 
-The doctor checks Linux architecture, prerequisites, Nix daemon access, free space, firmware paths and a diskless QMP-confirmed KVM start. Tool availability alone is not a KVM pass. The current remote host has passed the diskless check; this does not prove a NixOS/Limine guest boot or installation.
+The doctor checks Linux architecture, prerequisites, Nix daemon access, free space and a diskless QMP-confirmed KVM start. It selects native x86/q35 or ARM64/virt QEMU. Host firmware discovery remains x86-specific; ARM smoke tests use pinned AAVMF from Nixpkgs. ARM doctor command selection has mocked coverage only until a native runner is provided. Tool availability alone is not a KVM pass. The current remote host has passed the diskless check; this does not prove a NixOS/Limine guest boot or installation.
 
 The helper deploys its current driver into the ignored remote artifacts directory. Both sides use Python's standard library; Mac Python/Git/SSH and Linux Python/Git/Nix/QEMU are the prerequisites. No Nix daemon is required on macOS.
 
