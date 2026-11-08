@@ -67,6 +67,29 @@ let
       && !config.disko.enableConfig
       && config.disko.checkScripts
     ) layouts;
+    installedVmContract =
+      let
+        c = self.nixosConfigurations.vm-install.config;
+        r = self.nixosConfigurations.vm-recovery.config;
+      in
+      c.kirios.vmTarget.enable
+      && !c.kirios.vmTarget.recovery
+      && r.kirios.vmTarget.recovery
+      && c.users.mutableUsers
+      && c.users.users.kirios.uid == 1000
+      && c.users.users.kirios.hashedPassword == null
+      && c.users.users.kirios.password == null
+      && c.security.sudo.wheelNeedsPassword
+      && !c.services.openssh.enable
+      && c.services.getty.autologinUser == null
+      && c.boot.loader.limine.enable
+      && c.boot.loader.limine.efiInstallAsRemovable
+      && c.fileSystems."/".fsType == "btrfs"
+      && c.fileSystems."/".device == "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01-part2"
+      && builtins.elem "subvol=@root" c.fileSystems."/".options;
+    vmInstallArchitectureGate =
+      !(self.packages.aarch64-linux.kirictl ? KIRIOS_VM_INSTALL)
+      && self.packages.x86_64-linux.kirictl ? KIRIOS_VM_INSTALL;
     vmFormatArchitectureGate =
       !(self.packages.aarch64-linux.kirictl ? KIRIOS_DISKO_FORMAT)
       && self.packages.x86_64-linux.kirictl ? KIRIOS_DISKO_FORMAT;

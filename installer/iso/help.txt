@@ -1,4 +1,4 @@
-KiriOS development disposable-VM layout image — M1-04
+KiriOS development fixed-VM installation image — M1-05
 
 This is a UEFI-only, console-based development image. Disable Secure Boot.
 The live image uses upstream GRUB EFI; installed KiriOS uses Limine.
@@ -14,13 +14,20 @@ Review a supplied v2 VM plan with kirios-setup --validate-plan FILE --json.
 Use kirios-setup --review-plan FILE from a terminal for a read-only consent check.
 The entire embedded development source and lock must match ISO-pinned hashes.
 Plans contain no passwords. Validation/review never authorizes installation.
-Wizard plan generation, target closure checks and installation are pending.
+Wizard plan generation and general/physical installations are pending.
 Passing checks do not authorize disk writes. Do not install onto physical storage.
 Experimental: kirios-setup --format-vm-plan FILE performs a separate root review
 and can format only the fixed disposable 16 GiB KIRIOS_TARGET_01 QEMU test disk.
 It rejects existing layouts, shows the exact pinned Disko script and requires
 a separate FORMAT-VM phrase. It installs no OS or bootloader. One formatting
 attempt per boot; never automatically retry a failed/partial operation.
+Experimental: kirios-setup --install-vm-plan FILE formats and installs only the
+same fixed disk, kirios account, kirios-vm hostname, en_US.UTF-8 and UTC defaults.
+It verifies the offline prebuilt system closures, collects a password twice with
+echo disabled, then requires exact INSTALL-VM consent. Never put credentials in
+plans, Nix expressions, arguments or logs. On success remove the ISO before reboot.
+The installed root account is locked; kirios sudo requires its runtime password.
+Generation 1 is an initial recovery configuration; generation 2 is current.
 Root-only attempt/log files are under /run/kirios-installer; no resume is provided.
 Upstream manual rescue tools are present and can alter disks if invoked.
 
@@ -43,7 +50,7 @@ Read-only diagnostics:
 
 Network setup: nmtui (enter Wi-Fi credentials interactively; never put them in
 command arguments, source files or diagnostic logs). Preferences are temporary.
-Network access is needed for future target builds; this image has no offline
-desktop installation payload. Development metadata is provenance, not a signed
+The fixed minimal VM install is offline-capable; this image has no desktop
+installation payload. Other builds/updates may need network access. Development metadata is provenance, not a signed
 release or an authenticated target release. Embedded lock/revision consistency
 is checked; HTTPS probes test availability. No project signing keys are included.

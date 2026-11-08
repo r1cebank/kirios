@@ -155,3 +155,29 @@ fn vm_format_has_no_nonterminal_or_argument_bypass() {
             .contains("synthetic-secret-canary")
     );
 }
+
+#[test]
+fn vm_install_has_no_nonterminal_yes_or_arbitrary_command_bypass() {
+    let setup = env!("CARGO_BIN_EXE_kirios-setup");
+    assert_eq!(
+        Command::new(setup)
+            .args(["--install-vm-plan", "ignored"])
+            .output()
+            .unwrap()
+            .status
+            .code(),
+        Some(7)
+    );
+    let result = Command::new(setup)
+        .args(["--install-vm-plan", "ignored", "--yes", "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    assert!(result.stderr.is_empty());
+    let result = Command::new(env!("CARGO_BIN_EXE_kirios-vm-install"))
+        .args(["--command", "private-canary"])
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    assert!(!String::from_utf8_lossy(&result.stderr).contains("private-canary"));
+}

@@ -3,8 +3,8 @@
 The complete wizard/executor graph below remains a proposal. M1-03 implements
 the read-only v2 plan/preview and in-process review contract described in
 [ADR 0012](../docs/adr/0012-install-plan-and-consent.md) and
-[the operational contract](../docs/implementation/install-plan.md). No state
-transition to `EXECUTE` is implemented. InstallPlan v1 was never accepted by an
+[the operational contract](../docs/implementation/install-plan.md). The full wizard does not reach `EXECUTE`; separate fixed-VM format/install
+commands implement the reviewed root operation boundary. InstallPlan v1 was never accepted by an
 installer; v2 replaces that example without a compatibility adapter.
 
 ## State graph
@@ -34,5 +34,27 @@ UI owns presentation and redaction; core validator owns schema and cross-arch va
   minutes. Success checks consent but performs no installation.
 - No `--yes`, approval file, token, source URL, arbitrary executable, output path
   or user Nix expression is accepted. JSON previews/fingerprints are not permission.
-- `installAllowed` is always false. The future executor must independently own
+- `installAllowed` is always false. The separate executor must independently own
   authorization, review, serialization and immediate device checks before writes.
+
+## Implemented fixed-VM operation boundary
+
+- `kirios-setup --format-vm-plan FILE`: M1-04 layout-only operation; no OS.
+- `kirios-setup --install-vm-plan FILE`: M1-05 fixed-profile installation with
+  [accepted VM evidence](../tests/reports/2026-11-08-m1-05-acceptance.md); see [ADR 0014](../docs/adr/0014-offline-fixed-vm-installation.md)
+  and [the VM installation contract](../docs/implementation/vm-installation.md).
+- Both use private no-argument root helpers. Bounded plan bytes cross stdin;
+  consent and hidden credential input use the original controlling terminal.
+- Root checks live ISO/caller/architecture, serial/model/size/address/by-id,
+  empty/nonmounted layout, full source and script fingerprints, exact phrase,
+  timed immutable review, shared exclusive lock and per-boot attempt marker.
+- Installation additionally rejects account choices outside the prebuilt profile,
+  verifies complete target closures before review and binds the install script
+  hash in the `INSTALL-VM` phrase. It does not consume old review output as consent.
+- No `--yes`, JSON execution, arbitrary target/source/command/Nix or password field
+  is accepted. Credentials use hidden terminal input and anonymous pipe only.
+- Existing exit codes 2–11 remain; installation-stage failure is exit 12,
+  `E_INSTALL_FAILED`. Success is human output after layout, profiles, credentials
+  and Limine checks; it never automatically reboots or retries formatting.
+- The normal diagnostics menu remains no-write. No general target wizard,
+  physical/ARM installation, encryption or durable resume is claimed here.

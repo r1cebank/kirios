@@ -38,11 +38,25 @@
             }
           ];
         };
+      mkVmTarget =
+        recovery:
+        (mkHost "vm-install" "x86_64-linux").extendModules {
+          modules = [ { kirios.vmTarget.recovery = recovery; } ];
+        };
       mkTools =
         system:
         import ./tools/package.nix {
           pkgs = nixpkgs.legacyPackages.${system};
           src = self;
+          installScript =
+            if system == "x86_64-linux" then
+              import ./installer/executor/install.nix {
+                pkgs = nixpkgs.legacyPackages.${system};
+                current = (mkVmTarget false).config.system.build.toplevel;
+                recovery = (mkVmTarget true).config.system.build.toplevel;
+              }
+            else
+              null;
           formatScript =
             if system == "x86_64-linux" then (mkLayout system).config.system.build.format else null;
         };
@@ -97,6 +111,7 @@
         uefi = import ./modules/core/uefi.nix;
         virtualMachine = import ./modules/hardware/virtual-machine.nix;
         templateStorage = import ./modules/hardware/template-storage.nix;
+        vmTarget = import ./installer/profiles/vm-target.nix;
         vmLayout = import ./installer/profiles/vm-layout.nix;
         installer = import ./installer/iso;
       };
@@ -109,6 +124,8 @@
       });
 
       nixosConfigurations = {
+        vm-install = mkVmTarget false;
+        vm-recovery = mkVmTarget true;
         vm-test = mkHost "vm-test" "x86_64-linux";
         arm-vm = mkHost "arm-vm" "aarch64-linux";
         xps = mkHost "xps" "x86_64-linux";
@@ -210,6 +227,7 @@
             inherit pkgs self;
             scenario = "plan";
           };
+          installer-install = import ./tests/vm/installer-install.nix { inherit pkgs self; };
           installer-format = import ./tests/vm/installer-iso.nix {
             inherit pkgs self;
             scenario = "format";

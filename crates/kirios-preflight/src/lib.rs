@@ -58,7 +58,7 @@ pub fn envelope<T: Serialize>(data: Option<T>, error: Option<Error>) -> Envelope
         ),
         data,
         error,
-        warnings: vec!["Read-only development tools; installation is unavailable."],
+        warnings: vec!["Diagnostics and previews grant no write authorization."],
     }
 }
 

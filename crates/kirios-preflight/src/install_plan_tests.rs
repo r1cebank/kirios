@@ -122,7 +122,7 @@ fn source_mismatch_and_untrusted_manifests_fail_closed() {
     let metadata = json!({"schemaVersion":1,"developmentImage":true,"system":"x86_64-linux",
         "sourceNarHash":source().source_nar_hash,"lockSha256":source().lock_sha256,
         "nixpkgsFlakeSha256":"a".repeat(64),"inputs":inputs,"liveBootloader":"upstream-grub-efi",
-        "installedBootloader":"limine","secureBootSupported":false,"installerStage":"M1-04-vm-layout"});
+        "installedBootloader":"limine","secureBootSupported":false,"installerStage":"M1-05-vm-install"});
     let encoded = serde_json::to_vec(&metadata).unwrap();
     assert!(
         VerifiedSource::from_observations(
@@ -344,4 +344,24 @@ fn unsafe_file_inputs_are_bounded_and_redacted() {
     assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
     assert!(read_plan(&fifo).is_err());
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn prebuilt_vm_account_policy_does_not_silently_ignore_other_valid_plans() {
+    assert!(
+        ReviewSession::begin(&fixture(), &source(), &hardware())
+            .unwrap()
+            .fixed_install_account()
+    );
+    for (field, value) in [
+        ("username", "alice"),
+        ("hostname", "another-vm"),
+        ("timezone", "Asia/Tokyo"),
+    ] {
+        let mut plan: Value = serde_json::from_slice(&fixture()).unwrap();
+        plan["account"][field] = json!(value);
+        let bytes = serde_json::to_vec(&plan).unwrap();
+        let reviewed = ReviewSession::begin(&bytes, &source(), &hardware()).unwrap();
+        assert!(!reviewed.fixed_install_account());
+    }
 }

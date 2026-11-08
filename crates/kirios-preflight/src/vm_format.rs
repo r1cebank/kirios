@@ -19,7 +19,7 @@ fn unsupported() -> Error {
     Error::new(
         3,
         "E_UNSUPPORTED",
-        "Formatting is limited to the fixed disposable x86_64 KVM ISO test disk.",
+        "Execution is limited to the fixed disposable x86_64 KVM ISO disk and supported profile.",
     )
 }
 fn permission() -> Error {
@@ -305,6 +305,122 @@ fn verify_layout(before: &BlockDevice, hardware: &HardwareProbe) -> Result<(), E
 /// Only the internal executable calls this entrypoint. It has no flags. The
 /// public frontend reads user files before sudo and forwards bounded plan bytes.
 pub fn run() -> Result<(), Error> {
+    run_mode(false)
+}
+
+pub fn run_install() -> Result<(), Error> {
+    run_mode(true)
+}
+
+struct Secret(Vec<u8>);
+impl Drop for Secret {
+    fn drop(&mut self) {
+        // Prevent ordinary dead-store elimination of the retained credential.
+        for byte in &mut self.0 {
+            unsafe { std::ptr::write_volatile(byte, 0) };
+        }
+    }
+}
+struct EchoGuard {
+    fd: RawFd,
+    original: libc::termios,
+}
+impl Drop for EchoGuard {
+    fn drop(&mut self) {
+        unsafe { libc::tcsetattr(self.fd, libc::TCSANOW, &self.original) };
+    }
+}
+fn password(tty: &mut File) -> Result<Secret, Error> {
+    let mut original = std::mem::MaybeUninit::<libc::termios>::uninit();
+    if unsafe { libc::tcgetattr(tty.as_raw_fd(), original.as_mut_ptr()) } != 0 {
+        return Err(consent());
+    }
+    let original = unsafe { original.assume_init() };
+    let mut hidden = original;
+    hidden.c_lflag &= !(libc::ECHO | libc::ECHONL);
+    if unsafe { libc::tcsetattr(tty.as_raw_fd(), libc::TCSANOW, &hidden) } != 0 {
+        return Err(consent());
+    }
+    let _guard = EchoGuard {
+        fd: tty.as_raw_fd(),
+        original,
+    };
+    write!(
+        tty,
+        "New kirios password (12–128 printable ASCII characters; hidden): "
+    )
+    .map_err(|_| consent())?;
+    tty.flush().map_err(|_| consent())?;
+    let first = Secret(read_bounded(
+        tty.as_raw_fd(),
+        129,
+        Duration::from_secs(60),
+        true,
+    )?);
+    if !valid_password(&first.0) {
+        return Err(consent());
+    }
+    write!(tty, "\nRepeat password (hidden): ").map_err(|_| consent())?;
+    tty.flush().map_err(|_| consent())?;
+    let second = Secret(read_bounded(
+        tty.as_raw_fd(),
+        129,
+        Duration::from_secs(60),
+        true,
+    )?);
+    writeln!(tty).map_err(|_| consent())?;
+    if first.0 != second.0 {
+        return Err(consent());
+    }
+    Ok(first)
+}
+fn valid_password(bytes: &[u8]) -> bool {
+    (12..=128).contains(&bytes.len())
+        && bytes
+            .iter()
+            .all(|b| (b' '..=b'~').contains(b) && *b != b':')
+}
+
+fn stage(script: &str, phase: &str, secret: Option<&Secret>, log: &File) -> Result<(), Error> {
+    let mut child = Command::new(option_env!("KIRIOS_TIMEOUT").unwrap_or("/usr/bin/timeout"))
+        .args(["--signal=TERM", "--kill-after=5s", "600s", script, phase])
+        .env_clear()
+        .env("PATH", "/run/current-system/sw/bin")
+        .env("HOME", "/var/empty")
+        .env("LC_ALL", "C")
+        .env("NIX_USER_CONF_FILES", "/dev/null")
+        .env("TMPDIR", RUNTIME)
+        .current_dir("/")
+        .stdin(if secret.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::from(log.try_clone().map_err(|_| failed())?))
+        .stderr(Stdio::from(log.try_clone().map_err(|_| failed())?))
+        .spawn()
+        .map_err(|_| failed())?;
+    let written = if let Some(secret) = secret {
+        let mut input = child.stdin.take().expect("private pipe");
+        input
+            .write_all(b"kirios:")
+            .and_then(|_| input.write_all(&secret.0))
+            .and_then(|_| input.write_all(b"\n"))
+    } else {
+        Ok(())
+    };
+    let result = child.wait().map_err(|_| failed())?;
+    if written.is_err() || !result.success() {
+        return Err(Error::new(
+            12,
+            "E_INSTALL_FAILED",
+            "VM installation failed; no automatic retry. Root diagnostics: /run/kirios-installer/install.log.",
+        ));
+    }
+    Ok(())
+}
+
+fn run_mode(install: bool) -> Result<(), Error> {
     if std::env::args_os().len() != 1 {
         return Err(invalid_arguments());
     }
@@ -319,6 +435,13 @@ pub fn run() -> Result<(), Error> {
     }
     if !std::io::stdout().is_terminal() || !std::io::stderr().is_terminal() {
         return Err(consent());
+    }
+    let limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    if unsafe { libc::setrlimit(libc::RLIMIT_CORE, &limit) } != 0 {
+        return Err(permission());
     }
     let script = option_env!("KIRIOS_DISKO_FORMAT").ok_or_else(unsupported)?;
     let bytes = read_bounded(
@@ -337,12 +460,58 @@ pub fn run() -> Result<(), Error> {
     {
         return Err(busy());
     }
+    let install_script = if install {
+        Some(option_env!("KIRIOS_VM_INSTALL").ok_or_else(unsupported)?)
+    } else {
+        None
+    };
+    let install_log = if install {
+        Some(
+            OpenOptions::new()
+                .append(true)
+                .create(true)
+                .mode(0o600)
+                .custom_flags(libc::O_NOFOLLOW)
+                .open(Path::new(RUNTIME).join("install.log"))
+                .map_err(|_| busy())?,
+        )
+    } else {
+        None
+    };
+    if let Some(log) = &install_log {
+        let m = log.metadata().map_err(|_| permission())?;
+        if !m.is_file() || m.uid() != 0 || m.nlink() != 1 || m.mode() & 0o077 != 0 {
+            return Err(permission());
+        }
+    }
+    // Full target verification is performed before the timed destructive review.
+    if let Some(script) = install_script {
+        println!("Verifying complete offline VM system closures before review...");
+        stage(script, "prepare", None, install_log.as_ref().expect("log"))?;
+    }
     let session = collect_review(&bytes)?;
+    if install && !session.fixed_install_account() {
+        return Err(unsupported());
+    }
     vm_disk(session.selected_disk(), session.has_descendants())?;
     let before = session.selected_disk().clone();
     let operations = script_bytes(script)?;
     let script_hash = format!("{:x}", Sha256::digest(&operations));
-    let expected = phrase(&session, &script_hash);
+    let install_operations = install_script.map(script_bytes).transpose()?;
+    let install_hash = install_operations
+        .as_ref()
+        .map(|b| format!("{:x}", Sha256::digest(b)));
+    let expected = if let Some(hash) = &install_hash {
+        format!(
+            "INSTALL-VM {} {}",
+            phrase(&session, &script_hash)
+                .strip_prefix("FORMAT-VM ")
+                .expect("phrase"),
+            hash
+        )
+    } else {
+        phrase(&session, &script_hash)
+    };
     let mut preview = session.preview();
     preview.confirmation_phrase = expected.clone();
     preview.data_loss_warning = "Formatting will ERASE ALL DATA on the selected VM disk after exact consent. No OS is installed by this command.";
@@ -351,6 +520,12 @@ pub fn run() -> Result<(), Error> {
         "Remaining space Btrfs with @root, @home and @nix subvolumes.",
         "Pinned Disko format stage only; no destroy, persistent mount or OS install stage.",
     ];
+    if install {
+        preview.data_loss_warning = "Installation ERASES ALL DATA on the selected fixed VM disk, then installs the prebuilt KiriOS system and Limine.";
+        preview.layout_preview[0] =
+            "GPT with 1 GiB FAT32 ESP containing the installed Limine bootloader.";
+        preview.layout_preview[2] = "Install the prebuilt current and initial recovery systems, with protected runtime account input.";
+    }
     let mut tty = OpenOptions::new()
         .read(true)
         .write(true)
@@ -360,7 +535,15 @@ pub fn run() -> Result<(), Error> {
     if !tty.is_terminal() {
         return Err(consent());
     }
-    writeln!(tty, "Kiri Setup — DESTRUCTIVE disposable-VM layout test\n{}\nExact pinned Disko format script (SHA-256 {}):\n{}\nWARNING: ERASES THE SELECTED VM DISK. No OS will be installed.\nType exactly: {}\nVM format confirmation (3 minutes; Enter cancels):", serde_json::to_string_pretty(&preview).expect("preview"), script_hash, std::str::from_utf8(&operations).expect("checked script"), expected).map_err(|_| consent())?;
+    writeln!(tty, "Kiri Setup — DESTRUCTIVE disposable-VM operation\n{}\nExact pinned Disko format script (SHA-256 {}):\n{}\nWARNING: ERASES THE SELECTED VM DISK.\nType exactly: {}\n{}", serde_json::to_string_pretty(&preview).expect("preview"), script_hash, std::str::from_utf8(&operations).expect("checked script"), expected, if install { "Runtime account input follows; destructive confirmation is requested afterward." } else { "VM format confirmation (3 minutes; Enter cancels):" }).map_err(|_| consent())?;
+    let credential = if install {
+        writeln!(tty, "INSTALL MODE: after formatting, install the prebuilt current and initial recovery generations, set the local account, and install Limine.\nExact fixed installation script (SHA-256 {}):\n{}", install_hash.as_ref().expect("hash"), std::str::from_utf8(install_operations.as_ref().expect("script")).expect("UTF-8")).map_err(|_| consent())?;
+        let credential = password(&mut tty)?;
+        writeln!(tty, "WARNING: ERASES ALL DATA on the selected VM disk and installs KiriOS.\nType exactly: {}\nVM install confirmation (3 minutes; Enter cancels):", expected).map_err(|_| consent())?;
+        Some(credential)
+    } else {
+        None
+    };
     tty.flush().map_err(|_| consent())?;
     let response = read_bounded(tty.as_raw_fd(), 512, Duration::from_secs(180), true)?;
     if response != expected.as_bytes() {
@@ -372,6 +555,9 @@ pub fn run() -> Result<(), Error> {
     let old_phrase = session.preview().confirmation_phrase;
     let checked = session.complete(&bytes, &source, &fresh, &old_phrase, true)?;
     if script_bytes(script)? != operations {
+        return Err(unsupported());
+    }
+    if install_script.map(script_bytes).transpose()? != install_operations {
         return Err(unsupported());
     }
     // No existing layout can be overwritten, even after correct consent.
@@ -394,7 +580,7 @@ pub fn run() -> Result<(), Error> {
         .custom_flags(libc::O_NOFOLLOW)
         .open(Path::new(RUNTIME).join("format-attempted.json"))
         .map_err(|_| busy())?;
-    writeln!(marker, "{}", serde_json::json!({"schemaVersion":1,"planSha256":checked.plan_sha256,"scriptSha256":script_hash,"stage":"format-attempted","automaticRetryAllowed":false})).map_err(|_| failed())?;
+    writeln!(marker, "{}", serde_json::json!({"schemaVersion":1,"planSha256":checked.plan_sha256,"scriptSha256":script_hash,"stage":"format-attempted","operation":if install { "install" } else { "format" },"installScriptSha256":install_hash,"automaticRetryAllowed":false})).map_err(|_| failed())?;
     marker.sync_all().map_err(|_| failed())?;
     let log = OpenOptions::new()
         .write(true)
@@ -403,6 +589,17 @@ pub fn run() -> Result<(), Error> {
         .custom_flags(libc::O_NOFOLLOW)
         .open(Path::new(RUNTIME).join("format.log"))
         .map_err(|_| failed())?;
+    if install {
+        let mut plan = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(Path::new(RUNTIME).join("install-plan.json"))
+            .map_err(|_| failed())?;
+        plan.write_all(&bytes).map_err(|_| failed())?;
+        plan.sync_all().map_err(|_| failed())?;
+    }
     drop(opened);
     let status = Command::new(option_env!("KIRIOS_TIMEOUT").unwrap_or("/usr/bin/timeout"))
         .args(["--signal=TERM", "--kill-after=5s", "180s", script])
@@ -421,6 +618,18 @@ pub fn run() -> Result<(), Error> {
         return Err(failed());
     }
     verify_layout(&before, &hardware_probe()?)?;
+    if let Some(script) = install_script {
+        stage(
+            script,
+            "install",
+            credential.as_ref(),
+            install_log.as_ref().expect("log"),
+        )?;
+        println!(
+            "VM installation verified; Limine current and initial recovery generations are ready. Remove the ISO before reboot. Automatic retry is disabled."
+        );
+        return Ok(());
+    }
     println!(
         "VM layout formatted and verified. No OS installed; installation remains unavailable. Automatic retry is disabled."
     );
@@ -431,6 +640,20 @@ pub fn run() -> Result<(), Error> {
 mod tests {
     use super::*;
     use std::os::unix::net::UnixStream;
+
+    #[test]
+    fn credential_policy_rejects_control_delimiters_short_and_oversized_input() {
+        assert!(valid_password(b"long runtime passphrase"));
+        for bytes in [
+            b"short".as_slice(),
+            b"long:password",
+            b"long\npassword",
+            b"long\0password",
+            &[b'x'; 129],
+        ] {
+            assert!(!valid_password(bytes));
+        }
+    }
 
     #[test]
     fn fixed_vm_policy_rejects_foreign_existing_and_in_use_disks() {

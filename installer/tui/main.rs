@@ -6,7 +6,7 @@ use std::io::{self, BufRead, IsTerminal, Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-fn format_vm(args: &[String]) -> Result<i32, Error> {
+fn execute_vm(args: &[String]) -> Result<i32, Error> {
     if args.len() != 2 || args[1].is_empty() || args[1].starts_with('-') {
         return Err(invalid_arguments());
     }
@@ -17,7 +17,10 @@ fn format_vm(args: &[String]) -> Result<i32, Error> {
             "VM formatting requires an interactive terminal.",
         ));
     }
-    if option_env!("KIRIOS_DISKO_FORMAT").is_none() {
+    let install = args[0] == "--install-vm-plan";
+    if option_env!("KIRIOS_DISKO_FORMAT").is_none()
+        || (install && option_env!("KIRIOS_VM_INSTALL").is_none())
+    {
         return Err(Error::new(
             3,
             "E_UNSUPPORTED",
@@ -32,7 +35,11 @@ fn format_vm(args: &[String]) -> Result<i32, Error> {
         .parent()
         .and_then(Path::parent)
         .ok_or_else(invalid_arguments)?
-        .join("libexec/kirios-vm-format");
+        .join(if install {
+            "libexec/kirios-vm-install"
+        } else {
+            "libexec/kirios-vm-format"
+        });
     let mut child = Command::new("/run/wrappers/bin/sudo")
         .arg("-n")
         .arg("--")
@@ -145,12 +152,15 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args == ["--help"] {
         println!(
-            "Kiri Setup\nkirios-setup [--check [--json]]\nkirios-setup --validate-plan FILE [--json]\nkirios-setup --review-plan FILE\nkirios-setup --format-vm-plan FILE\nDevelopment installer: diagnostics, plan review and guarded disposable-VM layout test. Installation is unavailable."
+            "Kiri Setup\nkirios-setup [--check [--json]]\nkirios-setup --validate-plan FILE [--json]\nkirios-setup --review-plan FILE\nkirios-setup --format-vm-plan FILE\nkirios-setup --install-vm-plan FILE\nDevelopment installer: diagnostics, plan review and guarded fixed-VM format/install commands. Secure Boot is unsupported."
         );
         return;
     }
-    if args.first().is_some_and(|arg| arg == "--format-vm-plan") {
-        match format_vm(&args) {
+    if args
+        .first()
+        .is_some_and(|arg| ["--format-vm-plan", "--install-vm-plan"].contains(&arg.as_str()))
+    {
+        match execute_vm(&args) {
             Ok(exit) => std::process::exit(exit),
             Err(error) => fail(error, args.iter().any(|arg| arg == "--json")),
         }
@@ -201,7 +211,7 @@ fn main() {
     }
     loop {
         println!(
-            "\nKiri Setup — development preflight\nInstallation is not available. Secure Boot must be disabled.\n1  Check network, clock and pinned source/cache\n2  Configure network / Wi-Fi (NetworkManager)\n3  Inspect hardware and disk exclusions\nq  Return to rescue shell"
+            "\nKiri Setup — development preflight\nFixed-VM installation is available through --install-vm-plan FILE. Secure Boot must be disabled.\n1  Check network, clock and pinned source/cache\n2  Configure network / Wi-Fi (NetworkManager)\n3  Inspect hardware and disk exclusions\nq  Return to rescue shell"
         );
         print!("> ");
         io::stdout().flush().ok();

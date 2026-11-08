@@ -427,6 +427,13 @@ pub struct ReviewSession {
 }
 
 impl ReviewSession {
+    pub(crate) fn fixed_install_account(&self) -> bool {
+        self.plan.account.username == "kirios"
+            && self.plan.account.hostname == "kirios-vm"
+            && self.plan.account.locale == "en_US.UTF-8"
+            && self.plan.account.timezone == "UTC"
+    }
+
     pub(crate) fn selected_disk(&self) -> &BlockDevice {
         &self.observation.selected
     }

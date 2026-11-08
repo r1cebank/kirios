@@ -2,6 +2,7 @@
   pkgs,
   src,
   formatScript ? null,
+  installScript ? null,
 }:
 pkgs.rustPlatform.buildRustPackage {
   pname = "kirios-tools";
@@ -18,12 +19,16 @@ pkgs.rustPlatform.buildRustPackage {
   KIRIOS_TIMEDATECTL = "${pkgs.systemd}/bin/timedatectl";
   KIRIOS_DETECT_VIRT = "${pkgs.systemd}/bin/systemd-detect-virt";
   KIRIOS_GETENT = "${pkgs.glibc.getent}/bin/getent";
-  env = pkgs.lib.optionalAttrs (formatScript != null) {
-    KIRIOS_DISKO_FORMAT = "${formatScript}/bin/disko-format";
-  };
+  env =
+    pkgs.lib.optionalAttrs (formatScript != null) {
+      KIRIOS_DISKO_FORMAT = "${formatScript}/bin/disko-format";
+    }
+    // pkgs.lib.optionalAttrs (installScript != null) {
+      KIRIOS_VM_INSTALL = "${installScript}/bin/kirios-install-fixed-vm";
+    };
   postInstall = ''
     mkdir -p "$out/libexec"
-    mv "$out/bin/kirios-vm-format" "$out/libexec/"
+    mv "$out/bin/kirios-vm-format" "$out/bin/kirios-vm-install" "$out/libexec/"
   '';
   meta = {
     description = "KiriOS diagnostics, plan review and internal disposable-VM layout executor";

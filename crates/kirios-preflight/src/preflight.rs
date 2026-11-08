@@ -120,7 +120,7 @@ pub fn validate_metadata(metadata: &[u8], lock: &[u8], system: &str) -> Result<M
     if meta.schema_version != 1
         || !meta.development_image
         || meta.system != system
-        || meta.installer_stage != "M1-04-vm-layout"
+        || meta.installer_stage != "M1-05-vm-install"
         || meta.secure_boot_supported
         || meta.live_bootloader != "upstream-grub-efi"
         || meta.installed_bootloader != "limine"
@@ -369,7 +369,7 @@ mod tests {
                 )
             })
             .collect();
-        let metadata = serde_json::json!({"schemaVersion":1,"developmentImage":true,"system":"x86_64-linux","installerStage":"M1-04-vm-layout","liveBootloader":"upstream-grub-efi","installedBootloader":"limine","secureBootSupported":false,"sourceNarHash":"sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","lockSha256":format!("{:x}",Sha256::digest(&lock)),"nixpkgsFlakeSha256":format!("{:x}",Sha256::digest(SOURCE_FLAKE.as_bytes())),"inputs":inputs});
+        let metadata = serde_json::json!({"schemaVersion":1,"developmentImage":true,"system":"x86_64-linux","installerStage":"M1-05-vm-install","liveBootloader":"upstream-grub-efi","installedBootloader":"limine","secureBootSupported":false,"sourceNarHash":"sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","lockSha256":format!("{:x}",Sha256::digest(&lock)),"nixpkgsFlakeSha256":format!("{:x}",Sha256::digest(SOURCE_FLAKE.as_bytes())),"inputs":inputs});
         (serde_json::to_vec(&metadata).unwrap(), lock)
     }
     fn hardware() -> HardwareProbe {

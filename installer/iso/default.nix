@@ -16,7 +16,7 @@ let
         liveBootloader = "upstream-grub-efi";
         installedBootloader = "limine";
         secureBootSupported = false;
-        installerStage = "M1-04-vm-layout";
+        installerStage = "M1-05-vm-install";
       }
     )
   );
@@ -109,11 +109,19 @@ in
     # An extra sudo PTY separates that terminal from the caller's keyboard.
     security.sudo.extraConfig = lib.optionalString pkgs.stdenv.hostPlatform.isx86_64 ''
       Defaults!${cfg.toolsPackage}/libexec/kirios-vm-format !use_pty
+      Defaults!${cfg.toolsPackage}/libexec/kirios-vm-install !use_pty
     '';
     security.sudo.extraRules = lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
       {
         users = [ "nixos" ];
         commands = [
+          {
+            command = "${cfg.toolsPackage}/libexec/kirios-vm-install \"\"";
+            options = [
+              "NOPASSWD"
+              "NOSETENV"
+            ];
+          }
           {
             command = "${cfg.toolsPackage}/libexec/kirios-vm-format \"\"";
             options = [
@@ -125,11 +133,11 @@ in
       }
     ];
     services.getty.helpLine = lib.mkForce ''
-      KiriOS development VM layout image (M1-04).
+      KiriOS development fixed-VM installer (M1-05).
       Local nixos/root accounts have empty passwords; nixos has passwordless sudo.
       SSH is disabled. Secure Boot must be disabled.
       Run kirios-setup for no-write checks; kirictl hardware probe --json for diagnostics.
-      Guarded installation is not implemented yet. Kiri Setup starts on tty1.
+      Use --install-vm-plan FILE only for the documented disposable VM. Kiri Setup starts on tty1.
       Read: cat /etc/kirios/installer-help.txt
     '';
   };
