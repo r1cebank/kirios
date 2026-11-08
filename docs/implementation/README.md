@@ -1,12 +1,12 @@
 # KiriOS Implementation Planning
 
-Last updated: 2026-11-08. Status: M0, M1-01 and M1-02 passed. M1-03 has a read-only implementation and portable tests; Linux/actual-ISO acceptance is pending Mac SSH-agent unlock.
+Last updated: 2026-11-08. Status: M0 and M1-01 through M1-03 passed. Guarded installation and desktop remain pending.
 
 ## Read and Resume
 
 1. Read [AGENTS.md](../../AGENTS.md), then [the implementation plan](plan.md).
 2. Read [the Mac/Linux development workflow](development-workflow.md), then check prerequisites and [the open decisions](decisions-and-risks.md).
-3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-02 acceptance is recorded; finish M1-03 native acceptance before executor work.
+3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-03 acceptance is recorded; M1-04 is the next VM-only slice.
 4. Follow [the validation guide](validation.md); save actual results in [tests/reports](../../tests/reports/README.md).
 5. Update this status and the backlog after each accepted gate. A blocked gate remains incomplete.
 
@@ -15,15 +15,15 @@ Last updated: 2026-11-08. Status: M0, M1-01 and M1-02 passed. M1-03 has a read-o
 | Area | Observed state |
 |---|---|
 | Source | AGENTS.md, README, 20 numbered specifications, four prompts, six contract/example files, original manifest |
-| Implementation | Pinned foundation, four host templates, integrated Home Manager and real x86 UEFI boot/reboot; development ISO with read-only Rust probe/preflight and Kiri Setup. Guarded installation and desktop pending |
+| Implementation | Pinned foundation, four host templates, integrated Home Manager and real x86 UEFI boot/reboot; development ISO with read-only Rust probe/preflight, source-bound plan validation and terminal consent through Kiri Setup. Guarded installation and desktop pending |
 | Version control | Git initialized on `main`; public repository [r1cebank/kirios](https://github.com/r1cebank/kirios) configured as `origin` on 2026-11-07 |
 | Planning host | Darwin 27.0.0, arm64; an editing environment, not a verified Linux builder |
 | Tools | Git, SSH, Rust/Cargo, Python and Node found; Nix, QEMU, shellcheck, shfmt and nixfmt not found on PATH |
 | Remote Linux candidate | CachyOS x86_64 VM under Proxmox, 8 vCPUs, approximately 16 GiB RAM and 307 GiB free; Nix/QEMU and nested diskless KVM smoke test pass |
 | Remote checkout | `$HOME/Documents/kirios`, cloned from the public repository; user requires the checkout to remain under Documents |
 | Evidence | [M0 acceptance](../../tests/reports/2026-11-07-m0-foundation.md): both-architecture evaluation, negative gates, native checks and real x86 Limine UEFI boot/reboot/network pass; installation remains untested; [M1-01 ISO boot](../../tests/reports/2026-11-07-m1-01-installer-iso.md) also passes |
-| Current gate | [M1-02 acceptance](../../tests/reports/2026-11-08-m1-02-acceptance.md): source HTTPS fixed; native checks and actual UEFI ISO online/offline preflight passed; full disposable-disk hashes unchanged |
-| Next action | Unlock Mac SSH agent, then run M1-03 pinned Linux formatting/native/evaluation/actual-ISO acceptance; [partial checkpoint](../../tests/reports/2026-11-08-m1-03-plan-review.md). No M1-04 writes before acceptance |
+| Current gate | [M1-03 acceptance](../../tests/reports/2026-11-08-m1-03-acceptance.md): native checks, both-architecture evaluation and actual UEFI ISO consent/failure tests passed; complete disposable-disk hashes unchanged |
+| Next action | M1-04: inspect pinned Disko, specify a narrow privileged executor and operation preview, then verify guarded formatting only in disposable VMs. No executor is implemented yet |
 | Bootloader | Limine 12.5.2 through the locked upstream module; x86 UEFI boot/reboot verified; ARM runtime, installer/generation recovery and Secure Boot remain unverified |
 | Live ISO | Upstream GRUB EFI, UEFI only, Secure Boot must be disabled; local rescue autologin, SSH disabled; guarded installation pending |
 
@@ -46,7 +46,7 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 
 ## Suggested Next Request
 
-> Read AGENTS.md, ADRs 0011/0012, the InstallPlan contract, M1-03 partial report and backlog. Restore SSH-agent signing for the existing Linux connection, run pinned formatting and retrieve/review corrections, then sync and complete M1-03 native checks and actual-ISO no-write acceptance. Keep its checkbox open until evidence passes. No executor before that gate; preserve Mac source/Git authority, Documents-scoped Linux execution and Secure Boot as unsupported.
+> Read AGENTS.md, ADRs 0011/0012, the InstallPlan contract, M1-03 acceptance report and backlog. Begin M1-04 by inspecting pinned Disko and specifying the privileged request/caller boundary, exclusive execution, operation preview and final source/device checks. Test only disposable VM images and never treat read-only consent as root authorization. Preserve Mac source/Git authority, Documents-scoped Linux execution and Secure Boot as unsupported.
 
 ## Planning Documents
 
@@ -56,7 +56,7 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [Foundation operations](foundation.md) | M0 outputs, template/test boundaries and commands |
 | [Development ISO](installer-iso.md) | M1-01 outputs, boot/access policy, Secure Boot limitation and actual-image test |
 | [Read-only preflight](preflight.md) | M1-02 frontends, typed contracts, disk exclusions and network/source checks |
-| [InstallPlan and consent](install-plan.md) | M1-03 v2 plan, source verification, preview/review, privilege boundary and pending Linux gate |
+| [InstallPlan and consent](install-plan.md) | M1-03 v2 plan, source verification, preview/review, privilege boundary and actual-ISO acceptance |
 | [Historical LTS research](lts-evaluation.md) | Provider comparison and candidate evidence; no migration selected |
 | [Maintenance policy](maintenance-model.md) | Accepted upstream stable release updates, qualification and maintenance ownership |
 | [Sources and updates](sources-and-updates.md) | Exact input revisions, licenses and deliberate lock updates |

@@ -35,6 +35,8 @@ wait_for_review() {
 
 # Mutate a valid field after the live process displays its immutable preview.
 set +e
+# Poll the consumer's append-only console log to synchronize input with its prompt.
+# shellcheck disable=SC2094
 (
 	set -e
 	wait_for_review /tmp/kirios-plan-mutation.txt
@@ -57,6 +59,8 @@ original=$(readlink -f "$byid")
 sentinel=$(lsblk --json --paths --output PATH,SERIAL | jq -er '.blockdevices[] | select(.serial == "KIRIOS_SENTINEL") | .path')
 trap 'ln -sfn "$original" "$byid"' EXIT
 set +e
+# Poll the consumer's append-only console log to synchronize input with its prompt.
+# shellcheck disable=SC2094
 (
 	set -e
 	wait_for_review /tmp/kirios-plan-replacement.txt

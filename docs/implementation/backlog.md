@@ -1,10 +1,10 @@
 # Ordered Implementation Backlog
 
-Date: 2026-11-08. M0, M1-01 and M1-02 passed; M1-03 is implemented read-only with portable tests; its Linux/ISO gate is pending SSH-agent unlock. M1-04 and later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
+Date: 2026-11-08. M0 and M1-01 through M1-03 passed, including actual-ISO no-write plan/consent acceptance. M1-04 and later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
 
-## Current work: M1-03 native acceptance on upstream stable
+## Next work: M1-04 guarded VM disk layout on upstream stable
 
-The user accepted [ADR 0011](../adr/0011-supported-stable-release-maintenance.md): retain pinned upstream NixOS 26.05, maintain updates and qualify successor stable releases before support expires. No vendor migration is planned. M1-02 source HTTPS was corrected and actual-ISO acceptance passed. M1-03 portable validation passes; its native gate is pending authentication recovery. [The maintenance policy](maintenance-model.md) replaces the prior provider-selection prerequisite.
+The user accepted [ADR 0011](../adr/0011-supported-stable-release-maintenance.md): retain pinned upstream NixOS 26.05, maintain updates and qualify successor stable releases before support expires. No vendor migration is planned. M1-02 source HTTPS was corrected and actual-ISO acceptance passed. M1-03 native validation and actual-ISO consent/failure/no-write acceptance passed. [The maintenance policy](maintenance-model.md) replaces the prior provider-selection prerequisite.
 
 ## M0: Foundation
 
@@ -31,9 +31,9 @@ Gate: all named hosts evaluate, relevant native checks pass, and a minimal x86_6
 
   Passed with eleven Rust tests, eight native workflow tests, both-architecture evaluation and actual UEFI ISO online/offline preflight. Complete disposable-disk hashes stayed unchanged. See [acceptance](../../tests/reports/2026-11-08-m1-02-acceptance.md) and [runbook](preflight.md); physical Wi-Fi remains unqualified.
 
-- [ ] M1-03: Harden and test `InstallPlan` and confirmation protocol before the executor. Add valid/invalid fixtures; define source/hash validation, field constraints, architecture/feature rules and a fresh disk observation. Bind consent to immutable plan content. Freeze the fixture/schema relationship before UI integration.
+- [x] M1-03: Harden and test `InstallPlan` and confirmation protocol before the executor. Add valid/invalid fixtures; define source/hash validation, field constraints, architecture/feature rules and a fresh disk observation. Bind consent to immutable plan content. Freeze the fixture/schema relationship before UI integration.
 
-  Read-only implementation and 38 shared fixtures are present under [ADR 0012](../adr/0012-install-plan-and-consent.md). Portable Rust/CLI/schema checks pass; Mac SSH-agent signing failed before Linux sync. [Partial evidence](../../tests/reports/2026-11-08-m1-03-plan-review.md) and [remaining native acceptance](install-plan.md#linux-acceptance-commands). Checkbox stays open until actual ISO consent/failure/no-write tests pass.
+  Read-only implementation and 38 shared fixtures are accepted under [ADR 0012](../adr/0012-install-plan-and-consent.md). Native Rust/CLI/schema/workflow/format checks, both-architecture evaluation and actual-ISO consent/failure tests pass. Complete target/sentinel hashes are unchanged. See [acceptance evidence](../../tests/reports/2026-11-08-m1-03-acceptance.md) and [the runbook](install-plan.md).
 - [ ] M1-04: Implement one reviewed GPT + ESP + unencrypted Btrfs layout through pinned Disko. First dry-run the operation preview, then test only inside a disposable VM. Exclude installer/live media, mounted/in-use devices and ambiguous targets. Repeat identity checks after typed confirmation immediately before writes.
 - [ ] M1-05: Build/fetch the pinned target before destruction where feasible, install generated and validated target/hardware configuration, set account credentials through protected runtime input, install Limine and save non-secret source metadata. Verify closure/mount/ESP state, then offer reboot. Prove ISO-detached boot, current/previous generation boot and rescue repair. Never encode passwords/hashes as Nix strings.
 - [ ] M1-06: Add redacted stage journal and error recovery. Test wrong confirmation, replaced disk/plan, network loss, corrupt source, executor interruption and failed installation. Never retry formatting automatically; post-format resume must independently verify disk/filesystem identity, mounts and source revision.
@@ -55,7 +55,7 @@ Gate: boot the built ISO, complete a confirmed install into a virtual target dis
 | Dry-run could accidentally invoke Disko | Specify no-write guarantees and test host-side virtual-image hashes plus guest device observations. Preflight may access network/store but must not write the target. |
 | Executor privilege boundary is only prose | Define allowed requests/arguments, caller authorization, exclusive execution, restricted paths and redacted logging. Ensure no arbitrary file/shell operation is accepted. |
 
-Record material schema/protocol decisions as ADRs and update affected contracts together. [ADR 0012](../adr/0012-install-plan-and-consent.md) implements the v2 plan/source/review subset explicitly, with portable tests and native acceptance pending. Actual Disko diff, executor authorization/serialization, final device-open checks and writes remain future M1-04 work.
+Record material schema/protocol decisions as ADRs and update affected contracts together. [ADR 0012](../adr/0012-install-plan-and-consent.md) implements the v2 plan/source/review subset explicitly, with native and actual-ISO read-only acceptance. Actual Disko diff, executor authorization/serialization, final device-open checks and writes remain future M1-04 work.
 
 ### M1a: Encryption Follow-Up
 

@@ -1,8 +1,8 @@
 # InstallPlan and Consent: M1-03
 
-Date: 2026-11-08. Status: read-only implementation and portable tests pass;
-Linux/actual-ISO acceptance is pending Mac SSH-agent unlock. See [the partial
-report](../../tests/reports/2026-11-08-m1-03-plan-review.md). No acceptance declared.
+Date: 2026-11-08. Status: **M1-03 passed for the read-only x86_64 KVM/UEFI slice**.
+Native checks and actual-ISO consent/failure tests pass with unchanged complete
+disk hashes. See [acceptance evidence](../../tests/reports/2026-11-08-m1-03-acceptance.md).
 Scope: read-only validation, preview and in-process consent checking. No Disko,
 partitioning, mounting, target evaluation or installation is implemented here.
 

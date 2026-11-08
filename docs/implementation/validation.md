@@ -56,7 +56,7 @@ nix build --no-write-lock-file --no-link path:.#checks.x86_64-linux.installer-pr
 
 Build `.#packages.aarch64-linux.iso` separately on its native Linux builder when available. Record the output store path and ISO SHA-256, lockfile hash and source revision. Define the exact QEMU command only after firmware, disk layout and virtual devices have been selected and pinned; do not copy an untested host-specific firmware path into a runbook.
 
-M1-01 actual-image boot is implemented and reported separately; it attaches no target disk. M1-02 adds the actual-ISO no-write test with two disposable images, schema checks and before/after disk hashes; see [preflight operations](preflight.md). M1-03's [plan/review scenario](install-plan.md#linux-acceptance-commands) is implemented with portable tests; native/actual-ISO acceptance is pending SSH-agent unlock. Its checkbox stays open until that run passes. The following full-install harness requirements remain future work.
+M1-01 actual-image boot is implemented and reported separately; it attaches no target disk. M1-02 adds the actual-ISO no-write test with two disposable images, schema checks and before/after disk hashes; see [preflight operations](preflight.md). M1-03's [plan/review scenario](install-plan.md#linux-acceptance-commands) passed native and actual-ISO consent/failure checks with unchanged complete disk hashes; see [acceptance](../../tests/reports/2026-11-08-m1-03-acceptance.md). The following full-install harness requirements remain future work.
 
 The installation harness must:
 

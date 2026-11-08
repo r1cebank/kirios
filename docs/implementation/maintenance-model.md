@@ -64,5 +64,7 @@ The production lock is unchanged and no vendor migration is planned.
 [The LTS comparison](lts-evaluation.md) remains historical research. The user
 decision removes the provider-selection pause. M1-02 subsequently passed
 [actual-ISO acceptance](../../tests/reports/2026-11-08-m1-02-acceptance.md);
-M1-03 InstallPlan/consent is next. Partitioning/executor work still waits for
-the preceding gates.
+M1-03 InstallPlan/consent also passed [native and actual-ISO read-only
+acceptance](../../tests/reports/2026-11-08-m1-03-acceptance.md). M1-04 is next:
+reviewed Disko layout and a narrow privileged executor, tested only in disposable
+VMs before any physical installation is considered.

@@ -1,0 +1,241 @@
+{
+  "sourceSnapshot": "a2f7e1c84abc9894df0f8eabd5cdeb0e8c5cbda3c9b6a6103e89d83c618b1b7e",
+  "job": "a6a2dc6ee53d472fbc75e389385e8949",
+  "jobExitCode": 0,
+  "iso": "/nix/store/lbbvcp26lcz5yf4sxfjpdy30w3kyzglb-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+  "isoSha256": "1d6936b83128dd008ad7f16deb0ff0438d77aae4bfdae35b57740e61d71a795f",
+  "isoBytes": 1497733120,
+  "qemuVersion": "QEMU emulator version 10.2.4",
+  "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+  "variablesSeedSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+  "efiBinarySha256": "1cd411badd13d1920edbf3eabdca9450a1ddad21fcd1e45db61acc345e71672f",
+  "grubConfigSha256": "36cf42736d986b474179853ebc5d00aba15a064e04a2b0d65cc327b4fd0b0612",
+  "targetDisksAttached": 2,
+  "scenario": "plan",
+  "requireOnline": false,
+  "passed": true,
+  "guestCheckExit": 0,
+  "cleanPoweroff": true,
+  "diskHashesBefore": {
+    "target.raw": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "sentinel.raw": "faea2c8799b152432d9b380c609baa8c1f96385775e2bdf46dc3137d3846e94a"
+  },
+  "diskHashesAfter": {
+    "target.raw": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "sentinel.raw": "faea2c8799b152432d9b380c609baa8c1f96385775e2bdf46dc3137d3846e94a"
+  },
+  "durationSeconds": 49.02,
+  "metadata": {
+    "developmentImage": true,
+    "inputs": {
+      "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+      "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+      "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+    },
+    "installedBootloader": "limine",
+    "installerStage": "M1-03-no-write",
+    "liveBootloader": "upstream-grub-efi",
+    "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+    "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+    "schemaVersion": 1,
+    "secureBootSupported": false,
+    "sourceNarHash": "sha256-XdD2GY9QoVpWaoav2r81EdxA69GQd5cAdZjt0w6KQCM=",
+    "system": "x86_64-linux"
+  },
+  "kernel": "6.18.60",
+  "secureBoot": "unavailable",
+  "planReview": {
+    "pipedExit": 7,
+    "wrongPhraseExit": 7,
+    "correctPhraseExit": 0,
+    "changedPlanExit": 7,
+    "changedDiskExit": 5,
+    "sourceMismatchExit": 8,
+    "installAllowed": false
+  },
+  "planPreview": {
+    "plan": {
+      "schemaVersion": 2,
+      "release": {
+        "sourceNarHash": "sha256-XdD2GY9QoVpWaoav2r81EdxA69GQd5cAdZjt0w6KQCM=",
+        "flakeLockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6"
+      },
+      "target": {
+        "hostProfile": "vm-test",
+        "architecture": "x86_64-linux",
+        "uefi": true
+      },
+      "disk": {
+        "byIdPath": "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01",
+        "model": "QEMU HARDDISK",
+        "serial": "KIRIOS_TARGET_01",
+        "sizeBytes": 17179869184,
+        "erase": true,
+        "layout": "gpt-esp1g-btrfs-v1",
+        "filesystem": "btrfs",
+        "encryption": "none"
+      },
+      "account": {
+        "username": "kirios",
+        "hostname": "kirios-vm",
+        "locale": "en_US.UTF-8",
+        "timezone": "UTC"
+      },
+      "features": {
+        "desktop": false,
+        "developer": false,
+        "gaming": false
+      }
+    },
+    "planSha256": "e53ba451bcac2bb58c08f631ffe9417db0344367c524cdfe01d0dafb8a001ed0",
+    "diskObservationSha256": "993c603ca107576dc9a92a7d70aa2a03f8f0756ba8cd1906978f033733b5845a",
+    "diskObservation": {
+      "selected": {
+        "name": "sda",
+        "path": "/dev/sda",
+        "kind": "disk",
+        "parent": null,
+        "majorMinor": "8:0",
+        "sizeBytes": 17179869184,
+        "model": "QEMU HARDDISK",
+        "serial": "KIRIOS_TARGET_01",
+        "filesystem": null,
+        "readOnly": false,
+        "removable": false,
+        "mountpoints": [],
+        "byId": [
+          "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01"
+        ],
+        "holders": [],
+        "eligibleForReview": true,
+        "exclusionReasons": []
+      },
+      "descendants": []
+    },
+    "confirmationPhrase": "ERASE scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01 e53ba451bcac2bb58c08f631ffe9417db0344367c524cdfe01d0dafb8a001ed0",
+    "layoutPreview": [
+      "Proposed: replace partition table with GPT.",
+      "Proposed: 1 GiB FAT32 EFI System Partition for Limine.",
+      "Proposed: remaining space Btrfs; no encryption. Disko diff pending M1-04."
+    ],
+    "dataLossWarning": "A future installation would ERASE ALL DATA on this disk. This review writes nothing and grants no installation permission.",
+    "sourceAssurance": "iso-pinned-development-source-verified; unsigned",
+    "installAllowed": false
+  },
+  "preflight": {
+    "ok": false,
+    "checksPassed": false,
+    "installAllowed": false,
+    "sourceAssurance": "development-provenance-only; full source verification requires plan validation",
+    "checks": [
+      {
+        "id": "architecture",
+        "status": "pass",
+        "message": "Supported Linux architecture."
+      },
+      {
+        "id": "uefi",
+        "status": "pass",
+        "message": "Booted with UEFI."
+      },
+      {
+        "id": "sourceMetadata",
+        "status": "pass",
+        "message": "Embedded lock and input revisions match; provenance only."
+      },
+      {
+        "id": "network",
+        "status": "pass",
+        "message": "NetworkManager reports connected."
+      },
+      {
+        "id": "clock",
+        "status": "fail",
+        "message": "Clock synchronization is required; inspect timedatectl."
+      },
+      {
+        "id": "dns",
+        "status": "fail",
+        "message": "Cache/source DNS unavailable or network disconnected."
+      },
+      {
+        "id": "cacheHttps",
+        "status": "fail",
+        "message": "Cache HTTPS or cache metadata validation failed."
+      },
+      {
+        "id": "sourceHttps",
+        "status": "fail",
+        "message": "Pinned Nixpkgs HTTPS fetch or file fingerprint failed."
+      },
+      {
+        "id": "disks",
+        "status": "pass",
+        "message": "A disk is available for later explicit review."
+      }
+    ],
+    "error": {
+      "code": "E_PREFLIGHT_BLOCKED",
+      "message": "Network, source, cache or synchronized-clock checks are unavailable.",
+      "recoverable": true
+    }
+  },
+  "offlinePreflight": {
+    "ok": false,
+    "checksPassed": false,
+    "installAllowed": false,
+    "sourceAssurance": "development-provenance-only; full source verification requires plan validation",
+    "checks": [
+      {
+        "id": "architecture",
+        "status": "pass",
+        "message": "Supported Linux architecture."
+      },
+      {
+        "id": "uefi",
+        "status": "pass",
+        "message": "Booted with UEFI."
+      },
+      {
+        "id": "sourceMetadata",
+        "status": "pass",
+        "message": "Embedded lock and input revisions match; provenance only."
+      },
+      {
+        "id": "network",
+        "status": "fail",
+        "message": "NetworkManager is disconnected or unavailable."
+      },
+      {
+        "id": "clock",
+        "status": "fail",
+        "message": "Clock synchronization is required; inspect timedatectl."
+      },
+      {
+        "id": "dns",
+        "status": "fail",
+        "message": "Cache/source DNS unavailable or network disconnected."
+      },
+      {
+        "id": "cacheHttps",
+        "status": "fail",
+        "message": "Cache HTTPS or cache metadata validation failed."
+      },
+      {
+        "id": "sourceHttps",
+        "status": "fail",
+        "message": "Pinned Nixpkgs HTTPS fetch or file fingerprint failed."
+      },
+      {
+        "id": "disks",
+        "status": "pass",
+        "message": "A disk is available for later explicit review."
+      }
+    ],
+    "error": {
+      "code": "E_PREFLIGHT_BLOCKED",
+      "message": "Network, source, cache or synchronized-clock checks are unavailable.",
+      "recoverable": true
+    }
+  }
+}

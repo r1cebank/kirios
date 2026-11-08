@@ -3,7 +3,7 @@
 M1-02 adds a read-only Rust probe and a small terminal menu to the development
 ISO. Installation, a target-selection wizard and Disko execution are not implemented.
 The separate [M1-03 plan/review interface](install-plan.md) checks a supplied plan
-and typed consent without granting write permission; its Linux gate is pending.
+and typed consent without granting write permission; its [native/ISO gate passed](../../tests/reports/2026-11-08-m1-03-acceptance.md).
 Neither slice completes M1 or the desktop MVP.
 
 Status: M1-02 passed the x86_64 no-write VM gate on the accepted
@@ -65,8 +65,8 @@ provisional review filter, not an installed-system capacity guarantee. Live medi
 partitions, loop devices, mounted filesystems and swap remain excluded. Existing
 filesystem information is shown; a missing filesystem label does not prove a
 blank disk. Being eligible for review never establishes consent, data safety or
-executor readiness. M1-03 must bind a fresh observation to a reviewed immutable
-plan before M1-04 introduces writes.
+executor readiness. M1-03 binds a fresh observation to a reviewed immutable
+plan; M1-04 must repeat validation inside its future privileged write boundary.
 
 ## Network, secrets and source assurance
 
@@ -93,8 +93,8 @@ comments; it does not attempt to recognize Nix syntax from the first character.
 The source NAR field is provenance: this slice does not fetch and authenticate a
 complete target closure or verify a signed release manifest. An HTTPS response is an access
 check, not proof of target content. M1-03 separately hashes the embedded development source
-and lock during plan validation; native acceptance remains pending before any
-executor is implemented.
+and lock during plan validation; its actual-ISO read-only acceptance passed.
+The privileged executor remains unimplemented.
 
 Secure Boot remains unsupported. The live ISO uses upstream GRUB EFI; installed
 host templates use Limine. See [the ISO policy](installer-iso.md).
