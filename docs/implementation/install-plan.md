@@ -34,18 +34,19 @@ contracts](../16-agent-workflow.md) and [the M1 contract gaps](backlog.md).
    rejection; compare complete before/after disk hashes. Record exact evidence
    and update the roadmap only after this gate passes.
 
-## Deferred execution boundary
+## Separate execution boundary
 
 No preview, fingerprint, consent result or JSON file is an authorization token.
-M1-04 must construct a new review inside a narrowly privileged executor, validate
-bounded plan bytes itself, serialize execution, recheck device identity directly
-before writes and build a reviewed Disko operation preview. An unprivileged
+[M1-04](vm-layout.md) implements a new review inside a narrowly privileged fixed-VM
+executor, validates bounded plan bytes itself, serializes execution, rechecks
+device identity directly before writes and shows the exact pinned Disko script. An unprivileged
 frontend must not turn this read-only check into root authorization.
 
 The initial executor request is limited to the versioned typed plan, with no
 caller-supplied commands, output paths, scripts or Nix expressions. Caller/TTY
-authorization, an exclusive root-owned lock, fixed executable paths and protected
-runtime credential input are required before implementation can write anything.
+authorization, an exclusive root-owned lock and fixed executable paths are part
+of that VM boundary. M1-05 must add protected runtime credential input before OS
+installation; formatting collects no credentials.
 Failed or interrupted formatting must never be retried automatically.
 
 Physical hardware, ARM runtime, encryption, desktop/features, signed releases,
@@ -117,6 +118,7 @@ First run pinned formatting and retrieve/review any generated correction. Then
 sync the corrected Mac source and run a fresh job:
 
 ```sh
+export CARGO_TARGET_DIR="$TMPDIR/cargo-target"
 nix --extra-experimental-features 'nix-command flakes' develop --no-write-lock-file path:. --command cargo clippy --locked --all-targets -- -D warnings
 nix --extra-experimental-features 'nix-command flakes' develop --no-write-lock-file path:. --command cargo test --locked
 nix --extra-experimental-features 'nix-command flakes' flake check --no-write-lock-file --no-build --all-systems path:.

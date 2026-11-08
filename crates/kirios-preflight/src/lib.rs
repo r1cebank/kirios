@@ -1,6 +1,7 @@
 mod hardware;
 pub mod install_plan;
 mod preflight;
+pub mod vm_format;
 
 pub use hardware::{BlockDevice, HardwareProbe, assess_disks, hardware_probe};
 pub use preflight::{Check, CheckStatus, Preflight, collect_preflight, validate_metadata};
@@ -73,7 +74,10 @@ pub(crate) fn command_result(program: &str, arguments: &[&str]) -> Option<(i32, 
     let result = Command::new(timeout)
         .args(["--signal=TERM", "--kill-after=2s", "12s", program])
         .args(arguments)
+        .env_clear()
         .env("LC_ALL", "C")
+        .env("PATH", "/run/current-system/sw/bin")
+        .env("HOME", "/var/empty")
         .output()
         .ok()?;
     if result.stdout.len() > 2 * 1024 * 1024 {

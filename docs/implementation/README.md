@@ -1,12 +1,12 @@
 # KiriOS Implementation Planning
 
-Last updated: 2026-11-08. Status: M0 and M1-01 through M1-03 passed. Guarded installation and desktop remain pending.
+Last updated: 2026-11-08. Status: M0 and M1-01 through M1-04 passed. Guarded installation and desktop remain pending.
 
 ## Read and Resume
 
 1. Read [AGENTS.md](../../AGENTS.md), then [the implementation plan](plan.md).
 2. Read [the Mac/Linux development workflow](development-workflow.md), then check prerequisites and [the open decisions](decisions-and-risks.md).
-3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-03 acceptance is recorded; M1-04 is the next VM-only slice.
+3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-04 VM layout acceptance is recorded; M1-05 installation/reboot is next.
 4. Follow [the validation guide](validation.md); save actual results in [tests/reports](../../tests/reports/README.md).
 5. Update this status and the backlog after each accepted gate. A blocked gate remains incomplete.
 
@@ -15,15 +15,15 @@ Last updated: 2026-11-08. Status: M0 and M1-01 through M1-03 passed. Guarded ins
 | Area | Observed state |
 |---|---|
 | Source | AGENTS.md, README, 20 numbered specifications, four prompts, six contract/example files, original manifest |
-| Implementation | Pinned foundation, four host templates, integrated Home Manager and real x86 UEFI boot/reboot; development ISO with read-only Rust probe/preflight, source-bound plan validation and terminal consent through Kiri Setup. Guarded installation and desktop pending |
+| Implementation | Pinned foundation, four host templates, integrated Home Manager and real x86 UEFI boot/reboot; development ISO with Rust probe/preflight, source-bound plan validation, terminal consent and fixed disposable-VM Disko formatting through Kiri Setup. OS installation and desktop pending |
 | Version control | Git initialized on `main`; public repository [r1cebank/kirios](https://github.com/r1cebank/kirios) configured as `origin` on 2026-11-07 |
 | Planning host | Darwin 27.0.0, arm64; an editing environment, not a verified Linux builder |
 | Tools | Git, SSH, Rust/Cargo, Python and Node found; Nix, QEMU, shellcheck, shfmt and nixfmt not found on PATH |
 | Remote Linux candidate | CachyOS x86_64 VM under Proxmox, 8 vCPUs, approximately 16 GiB RAM and 307 GiB free; Nix/QEMU and nested diskless KVM smoke test pass |
 | Remote checkout | `$HOME/Documents/kirios`, cloned from the public repository; user requires the checkout to remain under Documents |
 | Evidence | [M0 acceptance](../../tests/reports/2026-11-07-m0-foundation.md): both-architecture evaluation, negative gates, native checks and real x86 Limine UEFI boot/reboot/network pass; installation remains untested; [M1-01 ISO boot](../../tests/reports/2026-11-07-m1-01-installer-iso.md) also passes |
-| Current gate | [M1-03 acceptance](../../tests/reports/2026-11-08-m1-03-acceptance.md): native checks, both-architecture evaluation and actual UEFI ISO consent/failure tests passed; complete disposable-disk hashes unchanged |
-| Next action | M1-04: inspect pinned Disko, specify a narrow privileged executor and operation preview, then verify guarded formatting only in disposable VMs. No executor is implemented yet |
+| Current gate | [M1-04 acceptance](../../tests/reports/2026-11-08-m1-04-acceptance.md): native checks, both-architecture evaluation and actual UEFI ISO formatting/refusal/layout tests passed; sentinel unchanged. [Real UI screenshots](../../tests/reports/2026-11-08-installer-ui.md) captured from that ISO |
+| Next action | M1-05: prepare pinned target closure/configuration, protected runtime credentials and Limine installation; prove ISO-detached boot, network/offline reboot and generation recovery using disposable VM disks |
 | Bootloader | Limine 12.5.2 through the locked upstream module; x86 UEFI boot/reboot verified; ARM runtime, installer/generation recovery and Secure Boot remain unverified |
 | Live ISO | Upstream GRUB EFI, UEFI only, Secure Boot must be disabled; local rescue autologin, SSH disabled; guarded installation pending |
 
@@ -46,7 +46,7 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 
 ## Suggested Next Request
 
-> Read AGENTS.md, ADRs 0011/0012, the InstallPlan contract, M1-03 acceptance report and backlog. Begin M1-04 by inspecting pinned Disko and specifying the privileged request/caller boundary, exclusive execution, operation preview and final source/device checks. Test only disposable VM images and never treat read-only consent as root authorization. Preserve Mac source/Git authority, Documents-scoped Linux execution and Secure Boot as unsupported.
+> Read AGENTS.md, ADRs 0011–0013, the VM layout runbook, M1-04 acceptance and backlog. Begin M1-05 with a pinned target closure and reviewed generated configuration. Preserve the root review/device guards, prepare the closure before destruction where feasible, keep credentials in protected runtime input, install Limine and prove ISO-detached boot plus network/offline reboot and generation recovery. Test only disposable VM images. Preserve Mac source/Git authority, Documents-scoped Linux jobs, compiler output outside the flake source and Secure Boot as unsupported.
 
 ## Planning Documents
 
@@ -56,6 +56,8 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [Foundation operations](foundation.md) | M0 outputs, template/test boundaries and commands |
 | [Development ISO](installer-iso.md) | M1-01 outputs, boot/access policy, Secure Boot limitation and actual-image test |
 | [Read-only preflight](preflight.md) | M1-02 frontends, typed contracts, disk exclusions and network/source checks |
+| [VM layout executor](vm-layout.md) | M1-04 fixed disposable-VM Disko format, privilege boundary and acceptance procedure |
+| [Current UI and capture](ui-capture.md) | Implemented text UI, real VGA capture procedure and desktop boundary |
 | [InstallPlan and consent](install-plan.md) | M1-03 v2 plan, source verification, preview/review, privilege boundary and actual-ISO acceptance |
 | [Historical LTS research](lts-evaluation.md) | Provider comparison and candidate evidence; no migration selected |
 | [Maintenance policy](maintenance-model.md) | Accepted upstream stable release updates, qualification and maintenance ownership |
@@ -70,5 +72,6 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [ADR 0010](../adr/0010-multi-year-support-requirement.md) | Historical LTS requirement, superseded by ADR 0011 |
 | [ADR 0011](../adr/0011-supported-stable-release-maintenance.md) | Accepted maintenance across supported upstream stable releases |
 | [ADR 0012](../adr/0012-install-plan-and-consent.md) | Strict VM plan v2 and read-only in-process consent |
+| [ADR 0013](../adr/0013-disposable-vm-layout-executor.md) | Fixed disposable-VM executor and physical/recovery boundaries |
 
 The original [delivery roadmap](../15-delivery-roadmap.md) retains the canonical M0-M8 ticket IDs. Update implementation status here and in the backlog, and update its checkboxes only when the corresponding acceptance evidence exists. Do not interpret old agent prompts as authorization to exceed the current request.

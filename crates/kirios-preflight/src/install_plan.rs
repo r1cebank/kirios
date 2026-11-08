@@ -427,6 +427,14 @@ pub struct ReviewSession {
 }
 
 impl ReviewSession {
+    pub(crate) fn selected_disk(&self) -> &BlockDevice {
+        &self.observation.selected
+    }
+
+    pub(crate) fn has_descendants(&self) -> bool {
+        !self.observation.descendants.is_empty()
+    }
+
     pub fn begin(
         bytes: &[u8],
         source: &VerifiedSource,

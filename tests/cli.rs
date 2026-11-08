@@ -123,3 +123,35 @@ fn plan_review_requires_a_terminal_and_has_no_yes_or_token_input() {
         assert_eq!(value["error"]["code"], "E_ARGUMENTS");
     }
 }
+
+#[test]
+fn vm_format_has_no_nonterminal_or_argument_bypass() {
+    let result = Command::new(env!("CARGO_BIN_EXE_kirios-setup"))
+        .args(["--format-vm-plan", "ignored-path"])
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(7));
+    assert!(result.stdout.is_empty());
+    for args in [
+        vec!["--format-vm-plan", "--json"],
+        vec!["--format-vm-plan", "ignored", "--yes", "--json"],
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_kirios-setup"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(2));
+        assert!(result.stderr.is_empty());
+    }
+    let result = Command::new(env!("CARGO_BIN_EXE_kirios-vm-format"))
+        .args(["--command", "synthetic-secret-canary"])
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    assert!(result.stdout.is_empty());
+    assert!(
+        !String::from_utf8(result.stderr)
+            .unwrap()
+            .contains("synthetic-secret-canary")
+    );
+}

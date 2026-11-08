@@ -4,6 +4,64 @@ use kirios_preflight::{
 };
 use std::io::{self, BufRead, IsTerminal, Read, Write};
 use std::path::Path;
+use std::process::{Command, Stdio};
+
+fn format_vm(args: &[String]) -> Result<i32, Error> {
+    if args.len() != 2 || args[1].is_empty() || args[1].starts_with('-') {
+        return Err(invalid_arguments());
+    }
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() || !io::stderr().is_terminal() {
+        return Err(Error::new(
+            7,
+            "E_CONFIRMATION_REQUIRED",
+            "VM formatting requires an interactive terminal.",
+        ));
+    }
+    if option_env!("KIRIOS_DISKO_FORMAT").is_none() {
+        return Err(Error::new(
+            3,
+            "E_UNSUPPORTED",
+            "This package has no VM format executor.",
+        ));
+    }
+    let bytes = read_plan(Path::new(&args[1]))?;
+    // No user filename or argument crosses sudo; root validates its own bounded
+    // request and conducts a separate terminal review, never an approval token.
+    let executable = std::env::current_exe().map_err(|_| invalid_arguments())?;
+    let helper = executable
+        .parent()
+        .and_then(Path::parent)
+        .ok_or_else(invalid_arguments)?
+        .join("libexec/kirios-vm-format");
+    let mut child = Command::new("/run/wrappers/bin/sudo")
+        .arg("-n")
+        .arg("--")
+        .arg(helper)
+        .stdin(Stdio::piped())
+        .spawn()
+        .map_err(|_| {
+            Error::new(
+                4,
+                "E_PERMISSION_DENIED",
+                "The fixed sudo executor is unavailable.",
+            )
+        })?;
+    if child
+        .stdin
+        .take()
+        .expect("piped request")
+        .write_all(&bytes)
+        .is_err()
+    {
+        let status = child.wait().map_err(|_| invalid_arguments())?;
+        return Ok(status.code().unwrap_or(10));
+    }
+    Ok(child
+        .wait()
+        .map_err(|_| invalid_arguments())?
+        .code()
+        .unwrap_or(10))
+}
 
 fn fail(error: Error, json: bool) -> ! {
     let exit = error.exit;
@@ -87,9 +145,15 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args == ["--help"] {
         println!(
-            "Kiri Setup\nkirios-setup [--check [--json]]\nkirios-setup --validate-plan FILE [--json]\nkirios-setup --review-plan FILE\nDevelopment installer: read-only diagnostics and plan review. Installation is unavailable."
+            "Kiri Setup\nkirios-setup [--check [--json]]\nkirios-setup --validate-plan FILE [--json]\nkirios-setup --review-plan FILE\nkirios-setup --format-vm-plan FILE\nDevelopment installer: diagnostics, plan review and guarded disposable-VM layout test. Installation is unavailable."
         );
         return;
+    }
+    if args.first().is_some_and(|arg| arg == "--format-vm-plan") {
+        match format_vm(&args) {
+            Ok(exit) => std::process::exit(exit),
+            Err(error) => fail(error, args.iter().any(|arg| arg == "--json")),
+        }
     }
     if args
         .first()

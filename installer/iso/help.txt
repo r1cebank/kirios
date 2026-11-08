@@ -1,4 +1,4 @@
-KiriOS development preflight and plan-review image — M1-03
+KiriOS development disposable-VM layout image — M1-04
 
 This is a UEFI-only, console-based development image. Disable Secure Boot.
 The live image uses upstream GRUB EFI; installed KiriOS uses Limine.
@@ -16,6 +16,12 @@ The entire embedded development source and lock must match ISO-pinned hashes.
 Plans contain no passwords. Validation/review never authorizes installation.
 Wizard plan generation, target closure checks and installation are pending.
 Passing checks do not authorize disk writes. Do not install onto physical storage.
+Experimental: kirios-setup --format-vm-plan FILE performs a separate root review
+and can format only the fixed disposable 16 GiB KIRIOS_TARGET_01 QEMU test disk.
+It rejects existing layouts, shows the exact pinned Disko script and requires
+a separate FORMAT-VM phrase. It installs no OS or bootloader. One formatting
+attempt per boot; never automatically retry a failed/partial operation.
+Root-only attempt/log files are under /run/kirios-installer; no resume is provided.
 Upstream manual rescue tools are present and can alter disks if invoked.
 
 Read-only diagnostics:

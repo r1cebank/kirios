@@ -1,6 +1,6 @@
 # KiriOS: Agent Build Pack
 
-**Status:** M0 and M1-01 through M1-03 passed; guarded installation and desktop remain pending.<br>
+**Status:** M0 and M1-01 through M1-04 passed; guarded installation and desktop remain pending.<br>
 **Baseline:** Pinned upstream NixOS 26.05 with tested upgrades across supported stable releases.<br>
 **Initial specification:** 2026-10-12.  
 **KiriOS branding revision:** 2026-10-13.  
@@ -10,7 +10,7 @@
 
 ## Implementation planning
 
-As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and M1-01 ISO boot have passed their recorded gates. M1-02 passed actual UEFI ISO online/offline preflight and unchanged disposable-disk hash checks; it provides read-only diagnostics and Kiri Setup. The user accepted maintaining KiriOS across supported upstream stable releases; the existing input pins remain, with no vendor migration. See [ADR 0011](docs/adr/0011-supported-stable-release-maintenance.md). M1-03 passed native checks and actual-ISO read-only plan validation/consent tests, with unchanged disposable-disk hashes. Guarded installation and the M2 desktop MVP remain pending.
+As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and M1-01 ISO boot have passed their recorded gates. M1-02 passed actual UEFI ISO online/offline preflight and unchanged disposable-disk hash checks; it provides read-only diagnostics and Kiri Setup. The user accepted maintaining KiriOS across supported upstream stable releases; the existing input pins remain, with no vendor migration. See [ADR 0011](docs/adr/0011-supported-stable-release-maintenance.md). M1-03 passed native checks and actual-ISO read-only plan validation/consent tests, with unchanged disposable-disk hashes. M1-04 passed [native and actual-ISO acceptance](tests/reports/2026-11-08-m1-04-acceptance.md) for the fixed disposable-VM Disko formatter, including layout, refusal cases and unchanged sentinel hashes. Guarded OS installation and the M2 desktop MVP remain pending.
 
 - [Planning index and Linux handoff](docs/implementation/README.md)
 - [Mac agent and remote Linux workflow](docs/implementation/development-workflow.md)
@@ -19,6 +19,7 @@ As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and 
 - [M1-01 ISO boot evidence](tests/reports/2026-11-07-m1-01-installer-iso.md)
 - [Read-only preflight implementation](docs/implementation/preflight.md) and [M1-02 acceptance evidence](tests/reports/2026-11-08-m1-02-acceptance.md)
 - [InstallPlan/consent contract](docs/implementation/install-plan.md) and [M1-03 acceptance evidence](tests/reports/2026-11-08-m1-03-acceptance.md)
+- [VM layout executor](docs/implementation/vm-layout.md), [current UI/capture](docs/implementation/ui-capture.md) and [real screenshots](tests/reports/2026-11-08-installer-ui.md)
 - [Supported stable maintenance policy](docs/implementation/maintenance-model.md) and [historical LTS research](docs/implementation/lts-evaluation.md)
 - [Locked sources and update policy](docs/implementation/sources-and-updates.md)
 - [M0 acceptance evidence](tests/reports/2026-11-07-m0-foundation.md)
@@ -38,7 +39,7 @@ The numbered specifications below remain the product baseline. The planning docu
 
 Build a reproducible, approachable NixOS distribution with a fast **network-assisted ISO installation**, first-boot **home/environment sync**, polished **Hyprland + Quickshell** desktop, **kirictl** management CLI, safe **Performance Center** widget, and optional **Steam/Proton/Gamescope gaming session**. Optimize *measured performance and efficiency*, not benchmark theater.
 
-The repository contains specifications, contracts, an implementation backlog, a pinned foundation and VM tests. Its development ISO includes read-only Kiri Setup and `kirictl hardware probe`; guarded installation, desktop, production signing keys and other management commands remain unimplemented. Secure Boot must be disabled. Physical-host configurations are unqualified evaluation templates.
+The repository contains specifications, contracts, an implementation backlog, a pinned foundation and VM tests. Its development ISO includes the Kiri Setup diagnostics menu, `kirictl hardware probe` and an explicit experimental formatter for one fixed disposable VM fixture. OS installation, desktop, production signing keys and other management commands remain unimplemented. Secure Boot must be disabled. Physical-host configurations are unqualified evaluation templates.
 
 ## Read first, in order
 

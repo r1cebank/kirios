@@ -1,0 +1,20 @@
+{
+  "name": "sda",
+  "path": "/dev/sda",
+  "kind": "disk",
+  "parent": null,
+  "majorMinor": "8:0",
+  "sizeBytes": 17179869184,
+  "model": "QEMU HARDDISK",
+  "serial": "KIRIOS_TARGET_01",
+  "filesystem": null,
+  "readOnly": false,
+  "removable": false,
+  "mountpoints": [],
+  "byId": [
+    "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01"
+  ],
+  "holders": [],
+  "eligibleForReview": true,
+  "exclusionReasons": []
+}

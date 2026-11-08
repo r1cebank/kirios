@@ -1,0 +1,142 @@
+{
+  "sourceSnapshot": "aa20402dc5161ed0c553f5249d5855c6a6f1f76de804e9ea248d1cc0641d03f5",
+  "job": "63be3b5ca6514a3eb899f2694cefebd7",
+  "jobExitCode": 0,
+  "iso": "/nix/store/jhx7d58sl74vwzf8whssw2k4020fwvnz-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+  "isoSha256": "e0f22732b0525cf72f0ba3808c27b4ab8dc32fa8b335b7bd33285ce99505411a",
+  "isoBytes": 1498126336,
+  "qemuVersion": "QEMU emulator version 10.2.4",
+  "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+  "variablesSeedSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+  "efiBinarySha256": "1cd411badd13d1920edbf3eabdca9450a1ddad21fcd1e45db61acc345e71672f",
+  "grubConfigSha256": "a8546f68ffd32be510e5bc39f81a97d989993ac5b76b6952dc8318ea454ae8af",
+  "targetDisksAttached": 2,
+  "scenario": "format",
+  "requireOnline": false,
+  "passed": true,
+  "guestCheckExit": 0,
+  "cleanPoweroff": true,
+  "diskHashesBefore": {
+    "target.raw": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "sentinel.raw": "fa2c543dc21c283e26e4c993d2de87b91c8cc15091f028d2474fe84d9268724b"
+  },
+  "diskHashesAfter": {
+    "target.raw": "90f9036c897dde79bb4108b2ae0f5bac742968de1af14ae2212a5ad0ee3615b1",
+    "sentinel.raw": "fa2c543dc21c283e26e4c993d2de87b91c8cc15091f028d2474fe84d9268724b"
+  },
+  "durationSeconds": 108.0,
+  "metadata": {
+    "developmentImage": true,
+    "inputs": {
+      "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+      "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+      "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+    },
+    "installedBootloader": "limine",
+    "installerStage": "M1-04-vm-layout",
+    "liveBootloader": "upstream-grub-efi",
+    "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+    "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+    "schemaVersion": 1,
+    "secureBootSupported": false,
+    "sourceNarHash": "sha256-qbh9YGS9BeR0jkQnn7lar4SqWArR8E3hpf16JihEIiQ=",
+    "system": "x86_64-linux"
+  },
+  "kernel": "6.18.60",
+  "secureBoot": "unavailable",
+  "planReview": {
+    "pipedExit": 7,
+    "wrongPhraseExit": 7,
+    "correctPhraseExit": 0,
+    "changedPlanExit": 7,
+    "changedDiskExit": 5,
+    "sourceMismatchExit": 8,
+    "installAllowed": false
+  },
+  "planSha256": "e6497ebe683cd86b97189dc42931035426cc3daac69eaa59d7def4af78b0fbf2",
+  "diskObservationSha256": "993c603ca107576dc9a92a7d70aa2a03f8f0756ba8cd1906978f033733b5845a",
+  "diskObservation": {
+    "selected": {
+      "name": "sda",
+      "path": "/dev/sda",
+      "kind": "disk",
+      "parent": null,
+      "majorMinor": "8:0",
+      "sizeBytes": 17179869184,
+      "model": "QEMU HARDDISK",
+      "serial": "KIRIOS_TARGET_01",
+      "filesystem": null,
+      "readOnly": false,
+      "removable": false,
+      "mountpoints": [],
+      "byId": [
+        "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01"
+      ],
+      "holders": [],
+      "eligibleForReview": true,
+      "exclusionReasons": []
+    },
+    "descendants": []
+  },
+  "vmFormat": {
+    "pipedExit": 7,
+    "wrongPhraseExit": 7,
+    "lockedExit": 11,
+    "changedDiskExit": 5,
+    "sourceMismatchExit": 8,
+    "correctPhraseExit": 0,
+    "retryExit": 11,
+    "unprivilegedExit": 4,
+    "layoutVerified": true,
+    "negativeCasesNoWrites": true,
+    "negativeTargetSha256Before": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "negativeTargetSha256After": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+    "attemptMarker": {
+      "automaticRetryAllowed": false,
+      "planSha256": "e6497ebe683cd86b97189dc42931035426cc3daac69eaa59d7def4af78b0fbf2",
+      "schemaVersion": 1,
+      "scriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+      "stage": "format-attempted"
+    },
+    "partitions": {
+      "partitiontable": {
+        "label": "gpt",
+        "id": "879E737D-C696-4660-A4EA-6B5861C3E52A",
+        "device": "/dev/sda",
+        "unit": "sectors",
+        "firstlba": 34,
+        "lastlba": 33554398,
+        "sectorsize": 512,
+        "partitions": [
+          {
+            "node": "/dev/sda1",
+            "start": 2048,
+            "size": 2097152,
+            "type": "C12A7328-F81F-11D2-BA4B-00A0C93EC93B",
+            "uuid": "8AC9DC61-446A-4176-AC21-6ABA8474B195",
+            "name": "disk-kirios-ESP"
+          },
+          {
+            "node": "/dev/sda2",
+            "start": 2099200,
+            "size": 31453184,
+            "type": "0FC63DAF-8483-4772-8E79-3D69D8477DE4",
+            "uuid": "BC901751-FF67-44D5-89AC-B60763296566",
+            "name": "disk-kirios-root"
+          }
+        ]
+      }
+    },
+    "subvolumes": [
+      "@home",
+      "@nix",
+      "@root"
+    ]
+  },
+  "sourceSnapshotNarVerification": {
+    "snapshot": "aa20402dc5161ed0c553f5249d5855c6a6f1f76de804e9ea248d1cc0641d03f5",
+    "snapshotNarHash": "sha256-qbh9YGS9BeR0jkQnn7lar4SqWArR8E3hpf16JihEIiQ=",
+    "isoSourceNarHash": "sha256-qbh9YGS9BeR0jkQnn7lar4SqWArR8E3hpf16JihEIiQ=",
+    "matched": true
+  }
+}

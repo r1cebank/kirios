@@ -16,7 +16,7 @@ let
         liveBootloader = "upstream-grub-efi";
         installedBootloader = "limine";
         secureBootSupported = false;
-        installerStage = "M1-03-no-write";
+        installerStage = "M1-04-vm-layout";
       }
     )
   );
@@ -32,7 +32,7 @@ in
     };
     toolsPackage = lib.mkOption {
       type = lib.types.package;
-      description = "Pinned Kiri Setup and kirictl read-only tools.";
+      description = "Pinned Kiri Setup, kirictl and internal VM layout executor.";
     };
     sourceLock = lib.mkOption {
       type = lib.types.path;
@@ -89,6 +89,8 @@ in
       openssl
       pciutils
       usbutils
+      btrfs-progs
+      gptfdisk
     ]);
     environment.etc = {
       "kirios/installer-source.json".source = metadata;
@@ -102,8 +104,28 @@ in
       fi
     '';
     system.build.kiriosInstallerMetadata = metadata;
+    systemd.tmpfiles.rules = [ "d /run/kirios-installer 0700 root root -" ];
+    # The bounded plan uses stdin; consent is read from the original /dev/tty.
+    # An extra sudo PTY separates that terminal from the caller's keyboard.
+    security.sudo.extraConfig = lib.optionalString pkgs.stdenv.hostPlatform.isx86_64 ''
+      Defaults!${cfg.toolsPackage}/libexec/kirios-vm-format !use_pty
+    '';
+    security.sudo.extraRules = lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+      {
+        users = [ "nixos" ];
+        commands = [
+          {
+            command = "${cfg.toolsPackage}/libexec/kirios-vm-format \"\"";
+            options = [
+              "NOPASSWD"
+              "NOSETENV"
+            ];
+          }
+        ];
+      }
+    ];
     services.getty.helpLine = lib.mkForce ''
-      KiriOS development preflight and plan-review image (M1-03).
+      KiriOS development VM layout image (M1-04).
       Local nixos/root accounts have empty passwords; nixos has passwordless sudo.
       SSH is disabled. Secure Boot must be disabled.
       Run kirios-setup for no-write checks; kirictl hardware probe --json for diagnostics.

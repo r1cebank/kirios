@@ -42,4 +42,4 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
       - run: test -r /dev/kvm && test -w /dev/kvm
-      - run: nix build --no-write-lock-file --no-link --print-out-paths -L path:.#checks.x86_64-linux.foundation-vm path:.#checks.x86_64-linux.installer-iso-boot path:.#checks.x86_64-linux.installer-preflight path:.#checks.x86_64-linux.installer-plan
+      - run: nix build --no-write-lock-file --no-link --print-out-paths -L path:.#checks.x86_64-linux.foundation-vm path:.#checks.x86_64-linux.installer-iso-boot path:.#checks.x86_64-linux.installer-preflight path:.#checks.x86_64-linux.installer-plan path:.#checks.x86_64-linux.installer-format

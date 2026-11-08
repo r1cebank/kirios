@@ -65,6 +65,7 @@ The production lock is unchanged and no vendor migration is planned.
 decision removes the provider-selection pause. M1-02 subsequently passed
 [actual-ISO acceptance](../../tests/reports/2026-11-08-m1-02-acceptance.md);
 M1-03 InstallPlan/consent also passed [native and actual-ISO read-only
-acceptance](../../tests/reports/2026-11-08-m1-03-acceptance.md). M1-04 is next:
-reviewed Disko layout and a narrow privileged executor, tested only in disposable
-VMs before any physical installation is considered.
+acceptance](../../tests/reports/2026-11-08-m1-03-acceptance.md). M1-04 then passed
+[native and actual-ISO VM layout acceptance](../../tests/reports/2026-11-08-m1-04-acceptance.md).
+M1-05 installation and Limine reboot is next, still using disposable VM disks;
+physical/general targets remain disabled.

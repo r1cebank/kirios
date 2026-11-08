@@ -26,11 +26,25 @@
         "aarch64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
+      mkLayout =
+        system:
+        nixpkgs.lib.nixosSystem {
+          modules = [
+            inputs.disko.nixosModules.disko
+            self.nixosModules.vmLayout
+            {
+              nixpkgs.hostPlatform = system;
+              kirios.vmLayout.enable = true;
+            }
+          ];
+        };
       mkTools =
         system:
         import ./tools/package.nix {
           pkgs = nixpkgs.legacyPackages.${system};
           src = self;
+          formatScript =
+            if system == "x86_64-linux" then (mkLayout system).config.system.build.format else null;
         };
       mkHost =
         name: system:
@@ -83,6 +97,7 @@
         uefi = import ./modules/core/uefi.nix;
         virtualMachine = import ./modules/hardware/virtual-machine.nix;
         templateStorage = import ./modules/hardware/template-storage.nix;
+        vmLayout = import ./installer/profiles/vm-layout.nix;
         installer = import ./installer/iso;
       };
 
@@ -90,6 +105,7 @@
         iso = (mkInstaller system).config.system.build.isoImage;
         kirictl = mkTools system;
         kirios-setup = mkTools system;
+        vm-format-script = (mkLayout system).config.system.build.format;
       });
 
       nixosConfigurations = {
@@ -151,6 +167,8 @@
                 shfmt -d ${./tests/vm/preflight-check.sh}
                 shellcheck ${./tests/vm/plan-check.sh}
                 shfmt -d ${./tests/vm/plan-check.sh}
+                shellcheck ${./tests/vm/format-check.sh}
+                shfmt -d ${./tests/vm/format-check.sh}
                 touch "$out"
               '';
           workflow =
@@ -191,6 +209,10 @@
           installer-plan = import ./tests/vm/installer-iso.nix {
             inherit pkgs self;
             scenario = "plan";
+          };
+          installer-format = import ./tests/vm/installer-iso.nix {
+            inherit pkgs self;
+            scenario = "format";
           };
         }
       );

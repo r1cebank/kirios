@@ -62,6 +62,13 @@ The helper deploys its current driver into the ignored remote artifacts director
 
 The helper checks that source still matches the last synced snapshot before starting a new job. Sync again after edits or a commit, because the manifest includes the Mac revision. A running job continues to use its original snapshot even if the Mac changes. Source changes made within a job remain in that job's work directory; they do not change the snapshot, Mac tree or remote anchor clone.
 
+Keep native compiler outputs outside the working source before evaluating a
+`path:.` flake. Git-free Nix path inputs do not honor Git ignore rules: a native
+Cargo `target/` created in the work directory would become embedded ISO source.
+For jobs combining Cargo and Nix, set `CARGO_TARGET_DIR="$TMPDIR/cargo-target"`
+before running Cargo. Keep job evidence creation after ISO evaluation/build, or
+in a separate job; `artifacts/` is ignored by snapshot transfer, not by `path:.`.
+
 Commands are passed as argument vectors, without implicit shell evaluation. For shell syntax, explicitly invoke `bash -lc '...'` and quote carefully. Arguments are recorded in status and command output is logged: never pass passwords, tokens or credential URLs in arguments or output. This is an authenticated developer harness running as the normal SSH user, not KiriOS's future privileged management backend.
 
 ## Nix Commands for the Foundation

@@ -19,7 +19,7 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 - [x] M1-01 Build x86_64 custom install ISO from stock NixOS installer module. [UEFI ISO boot evidence](../tests/reports/2026-11-07-m1-01-installer-iso.md); Secure Boot disabled, guarded installation not yet implemented.
 - [x] M1-02 Implement TUI wizard and no-write connectivity/hardware/disk preflight. [Actual-ISO acceptance](../tests/reports/2026-11-08-m1-02-acceptance.md) passed on 2026-11-08; physical Wi-Fi remains unqualified.
 - [x] M1-03 Implement schema-validated install plan + preview + typed target erase confirmation. [Native/actual-ISO acceptance](../tests/reports/2026-11-08-m1-03-acceptance.md) passed on 2026-11-08; read-only scope, no write authorization.
-- [ ] M1-04 Implement one simple Disko GPT + ESP + Btrfs layout; add optional LUKS after unencrypted path passes.
+- [x] M1-04 Implement one simple Disko GPT + ESP + Btrfs layout. [Native/actual-ISO acceptance](../tests/reports/2026-11-08-m1-04-acceptance.md) passed for the fixed disposable x86_64 VM fixture; optional LUKS remains M1a. OS installation/reboot is M1-05.
 - [ ] M1-05 Install pinned target closure and validated generated hardware config; reboot into TTY/greeter.
 - [ ] M1-06 Test failure paths and emit redacted install journal.
 - [ ] M1-07 Build ARM64 ISO and VM console installer after x86 flow works; do not rely on GPU.

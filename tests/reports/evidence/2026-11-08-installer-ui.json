@@ -1,0 +1,26 @@
+{
+  "iso": "/nix/store/jhx7d58sl74vwzf8whssw2k4020fwvnz-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+  "isoSha256": "e0f22732b0525cf72f0ba3808c27b4ab8dc32fa8b335b7bd33285ce99505411a",
+  "targetDisksAttached": 0,
+  "screenshots": {
+    "01-kiri-setup.ppm": "50fd98deaada9370bcd9d43e86d7c7c41b4a87f23b3900c275f4c8f15f750473",
+    "02-network-connections.ppm": "cce40ce060fedaa5335b5a5cc3988f035ef5196bdce437ca789778fd43997da7"
+  },
+  "passed": true,
+  "qemuVersion": "QEMU emulator version 10.2.4",
+  "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+  "cleanPoweroff": true,
+  "job": "448a0488d30f4edf9833655a336d7901",
+  "jobExitCode": 0,
+  "captureSourceSnapshot": "24af1b5f8896b0359b8479bb190d63140c1685ccbc9d053eff50d45284c08d42",
+  "isoSourceVerification": {
+    "snapshot": "aa20402dc5161ed0c553f5249d5855c6a6f1f76de804e9ea248d1cc0641d03f5",
+    "snapshotNarHash": "sha256-qbh9YGS9BeR0jkQnn7lar4SqWArR8E3hpf16JihEIiQ=",
+    "isoSourceNarHash": "sha256-qbh9YGS9BeR0jkQnn7lar4SqWArR8E3hpf16JihEIiQ=",
+    "matched": true
+  },
+  "pngSha256": {
+    "01-kiri-setup.png": "1ba7b2c4c6e0b258eb9edafb5bec9ca0db6aed861ba1feac8cf8da2cfeae04db",
+    "02-network-connections.png": "ac8480ff4e946e05fb745bcebcdfa63e318cf26e0677947ee9b98ca0571478c8"
+  }
+}

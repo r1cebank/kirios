@@ -11,6 +11,25 @@ let
     "installer-x86_64"
     "installer-aarch64"
   ];
+  layouts =
+    map
+      (
+        system:
+        (self.inputs.nixpkgs.lib.nixosSystem {
+          modules = [
+            self.inputs.disko.nixosModules.disko
+            self.nixosModules.vmLayout
+            {
+              nixpkgs.hostPlatform = system;
+              kirios.vmLayout.enable = true;
+            }
+          ];
+        }).config
+      )
+      [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
   # Remove string context: evaluation must not build other architectures.
   paths = lib.mapAttrs (
     _: host: builtins.unsafeDiscardStringContext host.config.system.build.toplevel.drvPath
@@ -24,6 +43,33 @@ let
     && !(builtins.tryEval candidate.system.build.toplevel.drvPath).success;
   results = {
     inherit paths;
+    vmLayoutContract = lib.all (
+      config:
+      let
+        disk = config.disko.devices.disk.kirios;
+        parts = disk.content.partitions;
+      in
+      disk.device == "/dev/sda"
+      && disk.content.type == "gpt"
+      && parts.ESP.size == "1G"
+      && parts.ESP.type == "EF00"
+      && parts.ESP.device == "/dev/sda1"
+      && parts.ESP.content.format == "vfat"
+      && parts.root.device == "/dev/sda2"
+      && parts.root.size == "100%"
+      && parts.root.content.type == "btrfs"
+      &&
+        builtins.attrNames parts.root.content.subvolumes == [
+          "@home"
+          "@nix"
+          "@root"
+        ]
+      && !config.disko.enableConfig
+      && config.disko.checkScripts
+    ) layouts;
+    vmFormatArchitectureGate =
+      !(self.packages.aarch64-linux.kirictl ? KIRIOS_DISKO_FORMAT)
+      && self.packages.x86_64-linux.kirictl ? KIRIOS_DISKO_FORMAT;
     installerPaths = map (
       config: builtins.unsafeDiscardStringContext config.system.build.isoImage.drvPath
     ) installers;

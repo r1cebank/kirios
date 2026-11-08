@@ -66,7 +66,7 @@ partitions, loop devices, mounted filesystems and swap remain excluded. Existing
 filesystem information is shown; a missing filesystem label does not prove a
 blank disk. Being eligible for review never establishes consent, data safety or
 executor readiness. M1-03 binds a fresh observation to a reviewed immutable
-plan; M1-04 must repeat validation inside its future privileged write boundary.
+plan; The separate [M1-04 VM formatter](vm-layout.md) repeats validation inside its privileged boundary.
 
 ## Network, secrets and source assurance
 
@@ -94,7 +94,7 @@ The source NAR field is provenance: this slice does not fetch and authenticate a
 complete target closure or verify a signed release manifest. An HTTPS response is an access
 check, not proof of target content. M1-03 separately hashes the embedded development source
 and lock during plan validation; its actual-ISO read-only acceptance passed.
-The privileged executor remains unimplemented.
+The separate [VM formatter](vm-layout.md) implements a fixed experimental privilege boundary; OS installation remains unimplemented.
 
 Secure Boot remains unsupported. The live ISO uses upstream GRUB EFI; installed
 host templates use Limine. See [the ISO policy](installer-iso.md).
@@ -105,6 +105,7 @@ Use the [Mac/Linux workflow](development-workflow.md), keeping all jobs under th
 Documents clone. After syncing, run the following through `remote.py start --`:
 
 ```sh
+export CARGO_TARGET_DIR="$TMPDIR/cargo-target"
 nix --extra-experimental-features 'nix-command flakes' develop --no-write-lock-file path:. --command cargo test --locked
 nix --extra-experimental-features 'nix-command flakes' develop --no-write-lock-file path:. --command cargo clippy --locked --all-targets -- -D warnings
 nix --extra-experimental-features 'nix-command flakes' build --no-write-lock-file --no-link -L path:.#packages.x86_64-linux.kirictl path:.#checks.x86_64-linux.format path:.#checks.x86_64-linux.installer-preflight

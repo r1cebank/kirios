@@ -16,6 +16,10 @@ path = "tools/kirictl/main.rs"
 name = "kirios-setup"
 path = "installer/tui/main.rs"
 
+[[bin]]
+name = "kirios-vm-format"
+path = "installer/executor/main.rs"
+
 [dependencies]
 libc = "0.2"
 serde = { version = "1", features = ["derive"] }

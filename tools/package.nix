@@ -1,4 +1,8 @@
-{ pkgs, src }:
+{
+  pkgs,
+  src,
+  formatScript ? null,
+}:
 pkgs.rustPlatform.buildRustPackage {
   pname = "kirios-tools";
   version = "0.1.0";
@@ -14,8 +18,15 @@ pkgs.rustPlatform.buildRustPackage {
   KIRIOS_TIMEDATECTL = "${pkgs.systemd}/bin/timedatectl";
   KIRIOS_DETECT_VIRT = "${pkgs.systemd}/bin/systemd-detect-virt";
   KIRIOS_GETENT = "${pkgs.glibc.getent}/bin/getent";
+  env = pkgs.lib.optionalAttrs (formatScript != null) {
+    KIRIOS_DISKO_FORMAT = "${formatScript}/bin/disko-format";
+  };
+  postInstall = ''
+    mkdir -p "$out/libexec"
+    mv "$out/bin/kirios-vm-format" "$out/libexec/"
+  '';
   meta = {
-    description = "KiriOS read-only hardware, preflight and install-plan review tools";
+    description = "KiriOS diagnostics, plan review and internal disposable-VM layout executor";
     mainProgram = "kirictl";
     platforms = [
       "x86_64-linux"

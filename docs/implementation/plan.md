@@ -1,6 +1,6 @@
 # KiriOS Implementation Plan
 
-Date: 2026-11-08. Status: M0 and M1-01 through M1-03 passed on supported upstream stable NixOS, including actual-ISO no-write plan/consent acceptance. Guarded installation remains pending.
+Date: 2026-11-08. Status: M0 and M1-01 through M1-04 passed on supported upstream stable NixOS, including actual-ISO guarded VM layout acceptance. Guarded installation remains pending.
 
 ## Goal and Scope
 
@@ -38,7 +38,7 @@ Expose reusable capabilities as opt-in NixOS modules with `enable` options and c
 
 Keep these boundaries explicit:
 
-- The TUI collects answers, probes safely and displays a validated plan. It does not perform destructive actions.
+- The default TUI probes safely and displays diagnostics. An explicit VM formatting command forwards bounded plan bytes to the narrow root helper; it never executes caller-supplied scripts or commands.
 - A separate privileged executor validates the plan again, checks source trust, binds consent to the reviewed plan and current device identity, and runs a narrow install sequence. It accepts no arbitrary command strings or user-supplied Nix expressions.
 - The flake owns system configuration and integrated Home Manager owns declared home files. XDG runtime preferences belong to the user and are never replaced by managed symlinks.
 - The public CLI and desktop use shared typed contracts. Early read-only CLI commands support testing; the broad command surface remains M4.
@@ -49,7 +49,7 @@ Create directories only when the owning slice needs them. Follow [the proposed r
 
 ## Milestones and Gates
 
-M0 passed; see [the acceptance report](../../tests/reports/2026-11-07-m0-foundation.md). M1-01 has [actual ISO boot evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md). [M1-02](../../tests/reports/2026-11-08-m1-02-acceptance.md) passed its no-write actual-ISO online/offline gate; [M1-03](../../tests/reports/2026-11-08-m1-03-acceptance.md) passed native checks and actual-ISO read-only consent/failure tests with unchanged complete disk hashes. M1-04 and later tickets are **not started**. The detailed slices are in [the backlog](backlog.md). Never treat evaluation, mock data, an ISO build or a boot screenshot as evidence for a later installation/desktop claim.
+M0 passed; see [the acceptance report](../../tests/reports/2026-11-07-m0-foundation.md). M1-01 has [actual ISO boot evidence](../../tests/reports/2026-11-07-m1-01-installer-iso.md). [M1-02](../../tests/reports/2026-11-08-m1-02-acceptance.md) passed its no-write actual-ISO online/offline gate; [M1-03](../../tests/reports/2026-11-08-m1-03-acceptance.md) passed native checks and actual-ISO read-only consent/failure tests with unchanged complete disk hashes. M1-04 passed [native and actual-ISO acceptance](../../tests/reports/2026-11-08-m1-04-acceptance.md) for the [fixed VM layout executor](vm-layout.md), with complete negative-case target and final sentinel hashes unchanged. M1-05 and later tickets are **not started**. The detailed slices are in [the backlog](backlog.md). Never treat evaluation, mock data, an ISO build or a boot screenshot as evidence for a later installation/desktop claim.
 
 | Stage | Deliverable | Required acceptance gate |
 |---|---|---|
