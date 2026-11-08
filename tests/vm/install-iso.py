@@ -29,6 +29,26 @@ def digest(path):
     return h.hexdigest()
 
 
+def decode_journal(data):
+    exported = re.search(rb"KIRIOS_JOURNAL_JSON=([^\r\n]+)", data)
+    records = [json.loads(line) for line in base64.b64decode(exported.group(1)).splitlines()]
+    allowed = {"schemaVersion", "sequence", "stage", "binding", "filesystems", "errorExit"}
+    stages = {"request-started", "closures-verification-started", "closures-verified", "review-started",
+              "consent-verified", "format-started", "format-verified", "install-started", "mounts-verified",
+              "recovery-install-started", "recovery-installed", "current-install-started", "current-installed",
+              "credentials-started", "credentials-installed", "installation-verified", "installation-failed",
+              "cleanup-failed", "completed", "failed"}
+    assert 0 < len(records) <= 256
+    for sequence, record in enumerate(records, 1):
+        assert set(record) <= allowed and record["schemaVersion"] == 1 and record["sequence"] == sequence
+        assert record["stage"] in stages
+        if "binding" in record:
+            assert set(record["binding"]) == {"planSha256", "sourceNarHash", "lockSha256", "formatScriptSha256", "installScriptSha256"}
+        if "filesystems" in record:
+            assert set(record["filesystems"]) == {"espUuid", "rootUuid"}
+    return records
+
+
 class Console:
     def __init__(self, command, folder, output, secret):
         self.received = bytearray()
@@ -148,6 +168,7 @@ class Console:
 
 
 PREPARE = r'''
+trap 'printf "KiriOS fixture preparation failed at line %s\n" "$LINENO" >&2; lsblk -dn -o NAME,SERIAL,SIZE >&2' ERR
 test -d /sys/firmware/efi
 test "$(findmnt -n -o FSTYPE /)" = tmpfs
 test "$(lsblk -dn -o SERIAL /dev/sda | xargs)" = KIRIOS_TARGET_01
@@ -182,6 +203,7 @@ systemctl is-active home-manager-kirios.service
 systemctl is-active firewall.service
 grep -Eq '^root:[!*]:' /etc/shadow
 ! grep -q autologin /etc/systemd/system/getty@tty1.service.d/* 2>/dev/null
+test "$(stat -c '%U:%a:%h' /var/lib/kirios/install-journal.jsonl)" = root:600:1
 printf 'KIRIOS_BOOT_JSON='
 base64 -w0 /var/lib/kirios/installation.json
 printf '\nKIRIOS_SYSTEM=%s\nKIRIOS_GENERATION=%s\n' "$(readlink -f /run/current-system)" "$(cat /etc/kirios/generation)"
@@ -190,12 +212,13 @@ printf '\nKIRIOS_SYSTEM=%s\nKIRIOS_GENERATION=%s\n' "$(readlink -f /run/current-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scenario", choices=["success", "failed-install", "power-cut"], default="success")
     for key in ("iso", "qemu", "firmware", "variables", "mkfs", "output"):
         parser.add_argument("--" + key, required=True, type=Path)
     args = parser.parse_args()
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
-    evidence = {"passed": False, "iso": str(args.iso), "isoSha256": digest(args.iso),
+    evidence = {"passed": False, "scenario": args.scenario, "iso": str(args.iso), "isoSha256": digest(args.iso),
                 "firmwareSha256": digest(args.firmware), "variablesSeedSha256": digest(args.variables),
                 "credentialsExported": False, "secureBootSupported": False, "boots": {}}
     password = "Kiri-" + secrets.token_hex(18)
@@ -253,6 +276,18 @@ def main():
                 console.wait(b"VM install confirmation", 30)
                 phrase = re.findall(rb"Type exactly: (INSTALL-VM [^\r\n]+)", console.received)[-1].decode()
                 console.send(phrase if action == "correct" else "wrong")
+            if action == "correct" and args.scenario == "power-cut":
+                outcome = console.wait(re.compile(rb"\r\nKIRIOS_POWER_CUT_READY\r\n|KIRIOS_INSTALL_EXIT=(\d+)"), 600)
+                if outcome.group(1) is not None:
+                    # Collect fixed-scope diagnostics if the install terminated
+                    # before the observer cut power; do not wait ten minutes.
+                    console.wait(re.compile(rb"\[.*@.*[\]$#] "), 15)
+                    console.command("cat /run/kirios-installer/install.log; systemctl status kirios-test-power-cut.service --no-pager || true; journalctl -u kirios-test-power-cut.service --no-pager -n 20")
+                    raise RuntimeError("Installer exited before the planned power cut")
+                console.process.kill()
+                console.process.wait(timeout=15)
+                console.close()
+                return -9
             match = console.wait(re.compile(rb"\r?\nKIRIOS_INSTALL_EXIT=(\d+)\r?\n"), 600)
             console.wait(re.compile(rb"\[.*@.*[\]$#] "), 15)
             return int(match.group(1))
@@ -261,12 +296,108 @@ def main():
             initial = boot("install", live=True, online=False).command(PREPARE)
             exported = re.search(rb"KIRIOS_SOURCE_JSON=([^\r\n]+)", initial)
             evidence["sourceMetadata"] = json.loads(base64.b64decode(exported.group(1)))
+            if args.scenario == "success":
+                console.command(r'''
+printf '%s\n' '{}' > /run/kirios-installer/install-journal.jsonl
+chmod 0600 /run/kirios-installer/install-journal.jsonl
+''')
+                console.command("kirios-setup --install-vm-plan /tmp/kirios-install-plan.json </dev/tty && exit 1 || test $? = 13", root=False)
+                console.command("rm /run/kirios-installer/install-journal.jsonl")
+                evidence["invalidJournalExit"] = 13
+                console.command(r'''
+object=$(readlink -f /nix/store/*-nixos-system-kirios-vm-kirios-installed/etc/kirios/generation)
+printf '%s\n' corrupt-development-fixture > /run/kirios-installer/corrupt-object
+mount --bind /run/kirios-installer/corrupt-object "$object"
+printf '%s\n' "$object" > /run/kirios-installer/corrupt-object-path
+''')
+                console.command("kirios-setup --install-vm-plan /tmp/kirios-install-plan.json </dev/tty && exit 1 || test $? = 12", root=False, timeout=300)
+                console.command(r'''
+umount "$(cat /run/kirios-installer/corrupt-object-path)"
+rm /run/kirios-installer/corrupt-object /run/kirios-installer/corrupt-object-path
+test ! -e /run/kirios-installer/format-attempted.json
+test "$(sha256sum /dev/sda | cut -d' ' -f1)" = "$(cat /run/kirios-installer/target-before.sha256)"
+''')
+                evidence["corruptClosureExit"] = 12
+                evidence["corruptClosureNoWrites"] = True
             for action in ("mismatch", "wrong"):
                 evidence[action + "Exit"] = install_case(action)
                 assert evidence[action + "Exit"] == 7
             console.command(r'''test ! -e /run/kirios-installer/format-attempted.json; test "$(sha256sum /dev/sda | cut -d' ' -f1)" = "$(cat /run/kirios-installer/target-before.sha256)"''')
             evidence["negativeCasesNoWrites"] = True
+            if args.scenario == "failed-install":
+                # Rescue-root fixture: fail the real stage after Disko, without
+                # adding a product fault switch or caller-controlled command.
+                console.command("mkdir /mnt/kirios-target")
+            if args.scenario == "power-cut":
+                # Observe a synced target checkpoint, then remove VM power
+                # during the first closure installation.
+                console.command(r'''
+systemd-run --unit=kirios-test-power-cut --collect /run/current-system/sw/bin/bash -c '
+export PATH=/run/current-system/sw/bin
+while ! grep -Fq "KiriOS durable checkpoint: recovery-install-started" /run/kirios-installer/install.log 2>/dev/null; do sleep 0.02; done
+printf "\nKIRIOS_POWER_CUT_READY\n" > /dev/ttyS0'
+
+''')
             evidence["installExit"] = install_case("correct")
+            if args.scenario != "success":
+                if args.scenario == "failed-install":
+                    assert evidence["installExit"] == 12
+                    data = console.command(r'''
+test -f /run/kirios-installer/format-attempted.json
+test "$(stat -c '%U:%a:%h' /run/kirios-installer/install-journal.jsonl)" = root:600:1
+jq -es '.[-1].stage == "failed" and .[-1].errorExit == 12' /run/kirios-installer/install-journal.jsonl
+printf 'KIRIOS_JOURNAL_JSON='
+base64 -w0 /run/kirios-installer/install-journal.jsonl
+printf '\n'
+''')
+                    evidence["failedJournal"] = decode_journal(data)
+                    console.command(r'''
+sudo -n sha256sum /dev/sda | cut -d' ' -f1 > /tmp/partial-before.sha256
+kirios-setup --install-vm-plan /tmp/kirios-install-plan.json </dev/tty && exit 1 || test $? = 11
+test "$(sudo -n sha256sum /dev/sda | cut -d' ' -f1)" = "$(cat /tmp/partial-before.sha256)"
+''', root=False)
+                    evidence["sameBootRetryExit"] = 11
+                    console.poweroff()
+                else:
+                    assert evidence["installExit"] == -9
+                console = None
+                c = boot("partial-inspect", live=True, online=False)
+                c.command(PREPARE)
+                if args.scenario == "power-cut":
+                    data = c.command(r'''
+root=/mnt/kirios-journal-audit
+mkdir "$root"
+mount -t btrfs -o ro,rescue=nologreplay,subvol=@root /dev/sda2 "$root"
+test "$(stat -c '%U:%a:%h' "$root/var/lib/kirios/install-journal.jsonl")" = root:600:1
+journal="$root/var/lib/kirios/install-journal.jsonl"
+jq -es 'any(.[]; .stage == "recovery-install-started") and all(.[]; .stage != "installation-verified" and .stage != "completed")' "$journal"
+test "$(jq -rs '[.[] | select(.binding)] | last | .binding.sourceNarHash' "$journal")" = "$(jq -r .sourceNarHash /etc/kirios/installer-source.json)"
+test "$(jq -rs '[.[] | select(.filesystems)] | last | .filesystems.rootUuid' "$journal")" = "$(blkid -s UUID -o value /dev/sda2)"
+test "$(jq -rs '[.[] | select(.filesystems)] | last | .filesystems.espUuid' "$journal")" = "$(blkid -s UUID -o value /dev/sda1)"
+printf 'KIRIOS_JOURNAL_JSON='
+base64 -w0 "$journal"
+printf '\n'
+umount "$root"
+rmdir "$root"
+''')
+                    evidence["durableJournal"] = decode_journal(data)
+                # Normal installation must refuse partial layout after reboot,
+                # when its per-boot RAM attempt marker is gone.
+                c.command(r'''
+sudo -n sha256sum /dev/sda | cut -d' ' -f1 > /tmp/partial-before.sha256
+kirios-setup --install-vm-plan /tmp/kirios-install-plan.json </dev/tty && exit 1 || test $? = 5
+test "$(sudo -n sha256sum /dev/sda | cut -d' ' -f1)" = "$(cat /tmp/partial-before.sha256)"
+sudo -n test ! -e /run/kirios-installer/format-attempted.json
+''', root=False, timeout=300)
+                evidence["postRebootRetryExit"] = 5
+                evidence["partialRetryNoWrites"] = True
+                c.poweroff()
+                console = None
+                evidence["sentinelSha256After"] = digest(folder / "sentinel.raw")
+                assert evidence["sentinelSha256After"] == sentinel_before
+                evidence["credentialEchoDetected"] = False
+                evidence["passed"] = True
+                return
             if evidence["installExit"] != 0:
                 console.command("cat /run/kirios-installer/install.log; cat /run/kirios-installer/format.log")
                 raise RuntimeError("Installation failed")
@@ -277,12 +408,20 @@ mount -t btrfs -o ro,rescue=nologreplay,subvol=@root /dev/sda2 "$root"
 awk -F: '$1 == "kirios" {print $2}' "$root/etc/shadow" > /run/kirios-installer/hash-pattern
 chmod 0600 /run/kirios-installer/hash-pattern
 test -s /run/kirios-installer/hash-pattern
-if grep -Fq -f /run/kirios-installer/hash-pattern /run/kirios-installer/install.log /run/kirios-installer/format.log; then exit 1; else test $? = 1; fi
+if grep -Fq -f /run/kirios-installer/hash-pattern /run/kirios-installer/install.log /run/kirios-installer/format.log /run/kirios-installer/install-journal.jsonl "$root/var/lib/kirios/install-journal.jsonl"; then exit 1; else test $? = 1; fi
 rm /run/kirios-installer/hash-pattern
 umount "$root"
 rmdir "$root"
 ''')
             evidence["passwordHashAbsentFromInstallerLogs"] = True
+            data = console.command(r'''
+test "$(stat -c '%U:%a:%h' /run/kirios-installer/install-journal.jsonl)" = root:600:1
+jq -es '.[-1].stage == "completed"' /run/kirios-installer/install-journal.jsonl
+printf 'KIRIOS_JOURNAL_JSON='
+base64 -w0 /run/kirios-installer/install-journal.jsonl
+printf '\n'
+''')
+            evidence["completedJournal"] = decode_journal(data)
             console.command("cat /run/kirios-installer/installation.json | base64 -w0 | sed 's/^/KIRIOS_INSTALL_JSON=/'; printf '\\n'; cat /run/kirios-installer/limine.conf")
             console.poweroff()
             console = None
@@ -303,6 +442,14 @@ rmdir "$root"
                 if online:
                     c.command("nm-online --quiet --timeout=60; ip -4 route show default | grep default; ping -c 2 -W 5 10.0.2.2")
                     evidence["networkPassed"] = True
+                    journal = c.command("printf 'KIRIOS_JOURNAL_JSON='; base64 -w0 /var/lib/kirios/install-journal.jsonl; printf '\\n'")
+                    records = decode_journal(journal)
+                    assert records[-1]["stage"] == "installation-verified"
+                    assert records[-1]["filesystems"] == {"espUuid": guest["installation"]["espUuid"], "rootUuid": guest["installation"]["rootUuid"]}
+                    binding = [r["binding"] for r in records if "binding" in r][-1]
+                    assert binding["sourceNarHash"] == evidence["sourceMetadata"]["sourceNarHash"]
+                    assert binding["lockSha256"] == evidence["sourceMetadata"]["lockSha256"]
+                    evidence["installedJournal"] = records
                     # Compare the actual runtime password hash against store contents;
                     # only a boolean/result is exported, never the hash itself.
                     c.command(r'''install -m 0700 -d /run/kirios-secret-check; cut -d: -f2 /etc/shadow | grep '^\$6\$' > /run/kirios-secret-check/pattern; test -s /run/kirios-secret-check/pattern; chmod 0600 /run/kirios-secret-check/pattern; if grep -rFl --binary-files=text -f /run/kirios-secret-check/pattern /nix/store >/run/kirios-secret-check/leaks; then exit 1; else test $? = 1; fi; rm /run/kirios-secret-check/pattern''', timeout=240)

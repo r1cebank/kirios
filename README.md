@@ -1,6 +1,6 @@
 # KiriOS: Agent Build Pack
 
-**Status:** M0 and M1-01 through M1-05 passed for the fixed x86_64 VM; failure recovery, ARM installation and desktop remain pending.<br>
+**Status:** M0 and M1-01 through M1-06 passed for the fixed x86_64 VM; ARM installation and desktop remain pending.<br>
 **Baseline:** Pinned upstream NixOS 26.05 with tested upgrades across supported stable releases.<br>
 **Initial specification:** 2026-10-12.  
 **KiriOS branding revision:** 2026-10-13.  
@@ -10,7 +10,7 @@
 
 ## Implementation planning
 
-As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and M1-01 ISO boot have passed their recorded gates. M1-02 passed actual UEFI ISO online/offline preflight and unchanged disposable-disk hash checks; it provides read-only diagnostics and Kiri Setup. The user accepted maintaining KiriOS across supported upstream stable releases; the existing input pins remain, with no vendor migration. See [ADR 0011](docs/adr/0011-supported-stable-release-maintenance.md). M1-03 passed native checks and actual-ISO read-only plan validation/consent tests, with unchanged disposable-disk hashes. M1-04 passed [native and actual-ISO acceptance](tests/reports/2026-11-08-m1-04-acceptance.md) for the fixed disposable-VM Disko formatter, including layout, refusal cases and unchanged sentinel hashes. M1-05 passed [offline installation and installed Limine acceptance](tests/reports/2026-11-08-m1-05-acceptance.md), including ISO-detached current/previous generation boots, protected credentials and rescue repair. M1-06 failure recovery, M1-07 ARM installation and the M2 desktop MVP remain pending.
+As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and M1-01 ISO boot have passed their recorded gates. M1-02 passed actual UEFI ISO online/offline preflight and unchanged disposable-disk hash checks; it provides read-only diagnostics and Kiri Setup. The user accepted maintaining KiriOS across supported upstream stable releases; the existing input pins remain, with no vendor migration. See [ADR 0011](docs/adr/0011-supported-stable-release-maintenance.md). M1-03 passed native checks and actual-ISO read-only plan validation/consent tests, with unchanged disposable-disk hashes. M1-04 passed [native and actual-ISO acceptance](tests/reports/2026-11-08-m1-04-acceptance.md) for the fixed disposable-VM Disko formatter, including layout, refusal cases and unchanged sentinel hashes. M1-05 passed [offline installation and installed Limine acceptance](tests/reports/2026-11-08-m1-05-acceptance.md), including ISO-detached current/previous generation boots, protected credentials and rescue repair. M1-06 passed [redacted journal and failure/interruption acceptance](tests/reports/2026-11-08-m1-06-acceptance.md), including strict no-log-replay retrieval and refusal of partial layouts. No resume command is exposed. M1-07 ARM installation and the M2 desktop MVP remain pending.
 
 - [Planning index and Linux handoff](docs/implementation/README.md)
 - [Mac agent and remote Linux workflow](docs/implementation/development-workflow.md)
@@ -21,6 +21,7 @@ As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and 
 - [InstallPlan/consent contract](docs/implementation/install-plan.md) and [M1-03 acceptance evidence](tests/reports/2026-11-08-m1-03-acceptance.md)
 - [VM layout executor](docs/implementation/vm-layout.md), [current UI/capture](docs/implementation/ui-capture.md) and [real screenshots](tests/reports/2026-11-08-installer-ui.md)
 - [Fixed VM installation](docs/implementation/vm-installation.md) and [M1-05 acceptance](tests/reports/2026-11-08-m1-05-acceptance.md)
+- [Install journal and partial-disk diagnosis](docs/implementation/install-journal.md) and [M1-06 acceptance](tests/reports/2026-11-08-m1-06-acceptance.md)
 - [Supported stable maintenance policy](docs/implementation/maintenance-model.md) and [historical LTS research](docs/implementation/lts-evaluation.md)
 - [Locked sources and update policy](docs/implementation/sources-and-updates.md)
 - [M0 acceptance evidence](tests/reports/2026-11-07-m0-foundation.md)
@@ -40,7 +41,7 @@ The numbered specifications below remain the product baseline. The planning docu
 
 Build a reproducible, approachable NixOS distribution with a fast **network-assisted ISO installation**, first-boot **home/environment sync**, polished **Hyprland + Quickshell** desktop, **kirictl** management CLI, safe **Performance Center** widget, and optional **Steam/Proton/Gamescope gaming session**. Optimize *measured performance and efficiency*, not benchmark theater.
 
-The repository contains specifications, contracts, an implementation backlog, a pinned foundation and VM tests. Its development ISO includes the Kiri Setup diagnostics menu, `kirictl hardware probe` and an explicit experimental formatter for one fixed disposable VM fixture. A separate command installs a pinned system offline onto that fixed blank VM disk and provisions runtime credentials. General installation, durable recovery, desktop, production signing keys and other management commands remain unimplemented. Secure Boot must be disabled. Physical-host configurations are unqualified evaluation templates.
+The repository contains specifications, contracts, an implementation backlog, a pinned foundation and VM tests. Its development ISO includes the Kiri Setup diagnostics menu, `kirictl hardware probe` and an explicit experimental formatter for one fixed disposable VM fixture. A separate command installs a pinned system offline onto that fixed blank VM disk and provisions runtime credentials. Root-only durable checkpoints and fail-closed partial-disk diagnosis are accepted for that fixture. General installation, post-format resume, desktop, production signing keys and other management commands remain unimplemented. Secure Boot must be disabled. Physical-host configurations are unqualified evaluation templates.
 
 ## Read first, in order
 

@@ -427,6 +427,19 @@ pub struct ReviewSession {
 }
 
 impl ReviewSession {
+    pub(crate) fn journal_binding(
+        &self,
+        format: String,
+        install: String,
+    ) -> crate::install_journal::Binding {
+        crate::install_journal::Binding {
+            plan_sha256: self.plan_sha256.clone(),
+            source_nar_hash: self.plan.release.source_nar_hash.clone(),
+            lock_sha256: self.plan.release.flake_lock_sha256.clone(),
+            format_script_sha256: format,
+            install_script_sha256: install,
+        }
+    }
     pub(crate) fn fixed_install_account(&self) -> bool {
         self.plan.account.username == "kirios"
             && self.plan.account.hostname == "kirios-vm"

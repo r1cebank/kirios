@@ -84,5 +84,8 @@ unmounts the filesystems before booting again. It is not permission to run those
 commands on another disk. No physical repair or arbitrary resume is qualified.
 
 Secure Boot is unsupported. ARM install/runtime, encryption, desktop, broader
-account choices and durable recovery remain pending. No physical host facts are
+account choices and general post-format resume remain pending. Durable
+checkpoints and strict no-log-replay diagnostic retrieval are now accepted by
+[M1-06](../../tests/reports/2026-11-08-m1-06-acceptance.md); follow the
+[journal runbook](install-journal.md) for partial-disk boundaries. No physical host facts are
 needed for this fixed VM step.

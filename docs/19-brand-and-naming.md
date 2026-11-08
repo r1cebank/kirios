@@ -22,7 +22,7 @@ The performance service/backend remains a separate privileged or narrowly author
 
 - Human-facing OS label: `KiriOS` (capital K, O, S). Never display `Project OS`, `MyOS`, `NixOS Workstation`, or `project-os` as the product name. References to underlying NixOS remain technically correct.
 - Suggested Git repository: `kirios`; documentation handoff archive: `kirios-agent-docs.zip`.
-- Machine-readable namespace and default paths: lowercase `kirios`, e.g. `$XDG_CONFIG_HOME/kirios/preferences.json`, `/etc/xdg/kirios/defaults.json`, `/var/lib/kirios/install-journal.json`.
+- Machine-readable namespace and default paths: lowercase `kirios`, e.g. `$XDG_CONFIG_HOME/kirios/preferences.json`, `/etc/xdg/kirios/defaults.json`, `/var/lib/kirios/install-journal.jsonl`.
 - CLI: `kirictl` throughout commands, app launchers, automated tests, example JSON, generated docs and package outputs. Do **not** introduce `deskctl`; do **not** commandeer systemd-homed's existing `homectl`.
 - Flake output examples: `packages.<system>.kirictl` and `nixosConfigurations.{xps,thinkstation,arm-vm,vm-test}`; host IDs are not brand names.
 - Sample ISO artifact names: `kirios-installer-x86_64.iso` and `kirios-installer-aarch64.iso` (real output name can additionally include architecture and semantic release version).

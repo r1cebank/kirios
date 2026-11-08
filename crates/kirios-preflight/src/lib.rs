@@ -1,4 +1,5 @@
 mod hardware;
+mod install_journal;
 pub mod install_plan;
 mod preflight;
 pub mod vm_format;

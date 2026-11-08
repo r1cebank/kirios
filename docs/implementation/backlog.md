@@ -1,8 +1,8 @@
 # Ordered Implementation Backlog
 
-Date: 2026-11-08. M0 and M1-01 through M1-05 passed, including offline fixed-VM installation and installed Limine recovery; M1-06 is next; later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
+Date: 2026-11-08. M0 and M1-01 through M1-06 passed for the fixed x86_64 VM, including offline installation, installed Limine recovery and durable diagnostic checkpoints. M1-07 is next; native ARM64 Linux is not provided and later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
 
-## Next work: M1-06 redacted journal and failure recovery
+## Next: M1-07 ARM64 console-installer gate
 
 The user accepted [ADR 0011](../adr/0011-supported-stable-release-maintenance.md): retain pinned upstream NixOS 26.05, maintain updates and qualify successor stable releases before support expires. No vendor migration is planned. M1-02 source HTTPS was corrected and actual-ISO acceptance passed. M1-03 native validation and actual-ISO consent/failure/no-write acceptance passed. M1-04 passed [native and actual-ISO layout acceptance](../../tests/reports/2026-11-08-m1-04-acceptance.md); physical/general targets stay disabled. [The maintenance policy](maintenance-model.md) replaces the prior provider-selection prerequisite.
 
@@ -42,7 +42,9 @@ Gate: all named hosts evaluate, relevant native checks pass, and a minimal x86_6
 
   [Native/actual-ISO acceptance](../../tests/reports/2026-11-08-m1-05-acceptance.md) passed: prebuilt current/recovery closures, fixed by-id hardware profile and observed UUID provenance, hidden runtime credentials, offline installation, detached password login/sudo, NAT/offline boots, previous generation and rescue repair. ADR 0014 documents the fixed profile instead of general generated hardware config. There is no durable resume or general wizard.
 
-- [ ] M1-06: Add redacted stage journal and error recovery. Test wrong confirmation, replaced disk/plan, network loss, corrupt source, executor interruption and failed installation. Never retry formatting automatically; post-format resume must independently verify disk/filesystem identity, mounts and source revision.
+- [x] M1-06 (accepted for the fixed VM; [runbook](install-journal.md), [ADR 0015](../adr/0015-install-journal-and-fail-closed-recovery.md)): Add redacted stage journal and error recovery. Test wrong confirmation, replaced disk/plan, network loss, corrupt source, executor interruption and failed installation. Never retry formatting automatically; post-format resume must independently verify disk/filesystem identity, mounts and source revision. The accepted policy is diagnostic retrieval and refusal of partial layouts; no resume command is exposed.
+
+  [Native/actual-ISO acceptance](../../tests/reports/2026-11-08-m1-06-acceptance.md) passed: bounded redacted records, malformed journal/corrupt closure refusal, real stage failure, abrupt QEMU cut, strict no-log-replay retrieval, identity checks, retry refusals and unchanged full target/sentinel comparisons. The final run also repeats normal installation, credential audits, current/previous boot and EFI repair. A prior single preparation failure remains unreproduced and documented.
 - [ ] M1-07: After x86 passes, build the ARM ISO on native ARM64 Linux and test UEFI console install/reboot. If unavailable, preserve the output/evaluation work and explicitly mark build/boot tests not run.
 
 Planned paths: `installer/{iso,tui,executor,profiles}/`, `contracts/`, `tools/kirictl/`, `tests/{unit,integration,vm}/`. The executor is an internal component, not a second public management CLI. Do not implement the illustrative `project-install` command names as a new public interface.

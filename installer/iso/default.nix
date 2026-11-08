@@ -16,7 +16,7 @@ let
         liveBootloader = "upstream-grub-efi";
         installedBootloader = "limine";
         secureBootSupported = false;
-        installerStage = "M1-05-vm-install";
+        installerStage = "M1-06-vm-journal";
       }
     )
   );

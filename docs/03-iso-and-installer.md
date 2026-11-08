@@ -44,7 +44,7 @@ Do not concatenate an untrusted disk path into shell. Use stable `/dev/disk/by-i
 - Installer frontend and executor communicate over a typed serialized plan (JSON/IPC); executor owns all privileged operations.
 - Install source must be a **complete verified content hash of the ISO-pinned development snapshot**, a verified pinned Git revision, or a verified signed release manifest; never a floating branch. The implemented v2 development protocol accepts only the ISO-pinned NAR hash plus exact lock hash; signed releases remain future work. See [ADR 0012](adr/0012-install-plan-and-consent.md).
 - Optionally support offline artifact cache later; network-enabled install is core v1.
-- Persist progress in RAM and optional destination `/var/lib/kirios/install-journal.json` only after filesystem mounts; do not misrepresent interrupted formatting as safe resume.
+- Persist fixed-field progress in RAM and destination `/var/lib/kirios/install-journal.jsonl` only after filesystem mounts. [ADR 0015](adr/0015-install-journal-and-fail-closed-recovery.md) defines the implemented fixed-VM diagnostic checkpoints and refusal of partial layouts; interrupted formatting has no durable target journal and no safe resume.
 - Include “Install in VM” workflow with sparse virtual disk and OVMF UEFI; emit artifact hashes/manifest.
 
 ## Command contracts (project-defined, not upstream commands)

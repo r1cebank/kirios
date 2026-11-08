@@ -22,7 +22,7 @@ Every pre-confirm state supports BACK. `EXECUTE` only starts from `CONFIRM` with
 
 ## Separate concerns
 
-UI owns presentation and redaction; core validator owns schema and cross-arch validation; privileged executor owns Disko/NixOS install; installation journal owns resumability of safe stages. The ISO must retain a shell and network diagnostics even when UI is broken.
+UI owns presentation and redaction; core validator owns schema and cross-arch validation; privileged executor owns Disko/NixOS install; installation journal records diagnostic checkpoints. M1-06 exposes no resume operation. The ISO must retain a shell and network diagnostics even when UI is broken.
 
 ## Implemented read-only request boundary
 
@@ -58,3 +58,32 @@ UI owns presentation and redaction; core validator owns schema and cross-arch va
   and Limine checks; it never automatically reboots or retries formatting.
 - The normal diagnostics menu remains no-write. No general target wizard,
   physical/ARM installation, encryption or durable resume is claimed here.
+
+## M1-06 journal contract (fixed-VM acceptance passed)
+
+See [native/actual-ISO evidence](../tests/reports/2026-11-08-m1-06-acceptance.md).
+
+The fixed VM install operation appends root-only JSON Lines records to
+`/run/kirios-installer/install-journal.jsonl`. The strict record model permits
+only `schemaVersion: 1`, sequential `sequence`, a compiled `stage` enum and
+optional `binding`, `filesystems`, `errorExit`. Binding contains only verified
+plan/source/lock/format-script/install-script hashes; filesystems contains only
+ESP/root UUIDs; errors contain only a numeric exit code. Unknown fields, raw
+diagnostics, account fields and credentials are rejected. The file is bounded
+to 64 KiB and 256 records, owned by root, mode 0600, one link and no symlink.
+Executor validation or append failure returns exit 13, `E_JOURNAL_INVALID`.
+A persistence failure inside the fixed installation script instead propagates
+through the existing stage-failure exit 12. Either stops the operation; an
+error after writes never makes a partial layout safe to retry.
+
+After mount validation, fixed-script checkpoints are atomically persisted to
+target `/var/lib/kirios/install-journal.jsonl`. Target `installation-verified`
+precedes cleanup; runtime `completed` additionally requires successful cleanup.
+See [ADR 0015](../docs/adr/0015-install-journal-and-fail-closed-recovery.md) for
+the stage meanings and power-cut boundary. No raw log is part of this export.
+
+There is no automatic or caller-selected resume. Partial disks remain refused
+after reboot; a journal is diagnostic evidence rather than execution authority.
+Read-only retrieval independently verifies disk/filesystem identity and source.
+Keep the partial image for diagnosis and use a new blank disposable image for
+another confirmed installation. General resume remains a separate future gate.

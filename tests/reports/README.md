@@ -30,4 +30,5 @@ Never commit credentials, passwords/hashes, private keys, personal diagnostic du
 | [2026-11-08 M1-03 acceptance](2026-11-08-m1-03-acceptance.md) | Native checks, both-architecture evaluation and actual UEFI ISO plan/consent failure cases passed; complete disposable-disk hashes unchanged |
 | [2026-11-08 M1-04 VM layout](2026-11-08-m1-04-acceptance.md) | Native and actual-ISO fixed-VM Disko layout/refusal tests pass; negative target and sentinel hashes unchanged |
 | [2026-11-08 M1-05 installation](2026-11-08-m1-05-acceptance.md) | Native checks, both-architecture evaluation, offline fixed-VM install, detached current/previous boots, runtime credential checks and rescue repair pass; sentinel unchanged |
+| [2026-11-08 M1-06 journal](2026-11-08-m1-06-acceptance.md) | Bounded redacted journals, actual stage failure/power cut, strict no-log-replay diagnostic retrieval and partial-disk refusal pass; full normal install/boot/repair regression and sentinel checks pass |
 | [2026-11-08 installer UI](2026-11-08-installer-ui.md) | Real VGA screenshots of Kiri Setup and NetworkManager from the accepted ISO; clean source NAR identity and diskless shutdown verified |

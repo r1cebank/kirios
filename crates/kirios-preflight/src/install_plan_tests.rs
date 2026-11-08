@@ -122,7 +122,7 @@ fn source_mismatch_and_untrusted_manifests_fail_closed() {
     let metadata = json!({"schemaVersion":1,"developmentImage":true,"system":"x86_64-linux",
         "sourceNarHash":source().source_nar_hash,"lockSha256":source().lock_sha256,
         "nixpkgsFlakeSha256":"a".repeat(64),"inputs":inputs,"liveBootloader":"upstream-grub-efi",
-        "installedBootloader":"limine","secureBootSupported":false,"installerStage":"M1-05-vm-install"});
+        "installedBootloader":"limine","secureBootSupported":false,"installerStage":"M1-06-vm-journal"});
     let encoded = serde_json::to_vec(&metadata).unwrap();
     assert!(
         VerifiedSource::from_observations(

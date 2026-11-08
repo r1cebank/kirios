@@ -57,7 +57,7 @@ for var in /sys/firmware/efi/efivars/SecureBoot-*; do
   test "$sb" = 0
 done
 test "$(jq -r .secureBootSupported /etc/kirios/installer-source.json)" = false
-test "$(jq -r .installerStage /etc/kirios/installer-source.json)" = M1-05-vm-install
+test "$(jq -r .installerStage /etc/kirios/installer-source.json)" = M1-06-vm-journal
 test -r /etc/kirios/installer-help.txt
 jq -n --slurpfile metadata /etc/kirios/installer-source.json \
   --arg kernel "$(uname -r)" --arg clock "$(timedatectl status)" \

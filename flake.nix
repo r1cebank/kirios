@@ -228,6 +228,7 @@
             scenario = "plan";
           };
           installer-install = import ./tests/vm/installer-install.nix { inherit pkgs self; };
+          installer-failures = import ./tests/vm/installer-failures.nix { inherit pkgs self; };
           installer-format = import ./tests/vm/installer-iso.nix {
             inherit pkgs self;
             scenario = "format";

@@ -1,4 +1,5 @@
 //! Internal fixed-layout VM executor. Never accepts a command, path or token.
+use crate::install_journal::{self, Stage};
 use crate::install_plan::{MAX_PLAN_BYTES, ReviewSession, collect_review, verified_source};
 use crate::{BlockDevice, Error, HardwareProbe, hardware_probe, invalid_arguments};
 use sha2::{Digest, Sha256};
@@ -460,179 +461,209 @@ fn run_mode(install: bool) -> Result<(), Error> {
     {
         return Err(busy());
     }
-    let install_script = if install {
-        Some(option_env!("KIRIOS_VM_INSTALL").ok_or_else(unsupported)?)
-    } else {
-        None
-    };
-    let install_log = if install {
-        Some(
-            OpenOptions::new()
-                .append(true)
-                .create(true)
-                .mode(0o600)
-                .custom_flags(libc::O_NOFOLLOW)
-                .open(Path::new(RUNTIME).join("install.log"))
-                .map_err(|_| busy())?,
-        )
-    } else {
-        None
-    };
-    if let Some(log) = &install_log {
-        let m = log.metadata().map_err(|_| permission())?;
-        if !m.is_file() || m.uid() != 0 || m.nlink() != 1 || m.mode() & 0o077 != 0 {
-            return Err(permission());
+    note(install, Stage::RequestStarted)?;
+    let result: Result<(), Error> = (|| {
+        let install_script = if install {
+            Some(option_env!("KIRIOS_VM_INSTALL").ok_or_else(unsupported)?)
+        } else {
+            None
+        };
+        let install_log = if install {
+            Some(
+                OpenOptions::new()
+                    .append(true)
+                    .create(true)
+                    .mode(0o600)
+                    .custom_flags(libc::O_NOFOLLOW)
+                    .open(Path::new(RUNTIME).join("install.log"))
+                    .map_err(|_| busy())?,
+            )
+        } else {
+            None
+        };
+        if let Some(log) = &install_log {
+            let m = log.metadata().map_err(|_| permission())?;
+            if !m.is_file() || m.uid() != 0 || m.nlink() != 1 || m.mode() & 0o077 != 0 {
+                return Err(permission());
+            }
         }
-    }
-    // Full target verification is performed before the timed destructive review.
-    if let Some(script) = install_script {
-        println!("Verifying complete offline VM system closures before review...");
-        stage(script, "prepare", None, install_log.as_ref().expect("log"))?;
-    }
-    let session = collect_review(&bytes)?;
-    if install && !session.fixed_install_account() {
-        return Err(unsupported());
-    }
-    vm_disk(session.selected_disk(), session.has_descendants())?;
-    let before = session.selected_disk().clone();
-    let operations = script_bytes(script)?;
-    let script_hash = format!("{:x}", Sha256::digest(&operations));
-    let install_operations = install_script.map(script_bytes).transpose()?;
-    let install_hash = install_operations
-        .as_ref()
-        .map(|b| format!("{:x}", Sha256::digest(b)));
-    let expected = if let Some(hash) = &install_hash {
-        format!(
-            "INSTALL-VM {} {}",
+        // Full target verification is performed before the timed destructive review.
+        if let Some(script) = install_script {
+            println!("Verifying complete offline VM system closures before review...");
+            note(install, Stage::ClosuresVerificationStarted)?;
+            stage(script, "prepare", None, install_log.as_ref().expect("log"))?;
+            note(install, Stage::ClosuresVerified)?;
+        }
+        let session = collect_review(&bytes)?;
+        if install && !session.fixed_install_account() {
+            return Err(unsupported());
+        }
+        vm_disk(session.selected_disk(), session.has_descendants())?;
+        let before = session.selected_disk().clone();
+        let operations = script_bytes(script)?;
+        let script_hash = format!("{:x}", Sha256::digest(&operations));
+        let install_operations = install_script.map(script_bytes).transpose()?;
+        let install_hash = install_operations
+            .as_ref()
+            .map(|b| format!("{:x}", Sha256::digest(b)));
+        let expected = if let Some(hash) = &install_hash {
+            format!(
+                "INSTALL-VM {} {}",
+                phrase(&session, &script_hash)
+                    .strip_prefix("FORMAT-VM ")
+                    .expect("phrase"),
+                hash
+            )
+        } else {
             phrase(&session, &script_hash)
-                .strip_prefix("FORMAT-VM ")
-                .expect("phrase"),
-            hash
-        )
-    } else {
-        phrase(&session, &script_hash)
-    };
-    let mut preview = session.preview();
-    preview.confirmation_phrase = expected.clone();
-    preview.data_loss_warning = "Formatting will ERASE ALL DATA on the selected VM disk after exact consent. No OS is installed by this command.";
-    preview.layout_preview = [
-        "GPT with 1 GiB FAT32 ESP; reserved for later Limine installation.",
-        "Remaining space Btrfs with @root, @home and @nix subvolumes.",
-        "Pinned Disko format stage only; no destroy, persistent mount or OS install stage.",
-    ];
-    if install {
-        preview.data_loss_warning = "Installation ERASES ALL DATA on the selected fixed VM disk, then installs the prebuilt KiriOS system and Limine.";
-        preview.layout_preview[0] =
-            "GPT with 1 GiB FAT32 ESP containing the installed Limine bootloader.";
-        preview.layout_preview[2] = "Install the prebuilt current and initial recovery systems, with protected runtime account input.";
-    }
-    let mut tty = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
-        .open("/dev/tty")
-        .map_err(|_| consent())?;
-    if !tty.is_terminal() {
-        return Err(consent());
-    }
-    writeln!(tty, "Kiri Setup — DESTRUCTIVE disposable-VM operation\n{}\nExact pinned Disko format script (SHA-256 {}):\n{}\nWARNING: ERASES THE SELECTED VM DISK.\nType exactly: {}\n{}", serde_json::to_string_pretty(&preview).expect("preview"), script_hash, std::str::from_utf8(&operations).expect("checked script"), expected, if install { "Runtime account input follows; destructive confirmation is requested afterward." } else { "VM format confirmation (3 minutes; Enter cancels):" }).map_err(|_| consent())?;
-    let credential = if install {
-        writeln!(tty, "INSTALL MODE: after formatting, install the prebuilt current and initial recovery generations, set the local account, and install Limine.\nExact fixed installation script (SHA-256 {}):\n{}", install_hash.as_ref().expect("hash"), std::str::from_utf8(install_operations.as_ref().expect("script")).expect("UTF-8")).map_err(|_| consent())?;
-        let credential = password(&mut tty)?;
-        writeln!(tty, "WARNING: ERASES ALL DATA on the selected VM disk and installs KiriOS.\nType exactly: {}\nVM install confirmation (3 minutes; Enter cancels):", expected).map_err(|_| consent())?;
-        Some(credential)
-    } else {
-        None
-    };
-    tty.flush().map_err(|_| consent())?;
-    let response = read_bounded(tty.as_raw_fd(), 512, Duration::from_secs(180), true)?;
-    if response != expected.as_bytes() {
-        return Err(consent());
-    }
-    let source = verified_source("x86_64-linux")?;
-    let opened = open_disk(&before)?;
-    let fresh = hardware_probe()?;
-    let old_phrase = session.preview().confirmation_phrase;
-    let checked = session.complete(&bytes, &source, &fresh, &old_phrase, true)?;
-    if script_bytes(script)? != operations {
-        return Err(unsupported());
-    }
-    if install_script.map(script_bytes).transpose()? != install_operations {
-        return Err(unsupported());
-    }
-    // No existing layout can be overwritten, even after correct consent.
-    let final_disk = fresh
-        .disks
-        .iter()
-        .find(|d| d.path == TARGET)
-        .ok_or_else(disk_changed)?;
-    vm_disk(
-        final_disk,
-        fresh
+        };
+        if let Some(hash) = &install_hash {
+            install_journal::event(
+                Stage::ReviewStarted,
+                Some(session.journal_binding(script_hash.clone(), hash.clone())),
+                None,
+            )?;
+        }
+        let mut preview = session.preview();
+        preview.confirmation_phrase = expected.clone();
+        preview.data_loss_warning = "Formatting will ERASE ALL DATA on the selected VM disk after exact consent. No OS is installed by this command.";
+        preview.layout_preview = [
+            "GPT with 1 GiB FAT32 ESP; reserved for later Limine installation.",
+            "Remaining space Btrfs with @root, @home and @nix subvolumes.",
+            "Pinned Disko format stage only; no destroy, persistent mount or OS install stage.",
+        ];
+        if install {
+            preview.data_loss_warning = "Installation ERASES ALL DATA on the selected fixed VM disk, then installs the prebuilt KiriOS system and Limine.";
+            preview.layout_preview[0] =
+                "GPT with 1 GiB FAT32 ESP containing the installed Limine bootloader.";
+            preview.layout_preview[2] = "Install the prebuilt current and initial recovery systems, with protected runtime account input.";
+        }
+        let mut tty = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
+            .open("/dev/tty")
+            .map_err(|_| consent())?;
+        if !tty.is_terminal() {
+            return Err(consent());
+        }
+        writeln!(tty, "Kiri Setup — DESTRUCTIVE disposable-VM operation\n{}\nExact pinned Disko format script (SHA-256 {}):\n{}\nWARNING: ERASES THE SELECTED VM DISK.\nType exactly: {}\n{}", serde_json::to_string_pretty(&preview).expect("preview"), script_hash, std::str::from_utf8(&operations).expect("checked script"), expected, if install { "Runtime account input follows; destructive confirmation is requested afterward." } else { "VM format confirmation (3 minutes; Enter cancels):" }).map_err(|_| consent())?;
+        let credential = if install {
+            writeln!(tty, "INSTALL MODE: after formatting, install the prebuilt current and initial recovery generations, set the local account, and install Limine.\nExact fixed installation script (SHA-256 {}):\n{}", install_hash.as_ref().expect("hash"), std::str::from_utf8(install_operations.as_ref().expect("script")).expect("UTF-8")).map_err(|_| consent())?;
+            let credential = password(&mut tty)?;
+            writeln!(tty, "WARNING: ERASES ALL DATA on the selected VM disk and installs KiriOS.\nType exactly: {}\nVM install confirmation (3 minutes; Enter cancels):", expected).map_err(|_| consent())?;
+            Some(credential)
+        } else {
+            None
+        };
+        tty.flush().map_err(|_| consent())?;
+        let response = read_bounded(tty.as_raw_fd(), 512, Duration::from_secs(180), true)?;
+        if response != expected.as_bytes() {
+            return Err(consent());
+        }
+        let source = verified_source("x86_64-linux")?;
+        let opened = open_disk(&before)?;
+        let fresh = hardware_probe()?;
+        let old_phrase = session.preview().confirmation_phrase;
+        let checked = session.complete(&bytes, &source, &fresh, &old_phrase, true)?;
+        if script_bytes(script)? != operations {
+            return Err(unsupported());
+        }
+        if install_script.map(script_bytes).transpose()? != install_operations {
+            return Err(unsupported());
+        }
+        // No existing layout can be overwritten, even after correct consent.
+        let final_disk = fresh
             .disks
             .iter()
-            .any(|d| d.parent.as_deref() == Some("sda")),
-    )?;
-    let mut marker = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .custom_flags(libc::O_NOFOLLOW)
-        .open(Path::new(RUNTIME).join("format-attempted.json"))
-        .map_err(|_| busy())?;
-    writeln!(marker, "{}", serde_json::json!({"schemaVersion":1,"planSha256":checked.plan_sha256,"scriptSha256":script_hash,"stage":"format-attempted","operation":if install { "install" } else { "format" },"installScriptSha256":install_hash,"automaticRetryAllowed":false})).map_err(|_| failed())?;
-    marker.sync_all().map_err(|_| failed())?;
-    let log = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .custom_flags(libc::O_NOFOLLOW)
-        .open(Path::new(RUNTIME).join("format.log"))
-        .map_err(|_| failed())?;
-    if install {
-        let mut plan = OpenOptions::new()
+            .find(|d| d.path == TARGET)
+            .ok_or_else(disk_changed)?;
+        vm_disk(
+            final_disk,
+            fresh
+                .disks
+                .iter()
+                .any(|d| d.parent.as_deref() == Some("sda")),
+        )?;
+        note(install, Stage::ConsentVerified)?;
+        let mut marker = OpenOptions::new()
             .write(true)
             .create_new(true)
             .mode(0o600)
             .custom_flags(libc::O_NOFOLLOW)
-            .open(Path::new(RUNTIME).join("install-plan.json"))
+            .open(Path::new(RUNTIME).join("format-attempted.json"))
+            .map_err(|_| busy())?;
+        writeln!(marker, "{}", serde_json::json!({"schemaVersion":1,"planSha256":checked.plan_sha256,"scriptSha256":script_hash,"stage":"format-attempted","operation":if install { "install" } else { "format" },"installScriptSha256":install_hash,"automaticRetryAllowed":false})).map_err(|_| failed())?;
+        marker.sync_all().map_err(|_| failed())?;
+        let log = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(Path::new(RUNTIME).join("format.log"))
             .map_err(|_| failed())?;
-        plan.write_all(&bytes).map_err(|_| failed())?;
-        plan.sync_all().map_err(|_| failed())?;
-    }
-    drop(opened);
-    let status = Command::new(option_env!("KIRIOS_TIMEOUT").unwrap_or("/usr/bin/timeout"))
-        .args(["--signal=TERM", "--kill-after=5s", "180s", script])
-        .env_clear()
-        .env("PATH", "/run/current-system/sw/bin")
-        .env("HOME", "/var/empty")
-        .env("LC_ALL", "C")
-        .env("TMPDIR", RUNTIME)
-        .current_dir("/")
-        .stdin(Stdio::null())
-        .stdout(Stdio::from(log.try_clone().map_err(|_| failed())?))
-        .stderr(Stdio::from(log))
-        .status()
-        .map_err(|_| failed())?;
-    if !status.success() {
-        return Err(failed());
-    }
-    verify_layout(&before, &hardware_probe()?)?;
-    if let Some(script) = install_script {
-        stage(
-            script,
-            "install",
-            credential.as_ref(),
-            install_log.as_ref().expect("log"),
-        )?;
+        if install {
+            let mut plan = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .custom_flags(libc::O_NOFOLLOW)
+                .open(Path::new(RUNTIME).join("install-plan.json"))
+                .map_err(|_| failed())?;
+            plan.write_all(&bytes).map_err(|_| failed())?;
+            plan.sync_all().map_err(|_| failed())?;
+        }
+        note(install, Stage::FormatStarted)?;
+        drop(opened);
+        let status = Command::new(option_env!("KIRIOS_TIMEOUT").unwrap_or("/usr/bin/timeout"))
+            .args(["--signal=TERM", "--kill-after=5s", "180s", script])
+            .env_clear()
+            .env("PATH", "/run/current-system/sw/bin")
+            .env("HOME", "/var/empty")
+            .env("LC_ALL", "C")
+            .env("TMPDIR", RUNTIME)
+            .current_dir("/")
+            .stdin(Stdio::null())
+            .stdout(Stdio::from(log.try_clone().map_err(|_| failed())?))
+            .stderr(Stdio::from(log))
+            .status()
+            .map_err(|_| failed())?;
+        if !status.success() {
+            return Err(failed());
+        }
+        verify_layout(&before, &hardware_probe()?)?;
+        note(install, Stage::FormatVerified)?;
+        if let Some(script) = install_script {
+            note(install, Stage::InstallStarted)?;
+            stage(
+                script,
+                "install",
+                credential.as_ref(),
+                install_log.as_ref().expect("log"),
+            )?;
+            println!(
+                "VM installation verified; Limine current and initial recovery generations are ready. Remove the ISO before reboot. Automatic retry is disabled."
+            );
+            return Ok(());
+        }
         println!(
-            "VM installation verified; Limine current and initial recovery generations are ready. Remove the ISO before reboot. Automatic retry is disabled."
+            "VM layout formatted and verified. No OS installed; installation remains unavailable. Automatic retry is disabled."
         );
-        return Ok(());
+        Ok(())
+    })();
+    if install {
+        match &result {
+            Ok(()) => install_journal::event(Stage::Completed, None, None)?,
+            Err(error) => install_journal::event(Stage::Failed, None, Some(error.exit))?,
+        }
     }
-    println!(
-        "VM layout formatted and verified. No OS installed; installation remains unavailable. Automatic retry is disabled."
-    );
+    result
+}
+
+fn note(install: bool, stage: Stage) -> Result<(), Error> {
+    if install {
+        install_journal::event(stage, None, None)?;
+    }
     Ok(())
 }
 
