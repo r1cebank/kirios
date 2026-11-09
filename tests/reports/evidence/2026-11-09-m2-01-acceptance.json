@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-09",
+  "milestone": "M2-01",
+  "status": "passed",
+  "scope": "Opt-in native x86 instrumented UEFI desktop VM; both architectures evaluated; fresh ISO desktop integration remains pending",
+  "baseGitRevision": "80a3b62ebf2f0e75dd5b83aa5a37b9c3c3136038",
+  "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+  "runtime": {
+    "job": "398b12aa4bcd4e9ebe0db55785e80a86",
+    "snapshot": "24381e06190c845486d914c8a229593a700285da9200f317926bde1687929699",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-09T07:38:34.498433+00:00",
+    "finishedAt": "2026-11-09T07:45:17.260013+00:00",
+    "sourceNarHash": "sha256-D8PUL72N7yTmltPNOJrp7VJCS/PzN/iCeR7aRDemdUg=",
+    "output": "/nix/store/v9x8wcsihbgwab96whcrlbms0j8jf257-vm-test-run-kirios-desktop",
+    "testedManifestSha256": "24381e06190c845486d914c8a229593a700285da9200f317926bde1687929699",
+    "acceptance": {
+      "schemaVersion": 1,
+      "passed": true,
+      "architecture": "x86_64-linux",
+      "boot": "QEMU/KVM UEFI with Limine; no direct kernel boot",
+      "graphics": "virtio VGA; renderer details in systeminfo.txt and eglinfo.txt",
+      "drm": {
+        "cards": [
+          {
+            "node": "/dev/dri/card1",
+            "driver": "virtio-pci"
+          }
+        ],
+        "renderNodes": [
+          "/dev/dri/renderD128"
+        ]
+      },
+      "instrumentedTestVm": true,
+      "freshIsoInstallationTested": false,
+      "tests": [
+        "UWSM owns graphical session without HM session target",
+        "Hyprland configuration accepted and monitor rendered",
+        "product terminal binding and Xwayland client mapped",
+        "clipboard round trip and grim screenshot",
+        "session D-Bus portal activation with Hyprland and GTK backends",
+        "PipeWire, Pulse compatibility and WirePlumber with virtual HDA sink",
+        "logind lock via hypridle, wrong password refused, PAM unlock",
+        "unchanged five-minute idle policy locks and PAM unlocks; DPMS requests succeed",
+        "session stop removes idle service; session starts again",
+        "TTY2 password login and recovery command"
+      ],
+      "limitations": [
+        "Test-only root control channel; console login uses runtime password",
+        "Virtual audio backend discards samples; no physical playback claim",
+        "No greeter, Quickshell, physical GPU, ARM graphics or Secure Boot qualification",
+        "Ten-minute display-off timer, suspend/resume and portal screen sharing not yet exercised"
+      ]
+    }
+  },
+  "validation": {
+    "job": "8322890942d94e16b4eb39c3d448e898",
+    "snapshot": "24381e06190c845486d914c8a229593a700285da9200f317926bde1687929699",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-09T07:45:17.310411+00:00",
+    "finishedAt": "2026-11-09T07:47:24.304848+00:00",
+    "outputs": [
+      "/nix/store/pw01hdaqj3h0pd7r1by5bw946ws2bc6h-kirios-format",
+      "/nix/store/bvn7zvdy8z176j4cqhygyjy6ggwsn8nn-kirios-evaluation.json"
+    ],
+    "evaluation": {
+      "armExperimentalRejected": true,
+      "armInstallerBoundary": true,
+      "armNvidiaRejected": true,
+      "armSafeDefaults": true,
+      "armSmokeCheck": true,
+      "armSteamRejected": true,
+      "baselineChangeRejected": true,
+      "desktopOptIn": true,
+      "desktopProfiles": true,
+      "duplicateSessionRejected": true,
+      "installedVmContract": true,
+      "installerDefaults": true,
+      "installerPaths": [
+        "/nix/store/xjz8sq23xwschd8np1a4cdd60zxv8q76-kirios-installer-x86_64.iso.drv",
+        "/nix/store/7ff7azd5qv6cdjfgbpv8cc9cxkimbxs7-kirios-installer-aarch64.iso.drv"
+      ],
+      "lockedAccounts": true,
+      "paths": {
+        "arm-vm": "/nix/store/sssja1vhzr9ppjpyjv9n2ia3ayfidzdk-nixos-system-kirios-arm-vm-26.05.20261105.c56a87d.drv",
+        "thinkstation": "/nix/store/3abbflyvzhcr109b5g1bnp4a576x2dxv-nixos-system-kirios-thinkstation-26.05.20261105.c56a87d.drv",
+        "vm-test": "/nix/store/lccbv7650njpm8c96wiln15w07c7pzr2-nixos-system-kirios-vm-26.05.20261105.c56a87d.drv",
+        "xps": "/nix/store/a3zr7gflaf4y123i68xspqd8mqp2d3mm-nixos-system-kirios-xps-26.05.20261105.c56a87d.drv"
+      },
+      "unknownX86NvidiaRejected": true,
+      "unknownX86SteamRejected": true,
+      "vmFormatArchitectureGate": true,
+      "vmInstallArchitectureGate": true,
+      "vmLayoutContract": true
+    },
+    "unchangedM1InstalledSystems": {
+      "passed": true,
+      "targets": {
+        "arm": "/nix/store/sd427cw81s35xww5jk7arb1hfdiciwvn-nixos-system-kirios-vm-kirios-installed",
+        "armRecovery": "/nix/store/n4c2m3gsg1fwydirzgggizrgxjgq66yh-nixos-system-kirios-vm-kirios-initial-recovery",
+        "x86": "/nix/store/s53b7qcg1fsiixa5a4jizswvcpidbpg6-nixos-system-kirios-vm-kirios-installed",
+        "x86Recovery": "/nix/store/94vkx0mdhwysab9gmjh09h1anap9xcag-nixos-system-kirios-vm-kirios-initial-recovery"
+      },
+      "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6"
+    }
+  },
+  "observed": {
+    "gpuPciId": "1af4:1050",
+    "gpu": "Red Hat Virtio 1.0 GPU",
+    "kernel": "6.18.60",
+    "hyprland": "0.55.4",
+    "hyprlandCommit": "a0136d8c04687bb36eb8a28eb9d1ff92aea99704",
+    "uwsm": "0.26.4",
+    "hyprlock": "0.9.5",
+    "egl": "1.5",
+    "mesa": "26.1.8",
+    "renderer": "llvmpipe (LLVM 21.1.8, 256 bits)",
+    "gles": "3.2",
+    "monitor": "Virtual-1",
+    "resolution": [
+      1280,
+      800
+    ],
+    "pipewire": "1.6.6",
+    "audioSink": "alsa_output.pci-0000_00_09.0.analog-stereo",
+    "audioBackend": "none; samples discarded",
+    "idleLockObservationSeconds": 297.91,
+    "testScriptSeconds": 391.42
+  },
+  "screenshots": {
+    "01-desktop.png": {
+      "path": "tests/reports/screenshots/2026-11-09/01-desktop.png",
+      "sha256": "32fdf436e5c56e5f7f9e53f3040d7eb65df9a607b9f03e8883415f0d08959fbd",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true
+    },
+    "02-locked.png": {
+      "path": "tests/reports/screenshots/2026-11-09/02-locked.png",
+      "sha256": "09b24b9d05d0c6fd4e1c1c9597e19a5d88c30691a8ae1370b5bf6c7ed10ef598",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true
+    },
+    "03-tty-recovery.png": {
+      "path": "tests/reports/screenshots/2026-11-09/03-tty-recovery.png",
+      "sha256": "ed1ddb631fe7e5f514d82238d3bbf9baf815573f15fefbb1132ffbc57cb25021",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true
+    }
+  },
+  "sourceComparison": {
+    "testedFiles": 197,
+    "unchangedTestedFiles": 187,
+    "changedAfterTests": [
+      "README.md",
+      "docs/15-delivery-roadmap.md",
+      "docs/adr/0017-desktop-session-ownership.md",
+      "docs/implementation/README.md",
+      "docs/implementation/backlog.md",
+      "docs/implementation/decisions-and-risks.md",
+      "docs/implementation/desktop.md",
+      "docs/implementation/plan.md",
+      "docs/implementation/ui-capture.md",
+      "tests/reports/README.md"
+    ],
+    "addedAfterTests": [
+      "tests/reports/2026-11-09-m2-01-acceptance.md",
+      "tests/reports/evidence/2026-11-09-m2-01-acceptance.json",
+      "tests/reports/screenshots/2026-11-09/01-desktop.png",
+      "tests/reports/screenshots/2026-11-09/02-locked.png",
+      "tests/reports/screenshots/2026-11-09/03-tty-recovery.png"
+    ],
+    "documentationAndEvidenceOnly": true
+  },
+  "security": {
+    "credentialsGeneratedOnlyAtRuntime": true,
+    "passwordKeyboardLoggingDisabled": true,
+    "noHostBlockDevices": true,
+    "productAutologin": false,
+    "testDriverRootChannel": true,
+    "testStoreShares": true,
+    "secureBootQualified": false
+  },
+  "evidenceSanitization": "Selected status fields, contract results, observed versions and reviewed screenshots; private runner addresses, raw process logs, password values and shadow hashes excluded."
+}

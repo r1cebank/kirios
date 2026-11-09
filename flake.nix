@@ -63,6 +63,7 @@
             self.nixosModules.core
             self.nixosModules.capabilities
             self.nixosModules.uefi
+            self.nixosModules.desktop
             home-manager.nixosModules.home-manager
             (./hosts + "/${name}")
           ];
@@ -104,6 +105,7 @@
         core = import ./modules/core/common.nix;
         capabilities = import ./modules/core/capabilities.nix;
         uefi = import ./modules/core/uefi.nix;
+        desktop = import ./modules/desktop;
         virtualMachine = import ./modules/hardware/virtual-machine.nix;
         templateStorage = import ./modules/hardware/template-storage.nix;
         vmTarget = import ./installer/profiles/vm-target.nix;
@@ -125,6 +127,12 @@
         arm-vm-recovery = mkVmTarget "aarch64-linux" true;
         vm-test = mkHost "vm-test" "x86_64-linux";
         arm-vm = mkHost "arm-vm" "aarch64-linux";
+        vm-desktop = (mkHost "vm-test" "x86_64-linux").extendModules {
+          modules = [ { kirios.desktop.enable = true; } ];
+        };
+        arm-vm-desktop = (mkHost "arm-vm" "aarch64-linux").extendModules {
+          modules = [ { kirios.desktop.enable = true; } ];
+        };
         xps = mkHost "xps" "x86_64-linux";
         thinkstation = mkHost "thinkstation" "x86_64-linux";
       }
@@ -230,6 +238,7 @@
         }
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
           foundation-vm = pkgs.testers.runNixOSTest (import ./tests/vm/foundation.nix { inherit self; });
+          desktop-vm = pkgs.testers.runNixOSTest (import ./tests/vm/desktop.nix { inherit self; });
 
         }
       );

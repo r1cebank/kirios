@@ -79,7 +79,7 @@ M1a may follow M1 acceptance without delaying the initial unencrypted VM experim
 
 ## M2: Desktop MVP
 
-- [ ] M2-01: Add UWSM/Hyprland, Xwayland, portals, audio, clipboard, screenshots and lock/idle, verifying option names against the lock. Avoid duplicate session management.
+- [x] M2-01: Add UWSM/Hyprland, Xwayland, portals, audio, clipboard, screenshots and lock/idle, verifying option names against the lock. Avoid duplicate session management. [Native x86 UEFI acceptance](../../tests/reports/2026-11-09-m2-01-acceptance.md) passes real virtio/llvmpipe rendering, application/portal/audio checks, five-minute idle lock, PAM unlock and TTY recovery; both architectures evaluate. Opt-in module only; M1 targets remain console-only.
 - [ ] M2-02: Add greeter, terminal, file manager/browser and a reliable TTY/session fallback. Verify actual virtual GPU support before declaring the Hyprland gate.
 - [ ] M2-03: Package minimal Kiri Shell top bar and launcher; attach one user service to graphical session lifetime. Package licensed assets locally.
 - [ ] M2-04: Define defaults and schema for mutable XDG preferences, atomic updates and corrupt-file fallback. Test persistence after shell restart, reboot and integrated rebuild.

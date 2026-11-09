@@ -43,6 +43,48 @@ let
     && !(builtins.tryEval candidate.system.build.toplevel.drvPath).success;
   results = {
     inherit paths;
+    desktopProfiles =
+      lib.all
+        (
+          name:
+          let
+            c = self.nixosConfigurations.${name}.config;
+            h = c.home-manager.users.${c.kirios.core.userName};
+          in
+          c.kirios.desktop.enable
+          && c.programs.hyprland.enable
+          && c.programs.hyprland.withUWSM
+          && c.programs.hyprland.xwayland.enable
+          && c.programs.uwsm.enable
+          && !h.wayland.windowManager.hyprland.systemd.enable
+          && h.wayland.windowManager.hyprland.package == null
+          && h.services.hypridle.enable
+          && h.services.hypridle.systemdTarget == "graphical-session.target"
+          && c.security.pam.services ? hyprlock
+          && c.services.pipewire.enable
+          && c.services.pipewire.pulse.enable
+          && c.services.pipewire.wireplumber.enable
+          && !c.services.pulseaudio.enable
+          && c.xdg.portal.enable
+          && c.services.getty.autologinUser == null
+          && !c.services.openssh.enable
+          && builtins.isString (builtins.unsafeDiscardStringContext c.system.build.toplevel.drvPath)
+        )
+        [
+          "vm-desktop"
+          "arm-vm-desktop"
+        ];
+    desktopOptIn = lib.all (name: !self.nixosConfigurations.${name}.config.kirios.desktop.enable) [
+      "vm-test"
+      "arm-vm"
+      "xps"
+      "thinkstation"
+      "vm-install"
+      "arm-vm-install"
+    ];
+    duplicateSessionRejected = rejected self.nixosConfigurations.vm-desktop {
+      home-manager.users.kirios.wayland.windowManager.hyprland.systemd.enable = lib.mkForce true;
+    } "KiriOS: UWSM must be the sole Hyprland session manager.";
     vmLayoutContract = lib.all (
       config:
       let

@@ -1,12 +1,12 @@
 # KiriOS Implementation Planning
 
-Last updated: 2026-11-09. Status: M0 and M1-01 through M1-07 passed for the fixed disposable VM fixtures. Native x86_64 and ARM64 console installation, installed Limine boots, EFI repair and failure/interruption diagnosis are accepted. General installation, resume and desktop remain pending.
+Last updated: 2026-11-09. Status: M0 and M1-01 through M1-07 passed for the fixed disposable VM fixtures. Native x86_64 and ARM64 console installation, installed Limine boots, EFI repair and failure/interruption diagnosis are accepted. M2-01 also passed an opt-in native x86 UEFI desktop session with virtio/llvmpipe, actual idle lock/PAM unlock and TTY recovery. General installation, resume and the integrated desktop MVP remain pending.
 
 ## Read and Resume
 
 1. Read [AGENTS.md](../../AGENTS.md), then [the implementation plan](plan.md).
 2. Read [the Mac/Linux development workflow](development-workflow.md), then check prerequisites and [the open decisions](decisions-and-risks.md).
-3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-06 journal/failure/interruption acceptance and native M1-07 ARM installation/boot/repair/failure acceptance are recorded. M2-01 is next.
+3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-06 journal/failure/interruption acceptance and native M1-07 ARM installation/boot/repair/failure acceptance are recorded. [M2-01 desktop acceptance](../../tests/reports/2026-11-09-m2-01-acceptance.md) passed; M2-02 is next.
 4. Follow [the validation guide](validation.md); save actual results in [tests/reports](../../tests/reports/README.md).
 5. Update this status and the backlog after each accepted gate. A blocked gate remains incomplete.
 
@@ -15,15 +15,15 @@ Last updated: 2026-11-09. Status: M0 and M1-01 through M1-07 passed for the fixe
 | Area | Observed state |
 |---|---|
 | Source | AGENTS.md, README, 20 numbered specifications, four prompts, six contract/example files, original manifest |
-| Implementation | Pinned foundation, four host templates, integrated Home Manager and real x86 UEFI boot/reboot; development ISO with Rust probe/preflight, source-bound plan validation, terminal consent and fixed disposable-VM Disko formatting through Kiri Setup. Offline fixed-VM installation, credentials, installed/current/previous boot, rescue repair and durable journal/failure/interruption diagnosis accepted; general installation/resume and desktop pending |
+| Implementation | Pinned foundation, four host templates, integrated Home Manager and real x86 UEFI boot/reboot; development ISO with Rust probe/preflight, source-bound plan validation, terminal consent and fixed disposable-VM Disko formatting through Kiri Setup. Offline fixed-VM installation, credentials, installed/current/previous boot, rescue repair and durable journal/failure/interruption diagnosis accepted; opt-in UWSM/Hyprland desktop accepted in a native x86 VM; general installation/resume, greeter, Quickshell and integrated MVP pending |
 | Version control | Git initialized on `main`; public repository [r1cebank/kirios](https://github.com/r1cebank/kirios) configured as `origin` on 2026-11-07 |
 | Planning host | Darwin 27.0.0, arm64; an editing environment, not a verified Linux builder |
 | Tools | Git, SSH, Rust/Cargo, Python and Node found; Nix, QEMU, shellcheck, shfmt and nixfmt not found on PATH |
 | Remote Linux candidate | CachyOS x86_64 VM under Proxmox, 8 vCPUs, approximately 16 GiB RAM and 307 GiB free; Nix/QEMU and nested diskless KVM smoke test pass |
 | Remote checkout | `$HOME/Documents/kirios`, cloned from the public repository; user requires the checkout to remain under Documents |
 | Evidence | [M0 acceptance](../../tests/reports/2026-11-07-m0-foundation.md): both-architecture evaluation, negative gates, native checks and real x86 Limine UEFI boot/reboot/network pass; M1-05 now adds actual fixed-VM installation evidence; [M1-01 ISO boot](../../tests/reports/2026-11-07-m1-01-installer-iso.md) also passes |
-| Current gate | [M1-07 acceptance](../../tests/reports/2026-11-08-m1-07-acceptance.md): native ARM ISO, guarded offline install, detached current/offline/previous/repaired boots, credential audits, stage failure, durable power-cut diagnosis and all sentinel comparisons passed. Complete x86 regression also passed. Existing [UI screenshots](../../tests/reports/2026-11-08-installer-ui.md) remain historical M1-04 captures |
-| Next action | Begin M2-01 Hyprland/UWSM on the accepted x86 fixture; qualify its virtual GPU before claiming desktop readiness |
+| Current gate | [M2-01 acceptance and actual screenshots](../../tests/reports/2026-11-09-m2-01-acceptance.md): real UEFI/Limine virtio/llvmpipe desktop, UWSM ownership, Xwayland/clipboard/portal/virtual-audio checks, actual idle lock/PAM unlock and password-authenticated TTY recovery passed. Both architectures evaluate; M1 installed-system closures remain identical. Fresh-ISO desktop integration is still pending |
+| Next action | M2-02: add a greeter and basic apps, exercise real graphical login/failure fallback, and preserve password-authenticated TTY recovery on the accepted x86 virtio/llvmpipe path |
 | Bootloader | Limine 12.5.2 through the locked upstream module; fixed x86 and ARM installed current/previous cold boots and EFI rescue repair accepted. Physical recovery and Secure Boot remain unqualified |
 | Live ISO | Upstream GRUB EFI, UEFI only, Secure Boot must be disabled; local rescue autologin, SSH disabled; offline installation accepted only for the fixed disposable VM |
 
@@ -46,13 +46,14 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 
 ## Suggested Next Request
 
-> Read AGENTS.md, ADRs 0011–0016, the installation/journal runbooks, M1-07 acceptance and backlog. Start M2-01 on the accepted x86 fixture: inspect pinned UWSM/Hyprland options and virtual GPU support, retain TTY recovery and record actual session evidence. Preserve native ARM console acceptance separately, Mac source/Git authority, Documents-scoped Linux jobs and Secure Boot as unsupported.
+> Read AGENTS.md, ADRs 0011–0017, the desktop runbook, M2-01 acceptance and backlog. Start M2-02: verify pinned greeter options, add basic apps, and test graphical password login plus session-failure/TTY recovery on the accepted native x86 virtio/llvmpipe fixture. Keep UWSM the sole session manager and distinguish the instrumented test from the later fresh-ISO desktop MVP gate. Preserve native ARM console acceptance, Mac source/Git authority, Documents-scoped Linux jobs and Secure Boot as unsupported.
 
 ## Planning Documents
 
 | Document | Responsibility |
 |---|---|
 | [Development workflow](development-workflow.md) | Mac source/Git ownership, remote snapshots/jobs, evidence and generated-file retrieval |
+| [Desktop session](desktop.md) | M2-01 opt-in UWSM/Hyprland, ownership, bindings, real graphics/session acceptance and remaining MVP gate |
 | [Foundation operations](foundation.md) | M0 outputs, template/test boundaries and commands |
 | [Development ISO](installer-iso.md) | M1-01 outputs, boot/access policy, Secure Boot limitation and actual-image test |
 | [Read-only preflight](preflight.md) | M1-02 frontends, typed contracts, disk exclusions and network/source checks |
@@ -79,5 +80,6 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [ADR 0014](../adr/0014-offline-fixed-vm-installation.md) | Accepted offline fixed-VM install, runtime credentials and Limine recovery |
 | [ADR 0015](../adr/0015-install-journal-and-fail-closed-recovery.md) | Accepted diagnostic checkpoints and fail-closed partial-disk policy; no resume |
 | [ADR 0016](../adr/0016-native-arm-fixed-vm-installer.md) | Accepted native ARM fixed-VM installation, bounded closure verification, QMP fixture and runner boundary |
+| [ADR 0017](../adr/0017-desktop-session-ownership.md) | Accepted UWSM session ownership, opt-in desktop and staged VM qualification |
 
 The original [delivery roadmap](../15-delivery-roadmap.md) retains the canonical M0-M8 ticket IDs. Update implementation status here and in the backlog, and update its checkboxes only when the corresponding acceptance evidence exists. Do not interpret old agent prompts as authorization to exceed the current request.

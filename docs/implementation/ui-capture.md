@@ -1,11 +1,14 @@
 # Current Installer UI and Screenshot Capture
 
-Date: 2026-11-08. The implemented interface is the text-based **Kiri Setup**
-development menu, disk diagnostics and upstream NetworkManager `nmtui connect`.
-The Hyprland/UWSM desktop, Quickshell panel, greeter and graphical installer are
-not implemented. A console screenshot is not desktop or installation evidence.
+Date: 2026-11-09. The development ISO interface remains the text-based **Kiri
+Setup** menu, disk diagnostics and upstream NetworkManager `nmtui connect`. An
+opt-in Hyprland/UWSM session now has
+[actual desktop, lock and TTY screenshots](../../tests/reports/2026-11-09-m2-01-acceptance.md)
+from its passing native x86 UEFI VM test. See the [desktop runbook](desktop.md).
+Greeter, Quickshell and graphical installer remain future work. The instrumented
+desktop test is separate from fresh-ISO desktop acceptance.
 
-[Current screenshots and provenance](../../tests/reports/2026-11-08-installer-ui.md)
+[Historical ISO screenshots and provenance](../../tests/reports/2026-11-08-installer-ui.md)
 are captured from the accepted M1-04 ISO, with clean source identity and diskless
 poweroff verified.
 
