@@ -29,7 +29,7 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 ## M2 · Functional Hyprland desktop
 
 - [x] M2-01 UWSM Hyprland + Xwayland + portal + sound + clipboard + screenshot + lock/idle. [Native x86 UEFI VM acceptance](../tests/reports/2026-11-09-m2-01-acceptance.md) passes with virtio/llvmpipe, actual idle lock/PAM unlock and TTY recovery; both architectures evaluate. Fresh-ISO desktop integration remains the M2 gate.
-- [ ] M2-02 Basic greeter and fallback session, terminal/file manager/browser.
+- [x] M2-02 Basic greeter and fallback session, terminal/file manager/browser. [Native x86 UEFI acceptance](../tests/reports/2026-11-09-m2-02-acceptance.md) passes real password login, offline apps, compositor crash and independent TTY/password sudo recovery, plus reboot with persistent user files; both architectures evaluate. Fresh-ISO desktop integration remains pending.
 - [ ] M2-03 Minimal Quickshell top bar and launcher; user systemd service.
 - [ ] M2-04 Shared theme tokens, mutable XDG preference store and live reload.
 - [ ] M2-05 Basic settings/welcome app scaffold with skip button.

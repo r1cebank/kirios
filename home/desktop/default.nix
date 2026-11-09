@@ -48,6 +48,8 @@ in
         };
         bind = [
           "SUPER, Return, exec, uwsm app -- ${lib.getExe pkgs.foot}"
+          "SUPER, E, exec, uwsm app -- /run/current-system/sw/bin/thunar"
+          "SUPER, B, exec, uwsm app -- /run/current-system/sw/bin/firefox"
           "SUPER, Q, killactive,"
           "SUPER, F, fullscreen,"
           "SUPER, L, exec, loginctl lock-session"

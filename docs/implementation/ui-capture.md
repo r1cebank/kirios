@@ -5,7 +5,7 @@ Setup** menu, disk diagnostics and upstream NetworkManager `nmtui connect`. An
 opt-in Hyprland/UWSM session now has
 [actual desktop, lock and TTY screenshots](../../tests/reports/2026-11-09-m2-01-acceptance.md)
 from its passing native x86 UEFI VM test. See the [desktop runbook](desktop.md).
-Greeter, Quickshell and graphical installer remain future work. The instrumented
+[M2-02 captures](../../tests/reports/2026-11-09-m2-02-acceptance.md) add the password text greeter, offline Foot/Thunar/Firefox, compositor crash recovery and independent TTY/reboot login. Quickshell and graphical installer remain future work. The instrumented
 desktop test is separate from fresh-ISO desktop acceptance.
 
 [Historical ISO screenshots and provenance](../../tests/reports/2026-11-08-installer-ui.md)

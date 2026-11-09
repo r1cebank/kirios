@@ -1,12 +1,12 @@
 # Ordered Implementation Backlog
 
-Date: 2026-11-09. M0 and M1-01 through M1-07 passed for the fixed disposable VM fixtures. Native ARM64 console installation, installed boots/repair and failure/interruption qualification now pass, with complete x86 regression. M2-01 is next; later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
+Date: 2026-11-09. M0 and M1-01 through M1-07 passed for the fixed disposable VM fixtures. Native ARM64 console installation, installed boots/repair and failure/interruption qualification now pass, with complete x86 regression. M2-01/M2-02 now also pass native x86 desktop, password greeter, offline apps and session/TTY/reboot recovery. M2-03 is next; later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
 
-## Next: M2-01 desktop session
+## Next: M2-03 Kiri Shell
 
 The user accepted [ADR 0011](../adr/0011-supported-stable-release-maintenance.md): retain pinned upstream NixOS 26.05, maintain updates and qualify successor stable releases before support expires. No vendor migration is planned. M1-02 source HTTPS was corrected and actual-ISO acceptance passed. M1-03 native validation and actual-ISO consent/failure/no-write acceptance passed. M1-04 passed [native and actual-ISO layout acceptance](../../tests/reports/2026-11-08-m1-04-acceptance.md); physical/general targets stay disabled. [The maintenance policy](maintenance-model.md) replaces the prior provider-selection prerequisite.
 
-Native [M1-07 acceptance](../../tests/reports/2026-11-08-m1-07-acceptance.md) passed under ADR 0016. Begin M2-01 on the accepted x86 VM, checking pinned desktop options and actual virtual GPU support before claiming a working graphical session. ARM graphics readiness remains a separate gate.
+Native [M1-07 acceptance](../../tests/reports/2026-11-08-m1-07-acceptance.md) passed under ADR 0016. M2-01 and [M2-02 acceptance](../../tests/reports/2026-11-09-m2-02-acceptance.md) qualify the opt-in native x86 virtio/llvmpipe desktop, password greeter, offline apps and real session/TTY/reboot recovery. Begin M2-03: package the minimal Kiri Shell panel/launcher and tie its single user service to UWSM session lifetime. Review the recorded upstream startup notice and extra offline Firefox tab. ARM graphics readiness remains a separate gate.
 
 ## M0: Foundation
 
@@ -54,7 +54,7 @@ Gate: all named hosts evaluate, relevant native checks pass, and a minimal x86_6
 
 Planned paths: `installer/{iso,tui,executor,profiles}/`, `contracts/`, `tools/kirictl/`, `tests/{unit,integration,vm}/`. The executor is an internal component, not a second public management CLI. Do not implement the illustrative `project-install` command names as a new public interface.
 
-Gate: boot the built ISO, complete a confirmed install into a virtual target disk, remove the ISO, boot the installed system, log in and verify network/offline reboot. Record disk-guard failures and redaction checks. Next: M2-01.
+Gate: boot the built ISO, complete a confirmed install into a virtual target disk, remove the ISO, boot the installed system, log in and verify network/offline reboot. Record disk-guard failures and redaction checks. Next: M2-03.
 
 ### Contract Work Required Before M1 Writes
 
@@ -80,8 +80,8 @@ M1a may follow M1 acceptance without delaying the initial unencrypted VM experim
 ## M2: Desktop MVP
 
 - [x] M2-01: Add UWSM/Hyprland, Xwayland, portals, audio, clipboard, screenshots and lock/idle, verifying option names against the lock. Avoid duplicate session management. [Native x86 UEFI acceptance](../../tests/reports/2026-11-09-m2-01-acceptance.md) passes real virtio/llvmpipe rendering, application/portal/audio checks, five-minute idle lock, PAM unlock and TTY recovery; both architectures evaluate. Opt-in module only; M1 targets remain console-only.
-- [ ] M2-02: Add greeter, terminal, file manager/browser and a reliable TTY/session fallback. Verify actual virtual GPU support before declaring the Hyprland gate.
-- [ ] M2-03: Package minimal Kiri Shell top bar and launcher; attach one user service to graphical session lifetime. Package licensed assets locally.
+- [x] M2-02: Add greeter, terminal, file manager/browser and a reliable TTY/session fallback. [Native x86 UEFI acceptance](../../tests/reports/2026-11-09-m2-02-acceptance.md) passes named-session password login, offline Foot/Thunar/Firefox use, exact compositor-PID crash recovery, independent TTY/password sudo recovery and UEFI reboot with persistent user files. Both architectures evaluate; M1 installed-system closures remain identical. Opt-in fixture only; fresh-ISO desktop integration remains pending.
+- [ ] M2-03: Package minimal Kiri Shell top bar and launcher; attach one user service to graphical session lifetime. Package licensed assets locally. Reconcile the recorded Hyprland startup notice with pinned UWSM integration and review Firefox's extra offline first-use tab without hiding failures.
 - [ ] M2-04: Define defaults and schema for mutable XDG preferences, atomic updates and corrupt-file fallback. Test persistence after shell restart, reboot and integrated rebuild.
 - [ ] M2-05: Add minimal Kiri Welcome with skip/offline flow, plus read-only `kirictl status` and `doctor` with the existing JSON/error/exit-code contracts. Do not stub later commands as successful operations.
 

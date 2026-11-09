@@ -66,6 +66,13 @@ let
           && c.services.pipewire.wireplumber.enable
           && !c.services.pulseaudio.enable
           && c.xdg.portal.enable
+          && c.programs.firefox.enable
+          && c.programs.thunar.enable
+          && c.services.greetd.enable
+          && c.services.greetd.useTextGreeter
+          && c.services.greetd.settings.default_session.user == "greeter"
+          && !(c.services.greetd.settings ? initial_session)
+          && !c.security.pam.services.greetd.allowNullPassword
           && c.services.getty.autologinUser == null
           && !c.services.openssh.enable
           && builtins.isString (builtins.unsafeDiscardStringContext c.system.build.toplevel.drvPath)
@@ -85,6 +92,15 @@ let
     duplicateSessionRejected = rejected self.nixosConfigurations.vm-desktop {
       home-manager.users.kirios.wayland.windowManager.hyprland.systemd.enable = lib.mkForce true;
     } "KiriOS: UWSM must be the sole Hyprland session manager.";
+    greeterAutologinRejected = rejected self.nixosConfigurations.vm-desktop {
+      services.greetd.settings.initial_session = {
+        user = "kirios";
+        command = "Hyprland";
+      };
+    } "KiriOS: the desktop greeter requires password login, without an initial autologin session.";
+    recoveryAutologinRejected = rejected self.nixosConfigurations.vm-desktop {
+      services.getty.autologinUser = "kirios";
+    } "KiriOS: the desktop recovery console must require login.";
     vmLayoutContract = lib.all (
       config:
       let

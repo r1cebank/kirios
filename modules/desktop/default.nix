@@ -6,9 +6,20 @@
 }:
 let
   cfg = config.kirios.desktop;
+  greeterSessions = pkgs.runCommand "kirios-greeter-sessions" { } ''
+    mkdir -p "$out"
+    ln -s ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions/kirios-hyprland-uwsm.desktop "$out/"
+  '';
 in
 {
-  options.kirios.desktop.enable = lib.mkEnableOption "the opt-in Kiri Desktop session";
+  options.kirios.desktop = {
+    enable = lib.mkEnableOption "the opt-in Kiri Desktop session";
+    greeter.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Use a password greeter on TTY1; TTY2 remains available for recovery.";
+    };
+  };
 
   config = lib.mkIf cfg.enable {
     assertions = [
@@ -20,6 +31,16 @@ in
         assertion =
           !config.home-manager.users.${config.kirios.core.userName}.wayland.windowManager.hyprland.systemd.enable;
         message = "KiriOS: UWSM must be the sole Hyprland session manager.";
+      }
+    ]
+    ++ lib.optionals cfg.greeter.enable [
+      {
+        assertion = !(config.services.greetd.settings ? initial_session);
+        message = "KiriOS: the desktop greeter requires password login, without an initial autologin session.";
+      }
+      {
+        assertion = config.services.getty.autologinUser == null;
+        message = "KiriOS: the desktop recovery console must require login.";
       }
     ];
 
@@ -55,6 +76,30 @@ in
     };
     security.pam.services.hyprlock = { };
     fonts.packages = [ pkgs.dejavu_fonts ];
+    programs.firefox.enable = true;
+    # Kiri Welcome owns distribution onboarding. Suppress Firefox's first-run
+    # navigation so the browser is immediately usable without network access.
+    programs.firefox.policies.OverrideFirstRunPage = "";
+    programs.thunar.enable = true;
+
+    services.greetd = lib.mkIf cfg.greeter.enable {
+      enable = true;
+      useTextGreeter = true;
+      settings.default_session = {
+        user = "greeter";
+        command = lib.escapeShellArgs [
+          (lib.getExe pkgs.tuigreet)
+          "--time"
+          "--greeting"
+          "KiriOS | Sign in to Kiri Desktop | Ctrl+Alt+F2: recovery console"
+          "--sessions"
+          "${greeterSessions}"
+          "--xsessions"
+          "/var/empty"
+        ];
+      };
+    };
+    security.pam.services.greetd.allowNullPassword = lib.mkIf cfg.greeter.enable (lib.mkForce false);
 
     home-manager.users.${config.kirios.core.userName} = {
       imports = [ ../../home/desktop ];

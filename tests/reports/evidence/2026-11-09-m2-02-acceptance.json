@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-09",
+  "milestone": "M2-02",
+  "status": "passed",
+  "scope": "Opt-in native x86 instrumented UEFI greeter and offline desktop applications; both architectures evaluated; fresh ISO desktop integration pending",
+  "baseGitRevision": "2ed7a00ac53be53efbf800166162f6f372e0904b",
+  "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+  "runtime": {
+    "job": "0ee084f132cc43cc9b167c8c0e261ccc",
+    "snapshot": "6860408df794790f71a2a39cad459809481f5c94a1af94e84611c89c9b5dcdb6",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-09T11:22:13.233388+00:00",
+    "finishedAt": "2026-11-09T11:25:38.783641+00:00",
+    "sourceNarHash": "sha256-m85yAZ7KcN1fuIdCgqZauCqqzzSVUXCsIR+uDLtGOW8=",
+    "output": "/nix/store/lw7rifbdpdnr1mw414lcgpmyqvvg3w5i-vm-test-run-kirios-desktop-login",
+    "testedManifestSha256": "6860408df794790f71a2a39cad459809481f5c94a1af94e84611c89c9b5dcdb6",
+    "acceptance": {
+      "schemaVersion": 1,
+      "passed": true,
+      "architecture": "x86_64-linux",
+      "boot": "QEMU/KVM UEFI with Limine; no direct kernel boot",
+      "instrumentedTestVm": true,
+      "freshIsoInstallationTested": false,
+      "tests": [
+        "locked initial account; runtime-only password; wrong greeter password rejected",
+        "greetd/tuigreet password login starts one UWSM Hyprland session",
+        "product Foot binding creates user-owned file",
+        "product Thunar binding and GUI folder creation",
+        "product Firefox binding renders a local HTML page with network disabled",
+        "product logout returns to password greeter and stops idle service",
+        "SIGKILL compositor returns to greeter without automatic session relaunch",
+        "password login succeeds after compositor failure",
+        "TTY2 password login works with greetd stopped; password sudo restarts greeter",
+        "UEFI reboot preserves runtime credential and user files; requires fresh greeter login"
+      ],
+      "limitations": [
+        "Test driver root control channel and shared Nix store are instrumentation",
+        "Text greeter, not a compositor-dependent graphical login screen",
+        "Virtio/llvmpipe only; physical GPU and ARM graphics unqualified",
+        "Fresh ISO desktop integration, Kiri Shell and Secure Boot remain pending"
+      ]
+    }
+  },
+  "validation": {
+    "job": "d8f317e99f7842a3b82a3a9b6efc4c86",
+    "snapshot": "6860408df794790f71a2a39cad459809481f5c94a1af94e84611c89c9b5dcdb6",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-09T11:25:41.116910+00:00",
+    "finishedAt": "2026-11-09T11:36:50.050386+00:00",
+    "outputs": [
+      "/nix/store/d85x389gn09sdxbhd4sndjjfwl2h1dba-kirios-format",
+      "/nix/store/6ybj35q09w8kzs2wfcj4hf51srb2zhnv-kirios-evaluation.json",
+      "/nix/store/05jnkrm2cbynf2rx0p3x7j2psxy1g1xq-vm-test-run-kirios-desktop"
+    ],
+    "evaluation": {
+      "armExperimentalRejected": true,
+      "armInstallerBoundary": true,
+      "armNvidiaRejected": true,
+      "armSafeDefaults": true,
+      "armSmokeCheck": true,
+      "armSteamRejected": true,
+      "baselineChangeRejected": true,
+      "desktopOptIn": true,
+      "desktopProfiles": true,
+      "duplicateSessionRejected": true,
+      "greeterAutologinRejected": true,
+      "installedVmContract": true,
+      "installerDefaults": true,
+      "installerPaths": [
+        "/nix/store/rrfclhb6cri203r5wbkxh4mnzjc82k31-kirios-installer-x86_64.iso.drv",
+        "/nix/store/3qsv416agdlmq3lxclv52ij197giwxb6-kirios-installer-aarch64.iso.drv"
+      ],
+      "lockedAccounts": true,
+      "paths": {
+        "arm-vm": "/nix/store/sssja1vhzr9ppjpyjv9n2ia3ayfidzdk-nixos-system-kirios-arm-vm-26.05.20261105.c56a87d.drv",
+        "thinkstation": "/nix/store/3abbflyvzhcr109b5g1bnp4a576x2dxv-nixos-system-kirios-thinkstation-26.05.20261105.c56a87d.drv",
+        "vm-test": "/nix/store/lccbv7650njpm8c96wiln15w07c7pzr2-nixos-system-kirios-vm-26.05.20261105.c56a87d.drv",
+        "xps": "/nix/store/a3zr7gflaf4y123i68xspqd8mqp2d3mm-nixos-system-kirios-xps-26.05.20261105.c56a87d.drv"
+      },
+      "recoveryAutologinRejected": true,
+      "unknownX86NvidiaRejected": true,
+      "unknownX86SteamRejected": true,
+      "vmFormatArchitectureGate": true,
+      "vmInstallArchitectureGate": true,
+      "vmLayoutContract": true
+    },
+    "manualSessionRegression": {
+      "schemaVersion": 1,
+      "passed": true,
+      "architecture": "x86_64-linux",
+      "boot": "QEMU/KVM UEFI with Limine; no direct kernel boot",
+      "graphics": "virtio VGA; renderer details in systeminfo.txt and eglinfo.txt",
+      "drm": {
+        "cards": [
+          {
+            "node": "/dev/dri/card1",
+            "driver": "virtio-pci"
+          }
+        ],
+        "renderNodes": [
+          "/dev/dri/renderD128"
+        ]
+      },
+      "instrumentedTestVm": true,
+      "freshIsoInstallationTested": false,
+      "tests": [
+        "UWSM owns graphical session without HM session target",
+        "Hyprland configuration accepted and monitor rendered",
+        "product terminal binding and Xwayland client mapped",
+        "clipboard round trip and grim screenshot",
+        "session D-Bus portal activation with Hyprland and GTK backends",
+        "PipeWire, Pulse compatibility and WirePlumber with virtual HDA sink",
+        "logind lock via hypridle, wrong password refused, PAM unlock",
+        "unchanged five-minute idle policy locks and PAM unlocks; DPMS requests succeed",
+        "session stop removes idle service; session starts again",
+        "TTY2 password login and recovery command"
+      ],
+      "limitations": [
+        "Test-only root control channel; console login uses runtime password",
+        "Virtual audio backend discards samples; no physical playback claim",
+        "No greeter, Quickshell, physical GPU, ARM graphics or Secure Boot qualification",
+        "Ten-minute display-off timer, suspend/resume and portal screen sharing not yet exercised"
+      ]
+    },
+    "unchangedM1InstalledSystems": {
+      "passed": true,
+      "targets": {
+        "arm": "/nix/store/sd427cw81s35xww5jk7arb1hfdiciwvn-nixos-system-kirios-vm-kirios-installed",
+        "armRecovery": "/nix/store/n4c2m3gsg1fwydirzgggizrgxjgq66yh-nixos-system-kirios-vm-kirios-initial-recovery",
+        "x86": "/nix/store/s53b7qcg1fsiixa5a4jizswvcpidbpg6-nixos-system-kirios-vm-kirios-installed",
+        "x86Recovery": "/nix/store/94vkx0mdhwysab9gmjh09h1anap9xcag-nixos-system-kirios-vm-kirios-initial-recovery"
+      },
+      "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6"
+    }
+  },
+  "observed": {
+    "versions": {
+      "firefox": "159.0.1",
+      "foot": "1.27.0",
+      "greetd": "0.10.3",
+      "hyprland": "0.55.4",
+      "linux": "6.18.60",
+      "qemu": "10.2.4",
+      "thunar": "4.20.9",
+      "tuigreet": "0.11.1",
+      "uwsm": "0.26.4"
+    },
+    "applications": [
+      {
+        "class": "foot",
+        "title": "kirios@kirios-vm: ~",
+        "mapped": true,
+        "xwayland": false
+      },
+      {
+        "class": "thunar",
+        "title": "Documents - Thunar",
+        "mapped": true,
+        "xwayland": false
+      },
+      {
+        "class": "firefox",
+        "title": "KiriOS offline browser check — Mozilla Firefox",
+        "mapped": true,
+        "xwayland": false
+      }
+    ],
+    "renderer": "llvmpipe (LLVM 21.1.8, 256 bits)",
+    "mesa": "26.1.8",
+    "egl": "1.5",
+    "gles": "3.2",
+    "testScriptSeconds": 193.09,
+    "manualRegressionSeconds": 396.84,
+    "idleLockObservationSeconds": 298.82,
+    "resolution": [
+      1280,
+      800
+    ],
+    "greeter": "TTY1 text UI; password PAM; sole Kiri Desktop (UWSM) session",
+    "compositorCrash": "SIGKILL of the PID returned by hyprctl instances; original process exits; session target inactive; fresh password login required"
+  },
+  "screenshots": {
+    "01-greeter.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-02/01-greeter.png",
+      "sha256": "8bd58e64a16a4c1d5b1da47b3f96fcc608aac64f711cdfb087061fa0743dcf9e",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true
+    },
+    "02-offline-apps.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-02/02-offline-apps.png",
+      "sha256": "3fd3cbe1e805e9c49d0927afe79648c5d9458e1687e346be075916f7e900ea48",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true
+    },
+    "03-crash-recovery.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-02/03-crash-recovery.png",
+      "sha256": "255f39fc42f1a7c0ba2f6f6e49137715ca4c231a74a785de22b64bd3b0762525",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true
+    },
+    "04-tty-recovery.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-02/04-tty-recovery.png",
+      "sha256": "d53f854cd868bf6c8ee4133b4be7a821904f6b66513ea4c4ba8c9325b8a3472d",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true
+    },
+    "05-reboot-login.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-02/05-reboot-login.png",
+      "sha256": "e1c98e7661edce20228a835e9b00954c6988fe74fd000af10c69a7044d86a9f0",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true
+    }
+  },
+  "knownUiFollowups": [
+    "Additional Firefox Problem loading page tab while offline",
+    "Hyprland immediate-start notice about start-hyprland in reboot capture; review pinned UWSM integration in M2-03"
+  ],
+  "sourceComparison": {
+    "testedFiles": 205,
+    "unchangedTestedFiles": 195,
+    "changedAfterTests": [
+      "README.md",
+      "docs/15-delivery-roadmap.md",
+      "docs/adr/0018-password-greeter-and-offline-apps.md",
+      "docs/implementation/README.md",
+      "docs/implementation/backlog.md",
+      "docs/implementation/decisions-and-risks.md",
+      "docs/implementation/desktop.md",
+      "docs/implementation/plan.md",
+      "docs/implementation/ui-capture.md",
+      "tests/reports/README.md"
+    ],
+    "addedAfterTests": [
+      "tests/reports/2026-11-09-m2-02-acceptance.md",
+      "tests/reports/evidence/2026-11-09-m2-02-acceptance.json",
+      "tests/reports/screenshots/2026-11-09/m2-02/01-greeter.png",
+      "tests/reports/screenshots/2026-11-09/m2-02/02-offline-apps.png",
+      "tests/reports/screenshots/2026-11-09/m2-02/03-crash-recovery.png",
+      "tests/reports/screenshots/2026-11-09/m2-02/04-tty-recovery.png",
+      "tests/reports/screenshots/2026-11-09/m2-02/05-reboot-login.png"
+    ],
+    "documentationAndEvidenceOnly": true
+  },
+  "security": {
+    "credentialsGeneratedOnlyAtRuntime": true,
+    "passwordKeyboardLoggingDisabled": true,
+    "noHostBlockDevices": true,
+    "productAutologin": false,
+    "greetdAllowsNullPasswords": false,
+    "testDriverRootChannel": true,
+    "testStoreShares": true,
+    "mutableVmDisksInTestStoreOutput": false,
+    "secureBootQualified": false
+  },
+  "evidenceSanitization": "Selected status, contract results, application observations, versions and unedited reviewed framebuffer captures. Private runner addresses, raw process logs, passwords and shadow hashes excluded."
+}

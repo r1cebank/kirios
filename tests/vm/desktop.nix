@@ -13,6 +13,8 @@
     ];
     kirios.templateStorage.enable = lib.mkForce false;
     kirios.desktop.enable = true;
+    # Preserve the independent manual-login/session and five-minute idle gate.
+    kirios.desktop.greeter.enable = false;
     # Only the test driver's root control channel is instrumentation. Console
     # login and screen unlock use a password generated inside the running VM.
     services.getty.autologinUser = lib.mkForce null;

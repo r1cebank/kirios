@@ -239,6 +239,9 @@
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
           foundation-vm = pkgs.testers.runNixOSTest (import ./tests/vm/foundation.nix { inherit self; });
           desktop-vm = pkgs.testers.runNixOSTest (import ./tests/vm/desktop.nix { inherit self; });
+          desktop-login-vm = pkgs.testers.runNixOSTest (
+            import ./tests/vm/desktop-login.nix { inherit self; }
+          );
 
         }
       );
