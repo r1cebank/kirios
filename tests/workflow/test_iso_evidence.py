@@ -6,10 +6,12 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+import sys
 from unittest.mock import patch
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "vm/boot-iso.py"
+sys.path.insert(0, str(SOURCE.parent))
 SPEC = importlib.util.spec_from_file_location("kirios_iso_test", SOURCE)
 iso = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(iso)
@@ -36,10 +38,11 @@ class GuestEvidence(unittest.TestCase):
 
 
 class ArchitectureBoundary(unittest.TestCase):
-    def test_arm_disk_scenarios_are_rejected_before_vm_creation(self):
-        for scenario in ("preflight", "plan", "format"):
-            with self.subTest(scenario=scenario), self.assertRaisesRegex(ValueError, "diskless"):
-                iso.platform_spec("aarch64-linux", scenario)
+    def test_arm_scenarios_select_the_native_fixture(self):
+        for scenario in ("rescue", "preflight", "plan", "format"):
+            self.assertEqual(iso.platform_spec("aarch64-linux", scenario),
+                             ("aarch64", "virt,accel=kvm,gic-version=host", "BOOTAA64.EFI",
+                              "M1-07-arm-vm-journal"))
 
     def test_cross_architecture_and_non_linux_runners_are_rejected(self):
         for name, machine in (("Linux", "x86_64"), ("Darwin", "arm64")):

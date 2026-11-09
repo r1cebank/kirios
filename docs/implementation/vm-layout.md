@@ -16,8 +16,8 @@ files inside the authorized QEMU guest.
 1. Read a regular file, maximum 32 KiB, as the live user. Forward bytes through
    the exact sudo helper with no filename or arguments. The internal executable
    resides in `libexec`, not the public command search path.
-2. Root requires the live `nixos` sudo caller, terminal output, the x86_64 KVM/UEFI
-   ISO environment and a private root-owned runtime directory. Lock execution.
+2. Root requires the live `nixos` sudo caller, terminal output, a matching native
+   x86_64/aarch64 KVM/UEFI ISO and a private root-owned runtime directory. Lock execution.
    Reject any previous attempt this boot.
 3. Independently validate the immutable request, embedded NAR/lock and fresh
    device observation. The only accepted target is `/dev/sda`, 8:0, 16 GiB,
@@ -96,7 +96,9 @@ disabled. The root rescue trust model remains unchanged, with passwordless sudo
 and SSH disabled. The marker is per-boot RAM state, not durable recovery; partial
 layouts are rejected after reboot. Interruption/recovery belongs to M1-06.
 
-ARM evaluates the layout but has no format executor enabled. Secure Boot remains
-unsupported. No physical-host facts are needed for this VM slice. M1-05 must
-qualify generated target configuration, runtime-only credentials, Limine,
-ISO-detached boot and network/reboot before M1 can be complete.
+The fixed ARM executor is enabled under [ADR 0016](../adr/0016-native-arm-fixed-vm-installer.md);
+its actual formatter and installed-system evidence is tracked in
+[the ARM report](../../tests/reports/2026-11-08-m1-07-acceptance.md). Secure Boot remains
+unsupported. No physical-host facts are needed for this VM slice.
+[M1-05](../../tests/reports/2026-11-08-m1-05-acceptance.md) records the original
+x86 installed-system gate; ARM requires its own native evidence.

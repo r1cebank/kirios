@@ -34,7 +34,17 @@ trap save_result EXIT
 setup=$(readlink -f "$(command -v kirios-setup)")
 helper="${setup%/bin/kirios-setup}/libexec/kirios-vm-format"
 test "$(stat -c '%U:%G:%a' /run/kirios-installer)" = root:root:700
-before=$(sha256sum /dev/sda | awk '{print $1}')
+target_hash() {
+	if [ "$(uname -m)" = aarch64 ]; then
+		# Same complete SHA-256; bypass slow nested-VM block page-cache reads.
+		dd if=/dev/sda iflag=direct bs=16M status=none | sha256sum
+	else
+		sha256sum /dev/sda
+	fi
+}
+printf 'KiriOS format test: hashing initial target\n'
+before=$(target_hash | awk '{print $1}')
+printf 'KiriOS format test: refusal checks\n'
 set +e
 printf '\n' | sudo -u nixos kirios-setup --format-vm-plan /tmp/kirios-plan.json >/tmp/kirios-format-piped.txt 2>&1
 piped=$?
@@ -92,9 +102,11 @@ set -e
 ln -sfn /dev/sda "$byid"
 test "$replaced" = 5
 test ! -e /run/kirios-installer/format-attempted.json
-after=$(sha256sum /dev/sda | awk '{print $1}')
+printf 'KiriOS format test: hashing refused target\n'
+after=$(target_hash | awk '{print $1}')
 test "$before" = "$after"
 negative_clean=true
+printf 'KiriOS format test: confirmed formatter\n'
 
 set +e
 # Prompt synchronization intentionally polls the pipeline's growing output log.

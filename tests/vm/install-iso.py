@@ -20,6 +20,8 @@ import subprocess
 import tempfile
 import time
 
+from qmp import attach_sentinel
+
 
 def digest(path):
     h = hashlib.sha256()
@@ -104,6 +106,7 @@ class Console:
             raise RuntimeError("Credential unexpectedly echoed; evidence redacted")
 
     def command(self, text, root=True, timeout=180):
+        text = self.guest_script(text)
         self.clear()
         encoded = base64.b64encode(gzip.compress(("set -euo pipefail\n" + text).encode(), mtime=0)).decode()
         if len(encoded) > 3500:
@@ -174,9 +177,9 @@ test "$(findmnt -n -o FSTYPE /)" = tmpfs
 test "$(lsblk -dn -o SERIAL /dev/sda | xargs)" = KIRIOS_TARGET_01
 test "$(blockdev --getsize64 /dev/sda)" = 17179869184
 test "$(lsblk -dn -o SERIAL /dev/sdb | xargs)" = KIRIOS_SENTINEL
-jq --slurpfile m /etc/kirios/installer-source.json '.release.sourceNarHash=$m[0].sourceNarHash | .release.flakeLockSha256=$m[0].lockSha256' /etc/kirios/install-source/tests/fixtures/install-plan/valid-x86.json > /tmp/kirios-install-plan.json
+jq --slurpfile m /etc/kirios/installer-source.json '.release.sourceNarHash=$m[0].sourceNarHash | .release.flakeLockSha256=$m[0].lockSha256' /etc/kirios/install-source/tests/fixtures/install-plan/@PLAN_FIXTURE@ > /tmp/kirios-install-plan.json
 chmod 0644 /tmp/kirios-install-plan.json
-sha256sum /dev/sda | cut -d' ' -f1 > /run/kirios-installer/target-before.sha256
+@TARGET_HASH@ | cut -d' ' -f1 > /run/kirios-installer/target-before.sha256
 printf 'KIRIOS_SOURCE_JSON='
 base64 -w0 /etc/kirios/installer-source.json
 printf '\n'
@@ -191,7 +194,7 @@ test "$(findmnt -n -o FSROOT /home)" = /@home
 test "$(findmnt -n -o FSROOT /nix)" = /@nix
 test "$(findmnt -n -o FSTYPE /boot)" = vfat
 test "$(stat -c %a /boot)" = 700
-test -s /boot/EFI/BOOT/BOOTX64.EFI
+test -s /boot/EFI/BOOT/@EFI_BINARY@
 test -s /etc/nixos/flake.lock
 lock=$(sha256sum /etc/nixos/flake.lock | cut -d' ' -f1)
 grep -Fq "\"lockSha256\":\"$lock\"" /var/lib/kirios/install-source.json
@@ -212,13 +215,25 @@ printf '\nKIRIOS_SYSTEM=%s\nKIRIOS_GENERATION=%s\n' "$(readlink -f /run/current-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--system", choices=["x86_64-linux", "aarch64-linux"], default="x86_64-linux")
     parser.add_argument("--scenario", choices=["success", "failed-install", "power-cut"], default="success")
     for key in ("iso", "qemu", "firmware", "variables", "mkfs", "output"):
         parser.add_argument("--" + key, required=True, type=Path)
     args = parser.parse_args()
+    host = os.uname()
+    if host.sysname != "Linux" or host.machine + "-linux" != args.system:
+        raise ValueError("Install check requires a native matching Linux/KVM runner")
+    arm = args.system == "aarch64-linux"
+    efi_binary = "BOOTAA64.EFI" if arm else "BOOTX64.EFI"
+    serial_device = "ttyAMA0" if arm else "ttyS0"
+    def guest_script(text):
+        return (text.replace("@PLAN_FIXTURE@", "valid-arm.json" if arm else "valid-x86.json")
+                .replace("@EFI_BINARY@", efi_binary).replace("@SERIAL@", serial_device)
+                .replace("@TARGET_HASH@", "dd if=/dev/sda iflag=direct bs=16M status=none | sha256sum"
+                         if arm else "sha256sum /dev/sda"))
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
-    evidence = {"passed": False, "scenario": args.scenario, "iso": str(args.iso), "isoSha256": digest(args.iso),
+    evidence = {"system": args.system, "nativeRunner": True, "passed": False, "scenario": args.scenario, "iso": str(args.iso), "isoSha256": digest(args.iso),
                 "firmwareSha256": digest(args.firmware), "variablesSeedSha256": digest(args.variables),
                 "credentialsExported": False, "secureBootSupported": False, "boots": {}}
     password = "Kiri-" + secrets.token_hex(18)
@@ -239,17 +254,28 @@ def main():
             nonlocal console
             print(json.dumps({"stage": stage, "isoAttached": live, "networkAttached": online}), flush=True)
             (folder / "serial").unlink(missing_ok=True)
-            command = [str(args.qemu), "-machine", "q35,accel=kvm", "-cpu", "host", "-m", "4096", "-smp", "2",
-                       "-display", "none", "-monitor", "none", "-serial", "unix:serial,server=on,wait=off", "-no-reboot",
+            (folder / "qmp").unlink(missing_ok=True)
+            command = [str(args.qemu), "-machine", ("virt,accel=kvm,gic-version=host,memory-backend=kirios.ram" if arm else "q35,accel=kvm"), "-cpu", "host", "-m", "4096", "-smp", ("4" if arm else "2"),
+                       "-qmp", "unix:qmp,server=on,wait=off", "-display", "none", "-monitor", "none", "-serial", "unix:serial,server=on,wait=off", "-no-reboot",
                        "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={args.firmware}",
                        "-drive", "if=pflash,format=raw,unit=1,file=vars.fd", "-device", "virtio-scsi-pci,id=scsi0"]
+            if arm:
+                # The nested runner's lazy allocation timed out on repeated
+                # verification. Preallocate the same private 4 GiB; all product
+                # stages, full target hashes and deadlines remain unchanged.
+                command += ["-object", "memory-backend-ram,id=kirios.ram,size=4096M,prealloc=on"]
             for i, serial in enumerate(["KIRIOS_TARGET_01", "KIRIOS_SENTINEL"]):
                 name = "target.raw" if i == 0 else "sentinel.raw"
-                command += ["-drive", f"if=none,id=disk{i},format=raw,file={name}",
-                            "-device", f"scsi-hd,bus=scsi0.0,drive=disk{i},serial={serial}"]
-            if live:
+                command += ["-drive", f"if=none,id=disk{i},format=raw,file={name}"]
+                if i == 0:
+                    command += ["-device", f"scsi-hd,bus=scsi0.0,drive=disk{i},scsi-id=0,serial={serial}"]
+            if live and arm:
+                command += ["-device", "virtio-scsi-pci,id=cdscsi",
+                            "-drive", f"if=none,id=iso,format=raw,media=cdrom,readonly=on,file={args.iso}",
+                            "-device", "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1"]
+            elif live:
                 command += ["-cdrom", str(args.iso), "-boot", "order=d"]
-            else:
+            elif not arm:
                 command += ["-boot", "order=c"]
             if online:
                 command += ["-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0"]
@@ -258,17 +284,41 @@ def main():
             evidence["boots"][stage] = {"qemuArgv": command, "isoAttached": live, "networkAttached": online}
             # Console connects using the short current-working-directory socket.
             console = Console(command, Path("."), args.output / (stage + ".serial.log"), password)
+            console.guest_script = guest_script
             if live:
                 console.login_live()
             else:
                 console.login_installed(password)
+            console.command('udevadm settle; test "$(lsblk -dn -o SERIAL /dev/sda | xargs)" = KIRIOS_TARGET_01')
+            evidence["boots"][stage]["sentinelQmpCommand"] = attach_sentinel()
+            if arm:
+                # A block node can appear before udev exposes its serial. Wait
+                # for the required identity, not only the node's existence.
+                console.command('for _ in $(seq 1 300); do if test "$(lsblk -dn -o SERIAL /dev/sdb 2>/dev/null | xargs)" = KIRIOS_SENTINEL; then break; fi; sleep 0.1; done; udevadm settle; lsblk -dn -o NAME,TYPE,SERIAL; test "$(lsblk -dn -o SERIAL /dev/sdb | xargs)" = KIRIOS_SENTINEL')
+            else:
+                console.command('for _ in $(seq 1 100); do test -b /dev/sdb && break; sleep 0.1; done; udevadm settle; test "$(lsblk -dn -o SERIAL /dev/sdb | xargs)" = KIRIOS_SENTINEL')
             return console
 
         def install_case(action):
             print(json.dumps({"installationCase": action}), flush=True)
+            started = time.monotonic()
             console.clear()
             console.send("kirios-setup --install-vm-plan /tmp/kirios-install-plan.json; rc=$?; printf '\\nKIRIOS_INSTALL_EXIT=%s\\n' \"$rc\"")
-            console.wait(b"New kirios password", 240)
+            # Preparation has a product-enforced 600-second bound before consent.
+            # Permit that full stage, but report a refusal immediately.
+            ready = console.wait(re.compile(rb"New kirios password|KIRIOS_INSTALL_EXIT=(\d+)\r?\n"), 630)
+            if ready.group(1) is not None:
+                code = ready.group(1).decode()
+                console.wait(re.compile(rb"\[.*@.*[\]$#] "), 15)
+                data = console.command("tail -n 32 /run/kirios-installer/install.log; jq -rs 'map(.stage)' /run/kirios-installer/install-journal.jsonl; free -m; ps -C nix-store -o comm,stat,wchan:24 --no-headers || true", timeout=30)
+                # No credentials have been requested; still apply the console's
+                # secret filter before retaining bounded root diagnostics.
+                diagnostic = data.replace(console.secret, b"[REDACTED-CREDENTIAL]")
+                (args.output / "preparation-failure.log").write_bytes(diagnostic)
+                evidence["preparationFailure"] = {"exit": int(code), "diagnostic": "preparation-failure.log"}
+                print(json.dumps({"installationCase": action, "preparationExit": int(code),
+                                  "hostSeconds": round(time.monotonic() - started, 3)}), flush=True)
+                raise RuntimeError("Preparation refused with exit " + ready.group(1).decode())
             console.send(password)
             console.wait(b"Repeat password (hidden):", 30)
             console.send(password if action != "mismatch" else password + "different")
@@ -276,8 +326,11 @@ def main():
                 console.wait(b"VM install confirmation", 30)
                 phrase = re.findall(rb"Type exactly: (INSTALL-VM [^\r\n]+)", console.received)[-1].decode()
                 console.send(phrase if action == "correct" else "wrong")
+            # ARM must allow both existing product stages: format (180s),
+            # install (600s), plus 30s for handoff. Product limits stay fixed.
+            execution_timeout = 810 if arm and action == "correct" else 600
             if action == "correct" and args.scenario == "power-cut":
-                outcome = console.wait(re.compile(rb"\r\nKIRIOS_POWER_CUT_READY\r\n|KIRIOS_INSTALL_EXIT=(\d+)"), 600)
+                outcome = console.wait(re.compile(rb"\r\nKIRIOS_POWER_CUT_READY\r\n|KIRIOS_INSTALL_EXIT=(\d+)"), execution_timeout)
                 if outcome.group(1) is not None:
                     # Collect fixed-scope diagnostics if the install terminated
                     # before the observer cut power; do not wait ten minutes.
@@ -288,8 +341,10 @@ def main():
                 console.process.wait(timeout=15)
                 console.close()
                 return -9
-            match = console.wait(re.compile(rb"\r?\nKIRIOS_INSTALL_EXIT=(\d+)\r?\n"), 600)
+            match = console.wait(re.compile(rb"\r?\nKIRIOS_INSTALL_EXIT=(\d+)\r?\n"), execution_timeout)
             console.wait(re.compile(rb"\[.*@.*[\]$#] "), 15)
+            print(json.dumps({"installationCase": action, "exit": int(match.group(1)),
+                              "hostSeconds": round(time.monotonic() - started, 3)}), flush=True)
             return int(match.group(1))
 
         try:
@@ -310,19 +365,19 @@ printf '%s\n' corrupt-development-fixture > /run/kirios-installer/corrupt-object
 mount --bind /run/kirios-installer/corrupt-object "$object"
 printf '%s\n' "$object" > /run/kirios-installer/corrupt-object-path
 ''')
-                console.command("kirios-setup --install-vm-plan /tmp/kirios-install-plan.json </dev/tty && exit 1 || test $? = 12", root=False, timeout=300)
+                console.command("kirios-setup --install-vm-plan /tmp/kirios-install-plan.json </dev/tty && exit 1 || test $? = 12", root=False, timeout=630)
                 console.command(r'''
 umount "$(cat /run/kirios-installer/corrupt-object-path)"
 rm /run/kirios-installer/corrupt-object /run/kirios-installer/corrupt-object-path
 test ! -e /run/kirios-installer/format-attempted.json
-test "$(sha256sum /dev/sda | cut -d' ' -f1)" = "$(cat /run/kirios-installer/target-before.sha256)"
+test "$(@TARGET_HASH@ | cut -d' ' -f1)" = "$(cat /run/kirios-installer/target-before.sha256)"
 ''')
                 evidence["corruptClosureExit"] = 12
                 evidence["corruptClosureNoWrites"] = True
             for action in ("mismatch", "wrong"):
                 evidence[action + "Exit"] = install_case(action)
                 assert evidence[action + "Exit"] == 7
-            console.command(r'''test ! -e /run/kirios-installer/format-attempted.json; test "$(sha256sum /dev/sda | cut -d' ' -f1)" = "$(cat /run/kirios-installer/target-before.sha256)"''')
+            console.command(r'''test ! -e /run/kirios-installer/format-attempted.json; test "$(@TARGET_HASH@ | cut -d' ' -f1)" = "$(cat /run/kirios-installer/target-before.sha256)"''')
             evidence["negativeCasesNoWrites"] = True
             if args.scenario == "failed-install":
                 # Rescue-root fixture: fail the real stage after Disko, without
@@ -335,7 +390,7 @@ test "$(sha256sum /dev/sda | cut -d' ' -f1)" = "$(cat /run/kirios-installer/targ
 systemd-run --unit=kirios-test-power-cut --collect /run/current-system/sw/bin/bash -c '
 export PATH=/run/current-system/sw/bin
 while ! grep -Fq "KiriOS durable checkpoint: recovery-install-started" /run/kirios-installer/install.log 2>/dev/null; do sleep 0.02; done
-printf "\nKIRIOS_POWER_CUT_READY\n" > /dev/ttyS0'
+printf "\nKIRIOS_POWER_CUT_READY\n" > /dev/@SERIAL@'
 
 ''')
             evidence["installExit"] = install_case("correct")
@@ -352,9 +407,9 @@ printf '\n'
 ''')
                     evidence["failedJournal"] = decode_journal(data)
                     console.command(r'''
-sudo -n sha256sum /dev/sda | cut -d' ' -f1 > /tmp/partial-before.sha256
+sudo -n @TARGET_HASH@ | cut -d' ' -f1 > /tmp/partial-before.sha256
 kirios-setup --install-vm-plan /tmp/kirios-install-plan.json </dev/tty && exit 1 || test $? = 11
-test "$(sudo -n sha256sum /dev/sda | cut -d' ' -f1)" = "$(cat /tmp/partial-before.sha256)"
+test "$(sudo -n @TARGET_HASH@ | cut -d' ' -f1)" = "$(cat /tmp/partial-before.sha256)"
 ''', root=False)
                     evidence["sameBootRetryExit"] = 11
                     console.poweroff()
@@ -384,9 +439,9 @@ rmdir "$root"
                 # Normal installation must refuse partial layout after reboot,
                 # when its per-boot RAM attempt marker is gone.
                 c.command(r'''
-sudo -n sha256sum /dev/sda | cut -d' ' -f1 > /tmp/partial-before.sha256
+sudo -n @TARGET_HASH@ | cut -d' ' -f1 > /tmp/partial-before.sha256
 kirios-setup --install-vm-plan /tmp/kirios-install-plan.json </dev/tty && exit 1 || test $? = 5
-test "$(sudo -n sha256sum /dev/sda | cut -d' ' -f1)" = "$(cat /tmp/partial-before.sha256)"
+test "$(sudo -n @TARGET_HASH@ | cut -d' ' -f1)" = "$(cat /tmp/partial-before.sha256)"
 sudo -n test ! -e /run/kirios-installer/format-attempted.json
 ''', root=False, timeout=300)
                 evidence["postRebootRetryExit"] = 5
@@ -458,7 +513,7 @@ printf '\n'
                     c.command("grep -q '^//Generation 1' /boot/limine/limine.conf; sed -i 's/^default_entry: 2$/default_entry: 3/' /boot/limine/limine.conf; grep -q '^default_entry: 3$' /boot/limine/limine.conf; sync")
                 if stage == "previous":
                     # Deliberately remove only the disposable guest's fallback EFI file.
-                    c.command("rm /boot/EFI/BOOT/BOOTX64.EFI; sync")
+                    c.command("rm /boot/EFI/BOOT/@EFI_BINARY@; sync")
                 c.poweroff()
                 console = None
             c = boot("repair", live=True, online=False)
@@ -472,9 +527,9 @@ mkdir -p "$root/boot" "$root/nix" "$root/home"
 mount -t btrfs -o subvol=@nix /dev/sda2 "$root/nix"
 mount -t btrfs -o subvol=@home /dev/sda2 "$root/home"
 mount -t vfat -o umask=0077 /dev/sda1 "$root/boot"
-test ! -e "$root/boot/EFI/BOOT/BOOTX64.EFI"
+test ! -e "$root/boot/EFI/BOOT/@EFI_BINARY@"
 NIXOS_INSTALL_BOOTLOADER=1 nixos-enter --root "$root" --command '/nix/var/nix/profiles/system/bin/switch-to-configuration boot'
-test -s "$root/boot/EFI/BOOT/BOOTX64.EFI"
+test -s "$root/boot/EFI/BOOT/@EFI_BINARY@"
 sync
 umount "$root/boot" "$root/home" "$root/nix" "$root"
 rmdir "$root"

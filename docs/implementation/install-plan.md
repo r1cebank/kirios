@@ -49,7 +49,7 @@ of that VM boundary. M1-05 must add protected runtime credential input before OS
 installation; formatting collects no credentials.
 Failed or interrupted formatting must never be retried automatically.
 
-Physical hardware, ARM runtime, encryption, desktop/features, signed releases,
+Physical hardware, encryption, desktop/features, signed releases,
 installation and recovery remain separate gates. No new physical-host facts are
 needed for this VM-only work.
 
@@ -89,7 +89,10 @@ accepted. The terminal path emits a human result, never a reusable credential.
 | 9 | `E_PROBE_UNAVAILABLE`: hardware observation backend failed |
 
 The initial contract accepts `vm-test`/x86_64 and `arm-vm`/aarch64 syntax, but live
-review is limited to x86_64 KVM with UEFI. Enabled Secure Boot is rejected; an
+review supports matching native x86_64/aarch64 KVM with UEFI under
+[ADR 0016](../adr/0016-native-arm-fixed-vm-installer.md). ARM end-to-end acceptance
+is tracked separately in [the ARM report](../../tests/reports/2026-11-08-m1-07-acceptance.md).
+Enabled Secure Boot is rejected; an
 unprivileged `unknown` observation permits read-only review and does not establish
 Secure Boot compatibility. The ISO itself requires Secure Boot disabled.
 Physical profiles, LUKS and all feature toggles remain rejected. The only locale

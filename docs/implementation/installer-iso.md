@@ -1,9 +1,9 @@
 # Development Installer ISO
 
-Date: 2026-11-08. Scope: development console rescue and Kiri Setup,
+Date: 2026-11-09. Scope: development console rescue and Kiri Setup,
 based on the locked upstream minimal installation module. See the
 [preflight runbook](preflight.md) and [fixed x86 VM installation](vm-installation.md)
-for accepted diagnostics and guarded installation. ARM installation and desktop remain pending. Upstream
+for accepted diagnostics and guarded installation. Native ARM console installation also passes for the matching fixed disposable fixture; desktop remains pending. Upstream
 `nixos-install` and manual rescue tools are present; they are not the guarded
 KiriOS installation path.
 
@@ -112,12 +112,4 @@ Full `nix flake check` includes both expensive ISO checks on x86_64. CI's
 evaluation job builds the Rust tools and light checks; trusted manual dispatch
 runs foundation, ISO boot and preflight tests. A workflow definition is not a completed hosted CI run.
 
-ARM ISO evaluation preserves the output and configuration boundary. Its stage
-is `M1-07-arm-console-unqualified`, its help states the restriction, and no ARM
-format/install scripts or KiriOS helper-specific sudo rules are configured.
-Live plan validation/review still rejects ARM even though ARM syntax fixtures
-exist. The shared harness now defines an ARM diskless rescue check using pinned
-AAVMF and `BOOTAA64.EFI`; it rejects nonnative runners and ARM disk scenarios.
-ARM build/boot, firmware/console behavior and installation remain unrun until a
-native ARM Linux runner is available. Follow [ARM qualification](arm-installer.md).
-Secure Boot and graphical readiness are separate gates.
+Native ARM fixed-VM qualification passed ISO rescue/preflight/plan/format, offline installation, detached Limine current/offline/previous boots, EFI repair and failure/interruption diagnosis; see [M1-07 acceptance](../../tests/reports/2026-11-08-m1-07-acceptance.md) and [the ARM runbook](arm-installer.md). The stage is `M1-07-arm-vm-journal`, with matching native source/plan architecture and the same exact disposable disk guards. The earlier `M1-07-arm-console-unqualified` evidence is historical. Tests use pinned AAVMF, read-only optical `BOOTAA64.EFI`, native KVM and ttyAMA0, verifying the target before fixed QMP sentinel attachment on every boot. The Ubuntu Nix build user lacks KVM permission, so packages/ISO build in the sandbox and the pinned VM harness runs as the SSH user outside it; the sandboxed ARM VM derivation did not pass. Physical/general hardware, desktop and Secure Boot remain unqualified.

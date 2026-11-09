@@ -122,8 +122,7 @@ pub fn validate_metadata(metadata: &[u8], lock: &[u8], system: &str) -> Result<M
         || meta.system != system
         || !matches!(
             (system, meta.installer_stage.as_str()),
-            ("x86_64-linux", "M1-06-vm-journal")
-                | ("aarch64-linux", "M1-07-arm-console-unqualified")
+            ("x86_64-linux", "M1-06-vm-journal") | ("aarch64-linux", "M1-07-arm-vm-journal")
         )
         || meta.secure_boot_supported
         || meta.live_bootloader != "upstream-grub-efi"
@@ -484,13 +483,13 @@ mod tests {
         }
     }
     #[test]
-    fn arm_metadata_requires_its_unqualified_console_stage() {
+    fn arm_metadata_requires_its_matching_vm_stage() {
         let (m, lock) = inputs();
         let mut metadata: serde_json::Value = serde_json::from_slice(&m).unwrap();
         metadata["system"] = serde_json::json!("aarch64-linux");
         let encode = |value: &serde_json::Value| serde_json::to_vec(value).unwrap();
         assert!(validate_metadata(&encode(&metadata), &lock, "aarch64-linux").is_err());
-        metadata["installerStage"] = serde_json::json!("M1-07-arm-console-unqualified");
+        metadata["installerStage"] = serde_json::json!("M1-07-arm-vm-journal");
         assert!(validate_metadata(&encode(&metadata), &lock, "aarch64-linux").is_ok());
         assert!(validate_metadata(&encode(&metadata), &lock, "x86_64-linux").is_err());
         metadata["system"] = serde_json::json!("riscv64-linux");

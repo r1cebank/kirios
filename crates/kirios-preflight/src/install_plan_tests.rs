@@ -298,7 +298,7 @@ fn partition_changes_duplicate_identity_and_mounted_children_invalidate_review()
 }
 
 #[test]
-fn physical_arm_container_and_platform_changes_are_not_runtime_qualified() {
+fn physical_cross_arch_container_and_platform_changes_are_not_runtime_qualified() {
     let bytes = fixture();
     for change in 0..5 {
         let mut probe = hardware();
@@ -311,6 +311,39 @@ fn physical_arm_container_and_platform_changes_are_not_runtime_qualified() {
         }
         assert_eq!(
             ReviewSession::begin(&bytes, &source(), &probe)
+                .err()
+                .unwrap()
+                .exit,
+            3
+        );
+    }
+}
+
+#[test]
+fn matching_arm_plan_requires_native_kvm_uefi_and_revalidates_architecture() {
+    let bytes = include_bytes!("../../../tests/fixtures/install-plan/valid-arm.json");
+    let mut probe = hardware();
+    probe.system = "aarch64-linux".into();
+    let session = ReviewSession::begin(bytes, &source(), &probe).unwrap();
+    let phrase = session.preview().confirmation_phrase;
+    assert!(
+        session
+            .complete(bytes, &source(), &probe, &phrase, true)
+            .unwrap()
+            .consent_checked
+    );
+    for change in 0..5 {
+        let mut altered = hardware();
+        altered.system = "aarch64-linux".into();
+        match change {
+            0 => altered.system = "x86_64-linux".into(),
+            1 => altered.virtual_machine = None,
+            2 => altered.container = true,
+            3 => altered.uefi = false,
+            _ => altered.secure_boot = "enabled".into(),
+        }
+        assert_eq!(
+            ReviewSession::begin(bytes, &source(), &altered)
                 .err()
                 .unwrap()
                 .exit,

@@ -87,5 +87,9 @@ hashes around refusal and retain
 sentinel hashes. No product failure injection option exists. No physical media
 is attached. Full console logs remain ignored; commit only reviewed evidence.
 
-Automatic resume, interruption at every possible instruction, physical recovery,
-ARM runtime, encryption, Secure Boot and desktop remain unqualified.
+Native ARM runs the same journal contract under
+[ADR 0016](../adr/0016-native-arm-fixed-vm-installer.md); its independent
+[acceptance report](../../tests/reports/2026-11-08-m1-07-acceptance.md) records actual
+interruption results and runner limits. Automatic resume, interruption at every
+possible instruction, physical recovery, encryption, Secure Boot and desktop
+remain unqualified.

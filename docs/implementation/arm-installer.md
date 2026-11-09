@@ -1,101 +1,33 @@
 # ARM64 console-installer qualification
 
-Date: 2026-11-08. M1-07 is **prepared, not accepted**. The configured Linux
-runner is x86_64. No native ARM64 Linux runner has been provided. ARM ISO build,
-UEFI boot, installation and detached target boot have not run.
+Date: 2026-11-09. M1-07 **passed native fixed-VM acceptance** on the provided Ubuntu 24.04 ARM64 Parallels VM. Native ISO construction, guarded offline installation, detached Limine boots, EFI repair, credential audits and failure/interruption diagnosis pass. See [M1-07 acceptance](../../tests/reports/2026-11-08-m1-07-acceptance.md) and [ADR 0016](../adr/0016-native-arm-fixed-vm-installer.md). This is console qualification; general ARM hardware and graphics remain separate.
 
-## Present boundary
+## Fixture and product boundary
 
-`packages.aarch64-linux.iso` and `nixosConfigurations.installer-aarch64` retain
-the pinned upstream minimal ISO, GRUB EFI live boot, NetworkManager and Rust
-diagnostics. The ARM metadata stage is
-`M1-07-arm-console-unqualified`; metadata validation requires the matching
-architecture/stage pair. x86 retains its accepted `M1-06-vm-journal` stage.
+The observed ARM target matches the existing fixed VM policy: `/dev/sda`, major/minor `8:0`, model `QEMU HARDDISK`, serial `KIRIOS_TARGET_01`, 17,179,869,184 bytes, sole by-id `/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01`, blank and unused. A separate 128 MiB ext4 sentinel is ineligible. Full target/sentinel hashes remained unchanged during the initial read-only test. No host block devices are attached.
 
-ARM help and the console banner state that installation is unqualified.
-Kiri Setup advertises write commands only when the corresponding executor was
-compiled into its package. Shared plan flags remain visible, but the live
-validation/review path still rejects ARM with `E_UNSUPPORTED`, exit 3; accepting
-ARM syntax fixtures does not qualify runtime review. ARM packages have neither fixed format nor install
-script configured. The root helper's independent x86 architecture guard and the
-installed target module's x86 assertion remain intact. Evaluation checks these
-boundaries and the absence of KiriOS helper-specific sudo rules on ARM.
+The accepted fixed fixture uses the same bounded root executor, narrow no-argument sudo helpers, exact confirmation, independent fresh disk observations, final exclusive device open, operation lock and one-attempt policy as x86. Both source and plan must match the native architecture, with KVM/UEFI and the live tmpfs/read-only ISO. Credential input stays in protected runtime memory/pipe and shadow; it is not a Nix value, argument or exported evidence field. Partial layouts remain ineligible; the redacted journal provides diagnosis, never resume authority.
 
-The live upstream rescue accounts still have passwordless sudo. A console
-operator can invoke upstream rescue tools directly; these product gates do not
-restrict trusted rescue root. Never attach physical disks for these tests.
-Secure Boot remains unsupported on both architectures. The `arm-vm` host is an
-evaluation template, not an installed ARM target. A syntactically valid ARM plan
-does not establish write support.
+`nixosConfigurations.arm-vm-install` and `arm-vm-recovery` are the fixed installed ARM targets. `arm-vm` remains an evaluation template. ARM metadata is `M1-07-arm-vm-journal`; x86 retains `M1-06-vm-journal`. Metadata validation requires the matching architecture/stage pair. The initial pre-write ISO used `M1-07-arm-console-unqualified`; its historical results do not qualify the later write candidate.
 
-## Prepared diskless boot check
+Live media uses pinned upstream minimal NixOS and GRUB EFI. Installed systems use upstream Limine with `BOOTAA64.EFI` on ARM (`BOOTX64.EFI` on x86). Secure Boot remains unsupported. The live rescue accounts retain upstream passwordless sudo; a trusted console root can invoke upstream tools directly. Product guards do not restrict rescue root. Never attach physical disks for these tests. Graphics, general ARM hardware and the M2 desktop are separate gates.
 
-`checks.aarch64-linux.installer-iso-boot` now describes a **native Linux/KVM**
-diskless test. It selects QEMU `virt`, host CPU/GIC, the pinned ARM OVMF/AAVMF
-firmware and private copied variable seed. It attaches the actual ISO through a
-read-only virtio-SCSI CD-ROM with the ARM fallback `BOOTAA64.EFI`. There is no
-target disk, direct kernel/initrd boot, host share or SSH backdoor.
+## Native runner and sandbox boundary
 
-The harness rejects a mismatched/non-Linux runner and refuses ARM preflight,
-plan and format VM scenarios before creating output or starting QEMU. The ARM
-path is restricted to rescue until disk fixtures and installation are qualified.
-The intended guest checks cover UEFI, ttyAMA0 console, read-only ISO/tmpfs root,
-absence of target disks, diagnostics, hidden unavailable write commands, network
-route/gateway, firewall, disabled SSH, metadata equality and clean poweroff.
-This test definition has evaluated; its ARM runtime behavior is not verified.
+Preserve [the Mac/Linux workflow](development-workflow.md): Mac source/Git authority, remote checkouts and jobs only under the user's Documents folder, strict known-host public-key SSH, no agent forwarding or copied private keys. The ignored mode-0600 `artifacts/remote/hosts/{x86,arm}.json` files preserve runner selections. Restore the matching private configuration, then sync before starting another job. Do not query a job on the wrong host.
 
-The firmware paths were checked in locked Nixpkgs
-`pkgs/applications/virtualization/OVMF/default.nix`: ARM selects
-`ArmVirtPkg/ArmVirtQemu.dsc`, prefix `AAVMF`, and the package's `firmware` and
-`variables` passthru paths. The locked ISO generator uses `hostPlatform.efiArch`
-for the fallback executable. No guessed host firmware path is required.
+The Ubuntu runner has Linux `aarch64`, eight CPUs, about 16 GiB RAM and working KVM for the SSH user. Host QEMU 8.2.2 passes the workflow doctor's QMP acceleration check. Acceptance uses pinned QEMU 10.2.4 and AAVMF 202602, not the host QEMU or guessed firmware paths. The locked OVMF package selects `ArmVirtPkg/ArmVirtQemu.dsc`; its `firmware` and `variables` passthru supply `AAVMF_CODE.fd` and `AAVMF_VARS.fd`.
 
-## Native runner handoff
+The first sandboxed smoke derivation failed before guest boot because its Nix build user cannot open `/dev/kvm`. Preserve that failure. Package/closure/ISO builds stay in the Nix sandbox; actual VM acceptance runs the same repository harness as the SSH user, using the identical pinned tool/ISO paths. Device permissions, Nix trust/sandbox settings and host sudo policy are unchanged. Do not report the sandboxed VM derivation as passed.
 
-Preserve [the Mac/Linux workflow](development-workflow.md). The authoritative
-source stays on the Mac. A newly authorized ARM runner must have its checkout
-and snapshot/job directories under the user's Documents folder. Verify its SSH
-host key and public-key authentication outside repository state; do not forward
-the SSH agent or copy private keys. Keep the existing x86 runner configuration
-until a concrete ARM endpoint is provided.
+QEMU uses `virt,accel=kvm,gic-version=host`, native host CPU, two vCPUs/3 GiB RAM for ISO checks and four vCPUs/4 GiB preallocated private RAM for installed scenarios, ttyAMA0, copied private firmware variables and read-only virtio-SCSI optical ISO. Rescue attaches no target. Subsequent scenarios create fresh raw target/sentinel files. Each boot starts with the target alone; after verifying its serial at `/dev/sda`, the harness attaches the sentinel through fixed QMP `device_add`, waits for discovery and records the control command. This prevents the observed concurrent SCSI enumeration race without relaxing the product guard. Installed boots detach the ISO. No direct kernel/initrd, shared directory, SSH backdoor or installed autologin is added. The harness refuses non-Linux or cross-architecture runners before creating output.
 
-Required facts: Linux `aarch64`, working Nix daemon/flakes, available disk space,
-and QMP-confirmed native KVM access. The architecture-aware workflow doctor
-selects `qemu-system-aarch64` and `virt` on ARM; it does not claim ARM firmware
-discovery or a guest boot. The smoke check supplies pinned firmware itself.
-An ARM Linux VM on the Mac would also need working nested KVM for this test;
-macOS architecture alone does not satisfy the Linux gate.
+## Acceptance sequence
 
-After provisioning and confirming a native ARM runner, these are the prepared
-commands from its transferred Documents-scoped source. **They have not run on
-ARM**; the second builds the ISO as a dependency and requires Nix's `kvm` system
-feature and usable `/dev/kvm`:
+Keep Cargo output and all test outputs outside the source until Nix evaluation/build finishes, so the embedded complete source NAR remains exact. Build `packages.aarch64-linux.iso` and the native format/evaluation/workflow/schema checks with unchanged pins. Require `nix flake check --no-build --all-systems`, native Clippy with warnings denied and Rust/CLI tests.
 
-```sh
-nix --extra-experimental-features 'nix-command flakes' build --no-write-lock-file --no-link --print-out-paths -L path:.#packages.aarch64-linux.iso
-nix --extra-experimental-features 'nix-command flakes' build --no-write-lock-file --no-link --print-out-paths -L path:.#checks.aarch64-linux.installer-iso-boot
-```
+Run `tests/vm/boot-iso.py --system aarch64-linux` with the built ISO and pinned QEMU/AAVMF/xorriso/metadata/mkfs paths for `rescue`, `preflight`, `plan` and `format`. Run `tests/vm/install-iso.py --system aarch64-linux` against that same ISO for `success`, `failed-install` and `power-cut`. Full invocations, artifact hashes and outcomes belong in the acceptance report. In a correctly configured KVM build sandbox, the equivalent flake check outputs exist for both architectures; their existence/evaluation is not execution evidence.
 
-Save the snapshot, source NAR and lock hashes, tool versions, ISO path/size/hash,
-firmware and EFI hashes, full QEMU argv and `evidence.json`/console results.
-Do not substitute x86 evaluation, a cross-build or emulation for native ARM
-acceptance. No hosted CI ARM execution is claimed or automatically scheduled.
+Require confirmed offline install, real password login/sudo, ISO-detached current/offline/previous cold boots, source/lock/mount/account checks, synthetic NAT, missing-EFI repair and repaired cold boot. Repeat refused consent/source/disk/privilege/lock/retry cases, malformed journal/corrupt closure refusal, credential/hash redaction, actual stage failure and synced-checkpoint power cut. Retrieve the interrupted journal with strict `ro,rescue=nologreplay`, verify UUID/source identity, reject partial-state retry and compare whole target/sentinel hashes. Preserve the x86 formatter/install/interruption regression after shared changes.
 
-## Remaining M1-07 work
-
-1. Qualify the native runner and pass the actual ARM ISO diskless smoke test.
-2. Choose the explicit disposable ARM machine/disk fixture using observed
-   model/serial/by-id/major:minor facts; retain fresh physical identity checks,
-   typed consent, exclusive lock, one-attempt policy and secret boundaries.
-3. Implement the ARM installed target/current/recovery closures and narrow root
-   executor only after inspecting Limine/kernel/UEFI behavior on that fixture.
-   Do not remove the x86 gates as a substitute for this work.
-4. Test full confirmed installation, ISO-detached password login/sudo, NAT and
-   offline boot, current/previous generation and EFI repair. Repeat refusal,
-   sentinel/no-write, credential-redaction and durable interruption checks on
-   ARM before enabling its installer or marking M1-07 complete.
-
-Missing ARM runtime evidence blocks ARM readiness; it does not invalidate the
-independently accepted fixed x86 installer. Desktop M2 remains a separate gate.
-See [the preparation report](../../tests/reports/2026-11-08-m1-07-preparation.md)
-for the actual checks performed on this slice.
+No native ARM acceptance is inferred from x86 evaluation or emulation. No hosted ARM CI, physical disk installation, in-place reboot, different-kernel recovery, Wi-Fi or desktop readiness is claimed. See [historical preparation](../../tests/reports/2026-11-08-m1-07-preparation.md) for the earlier disabled-write slice.

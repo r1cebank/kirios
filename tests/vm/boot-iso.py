@@ -1,6 +1,6 @@
 """Boot the unmodified development ISO through UEFI and its local console.
 
-Native Linux/KVM only. ARM64 supports the diskless rescue scenario only.
+Native matching Linux/KVM only; fixed disposable disk fixtures.
 Preflight attaches disposable target/sentinel image files; rescue attaches no
 target. No host device, shared directory, SSH or test backdoor.
 Firmware variables and console scratch data are disposable; evidence is retained.
@@ -20,6 +20,8 @@ import socket
 import subprocess
 import tempfile
 import time
+
+from qmp import attach_sentinel
 
 
 def sha256(path):
@@ -63,9 +65,8 @@ test -r /etc/kirios/installer-help.txt
 kirictl hardware probe --json > /tmp/kirios-probe.json
 jq -e '.ok and .data.system == "@SYSTEM@"' /tmp/kirios-probe.json
 kirios-setup --help > /tmp/kirios-setup-help.txt
-if test @ARCH@ = aarch64; then
-  ! grep -q -- '--install-vm-plan\|--format-vm-plan' /tmp/kirios-setup-help.txt
-fi
+grep -q -- '--install-vm-plan' /tmp/kirios-setup-help.txt
+grep -q -- '--format-vm-plan' /tmp/kirios-setup-help.txt
 jq -n --slurpfile metadata /etc/kirios/installer-source.json \
   --arg kernel "$(uname -r)" --arg clock "$(timedatectl status)" \
   --arg network "$(nmcli general status; nmcli device status; ip route)" \
@@ -105,12 +106,10 @@ EXIT_MARKER = re.compile(rb"(?:^|\r?\n)KIRIOS_CHECK_EXIT=(\d+)\r?\n")
 def platform_spec(system, scenario):
     if system not in ("x86_64-linux", "aarch64-linux"):
         raise ValueError("Unsupported ISO test architecture")
-    if system == "aarch64-linux" and scenario != "rescue":
-        raise ValueError("ARM64 permits only the diskless rescue check; writes remain disabled")
     if system == "x86_64-linux":
         return ("x86_64", "q35,accel=kvm", "BOOTX64.EFI", "M1-06-vm-journal")
     return ("aarch64", "virt,accel=kvm,gic-version=host", "BOOTAA64.EFI",
-            "M1-07-arm-console-unqualified")
+            "M1-07-arm-vm-journal")
 
 
 def require_native(system):
@@ -122,7 +121,7 @@ def require_native(system):
 def boot_command(args, variables):
     _, machine, _, _ = platform_spec(args.system, args.scenario)
     command = [str(args.qemu), "-machine", machine, "-cpu", "host",
-               "-m", "3072", "-smp", "2", "-display", "none", "-monitor", "none",
+               "-qmp", "unix:qmp,server=on,wait=off", "-m", "3072", "-smp", "2", "-display", "none", "-monitor", "none",
                "-serial", "unix:serial,server=on,wait=off", "-no-reboot",
                "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={args.firmware}",
                "-drive", f"if=pflash,format=raw,unit=1,file={variables}"]
@@ -193,8 +192,9 @@ def main():
             subprocess.run([str(args.mkfs), "-F", "-q", str(disk_files[1])], check=True)
             command += ["-device", "virtio-scsi-pci,id=scsi0"]
             for index, (path, serial_number) in enumerate(zip(disk_files, ["KIRIOS_TARGET_01", "KIRIOS_SENTINEL"])):
-                command += ["-drive", f"if=none,id=disk{index},format=raw,file={path}",
-                            "-device", f"scsi-hd,bus=scsi0.0,drive=disk{index},serial={serial_number}"]
+                command += ["-drive", f"if=none,id=disk{index},format=raw,file={path}"]
+                if index == 0:
+                    command += ["-device", f"scsi-hd,bus=scsi0.0,drive=disk{index},scsi-id=0,serial={serial_number}"]
             online = "export KIRIOS_REQUIRE_ONLINE=1\n" if args.require_online else ""
             guest_check = base_check.replace("= 0\nsystemctl is-active NetworkManager", "= 2\nsystemctl is-active NetworkManager") + online + args.preflight_script.read_text()
             if args.scenario in ("plan", "format"):
@@ -249,13 +249,18 @@ def main():
                 wait_for(b"(automatic login)", 240)
                 connection.sendall(b"stty -echo; printf '\\nKIRIOS_CONSOLE_READY\\n'\n")
                 wait_for(b"\r\nKIRIOS_CONSOLE_READY\r\n", 30)
+                if disk_files:
+                    connection.sendall(b"udevadm settle; test \"$(lsblk -dn -o SERIAL /dev/sda | xargs)\" = KIRIOS_TARGET_01 && printf '\\nKIRIOS_TARGET_READY\\n'\n")
+                    wait_for(b"\r\nKIRIOS_TARGET_READY\r\n", 30)
+                    evidence["sentinelQmpCommand"] = attach_sentinel()
+                    guest_check = "for _ in $(seq 1 100); do test -b /dev/sdb && break; sleep 0.1; done\nudevadm settle\n" + guest_check
                 payload = base64.b64encode(gzip.compress((GUEST_EXPORT + guest_check).encode(), mtime=0)).decode()
                 if len(payload) > 3600:
                     raise RuntimeError("Compressed console script exceeds safe canonical-input length")
                 connection.sendall((f"printf %s '{payload}' | base64 -d | gzip -d | sudo -n bash; "
                                     "rc=$?; printf '\\nKIRIOS_CHECK_EXIT=%s\\n' \"$rc\"; "
                                     "sudo -n systemctl poweroff\n").encode())
-                wait_for(EXIT_MARKER, 360 if args.scenario == "format" else (300 if args.require_online else 180))
+                wait_for(EXIT_MARKER, 900 if args.scenario == "format" else (300 if args.require_online else 180))
                 code, evidence["guest"] = guest_result(received)
                 evidence["guestCheckExit"] = code
                 # Continue draining serial output while the same shell command
@@ -318,6 +323,8 @@ def main():
                 print("PASS: actual ISO UEFI boot, local console, diagnostics, network, metadata and poweroff", flush=True)
             except Exception:
                 print(received[-12000:].decode(errors="replace"), flush=True)
+                qemu_log.flush()
+                print((args.output / "qemu.log").read_text(errors="replace")[-4000:], flush=True)
                 raise
             finally:
                 if process is not None and process.poll() is None:

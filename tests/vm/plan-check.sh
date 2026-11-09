@@ -3,9 +3,14 @@
 # shellcheck disable=SC2024
 set -euo pipefail
 
+case "$(jq -r .system /etc/kirios/installer-source.json)" in
+x86_64-linux) fixture=valid-x86.json ;;
+aarch64-linux) fixture=valid-arm.json ;;
+*) exit 3 ;;
+esac
 jq --arg source "$(jq -r .sourceNarHash /etc/kirios/installer-source.json)" \
 	'.release.sourceNarHash = $source' \
-	/etc/kirios/install-source/tests/fixtures/install-plan/valid-x86.json >/tmp/kirios-plan.json
+	/etc/kirios/install-source/tests/fixtures/install-plan/"$fixture" >/tmp/kirios-plan.json
 cp /tmp/kirios-plan.json /tmp/kirios-plan-original.json
 sudo -u nixos kirios-setup --validate-plan /tmp/kirios-plan.json --json >/tmp/kirios-plan-preview.json
 jq -e '.ok and (.data.installAllowed == false) and (.data.diskObservation.selected.serial == "KIRIOS_TARGET_01")' /tmp/kirios-plan-preview.json

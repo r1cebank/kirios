@@ -68,54 +68,82 @@ let
       && config.disko.checkScripts
     ) layouts;
     installedVmContract =
-      let
-        c = self.nixosConfigurations.vm-install.config;
-        r = self.nixosConfigurations.vm-recovery.config;
-      in
-      c.kirios.vmTarget.enable
-      && !c.kirios.vmTarget.recovery
-      && r.kirios.vmTarget.recovery
-      && c.users.mutableUsers
-      && c.users.users.kirios.uid == 1000
-      && c.users.users.kirios.hashedPassword == null
-      && c.users.users.kirios.password == null
-      && c.security.sudo.wheelNeedsPassword
-      && !c.services.openssh.enable
-      && c.services.getty.autologinUser == null
-      && c.boot.loader.limine.enable
-      && c.boot.loader.limine.efiInstallAsRemovable
-      && c.fileSystems."/".fsType == "btrfs"
-      && c.fileSystems."/".device == "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01-part2"
-      && builtins.elem "subvol=@root" c.fileSystems."/".options;
-    vmInstallArchitectureGate =
-      !(self.packages.aarch64-linux.kirictl ? KIRIOS_VM_INSTALL)
-      && self.packages.x86_64-linux.kirictl ? KIRIOS_VM_INSTALL;
-    vmFormatArchitectureGate =
-      !(self.packages.aarch64-linux.kirictl ? KIRIOS_DISKO_FORMAT)
-      && self.packages.x86_64-linux.kirictl ? KIRIOS_DISKO_FORMAT;
-    armInstallerWriteGate =
+      lib.all
+        (
+          names:
+          let
+            c = self.nixosConfigurations.${builtins.elemAt names 0}.config;
+            r = self.nixosConfigurations.${builtins.elemAt names 1}.config;
+          in
+          c.kirios.vmTarget.enable
+          && !c.kirios.vmTarget.recovery
+          && r.kirios.vmTarget.recovery
+          && c.users.mutableUsers
+          && c.users.users.kirios.uid == 1000
+          && c.users.users.kirios.hashedPassword == null
+          && c.users.users.kirios.password == null
+          && c.security.sudo.wheelNeedsPassword
+          && !c.services.openssh.enable
+          && c.services.getty.autologinUser == null
+          && c.boot.loader.limine.enable
+          && c.boot.loader.limine.efiInstallAsRemovable
+          && c.fileSystems."/".fsType == "btrfs"
+          && c.fileSystems."/".device == "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01-part2"
+          && builtins.elem "subvol=@root" c.fileSystems."/".options
+        )
+        [
+          [
+            "vm-install"
+            "vm-recovery"
+          ]
+          [
+            "arm-vm-install"
+            "arm-vm-recovery"
+          ]
+        ];
+    vmInstallArchitectureGate = lib.all (system: self.packages.${system}.kirictl ? KIRIOS_VM_INSTALL) [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
+    vmFormatArchitectureGate = lib.all (system: self.packages.${system}.kirictl ? KIRIOS_DISKO_FORMAT) [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
+    armInstallerBoundary =
       let
         c = self.nixosConfigurations.installer-aarch64.config;
+        rules = builtins.filter (rule: builtins.elem "nixos" rule.users) c.security.sudo.extraRules;
       in
-      lib.all (
-        rule:
-        !(builtins.elem "nixos" rule.users)
-        && lib.all (command: !lib.hasInfix "/libexec/kirios-vm-" command.command) rule.commands
-      ) c.security.sudo.extraRules
-      && !lib.hasInfix "/libexec/kirios-vm-" c.security.sudo.extraConfig
+      builtins.length rules == 1
+      && builtins.length (builtins.head rules).commands == 2
+      && lib.all (
+        command:
+        lib.hasInfix "/libexec/kirios-vm-" command.command
+        && lib.hasSuffix " \"\"" command.command
+        &&
+          command.options == [
+            "NOPASSWD"
+            "NOSETENV"
+          ]
+      ) (builtins.head rules).commands
+      && lib.hasInfix "!use_pty" c.security.sudo.extraConfig
       && builtins.elem "console=ttyAMA0,115200n8" c.boot.kernelParams
-      && lib.hasInfix "KiriOS disk writes are disabled" c.services.getty.helpLine
-      && rejected self.nixosConfigurations.arm-vm {
-        imports = [ self.nixosModules.vmTarget ];
-        kirios.templateStorage.enable = lib.mkForce false;
-        kirios.vmTarget.enable = true;
-      } "KiriOS: VM installation is qualified only on x86_64-linux.";
+      && lib.hasInfix "Fixed disposable aarch64 VM only" c.services.getty.helpLine;
     armSmokeCheck =
-      self.checks.aarch64-linux.installer-iso-boot.system == "aarch64-linux"
-      && builtins.elem "kvm" self.checks.aarch64-linux.installer-iso-boot.requiredSystemFeatures
-      && !(self.checks.aarch64-linux ? installer-install)
-      && !(self.checks.aarch64-linux ? installer-format)
-      && !(self.checks.aarch64-linux ? installer-failures);
+      lib.all
+        (
+          name:
+          self.checks.aarch64-linux.${name}.system == "aarch64-linux"
+          && builtins.elem "kvm" self.checks.aarch64-linux.${name}.requiredSystemFeatures
+        )
+        [
+          "installer-iso-boot"
+          "installer-preflight"
+          "installer-plan"
+          "installer-format"
+          "installer-install"
+          "installer-failures"
+        ];
     installerPaths = map (
       config: builtins.unsafeDiscardStringContext config.system.build.isoImage.drvPath
     ) installers;

@@ -1,6 +1,6 @@
 # KiriOS: Agent Build Pack
 
-**Status:** M0 and M1-01 through M1-06 passed for the fixed x86_64 VM; ARM installation and desktop remain pending.<br>
+**Status:** M0 and M1-01 through M1-07 passed for the fixed disposable x86_64 and ARM64 console-installer VMs. Desktop and general hardware installation remain pending.<br>
 **Baseline:** Pinned upstream NixOS 26.05 with tested upgrades across supported stable releases.<br>
 **Initial specification:** 2026-10-12.  
 **KiriOS branding revision:** 2026-10-13.  
@@ -10,7 +10,7 @@
 
 ## Implementation planning
 
-As of **2026-11-08**, the Mac-agent/Linux-execution workflow, M0 foundation and M1-01 ISO boot have passed their recorded gates. M1-02 passed actual UEFI ISO online/offline preflight and unchanged disposable-disk hash checks; it provides read-only diagnostics and Kiri Setup. The user accepted maintaining KiriOS across supported upstream stable releases; the existing input pins remain, with no vendor migration. See [ADR 0011](docs/adr/0011-supported-stable-release-maintenance.md). M1-03 passed native checks and actual-ISO read-only plan validation/consent tests, with unchanged disposable-disk hashes. M1-04 passed [native and actual-ISO acceptance](tests/reports/2026-11-08-m1-04-acceptance.md) for the fixed disposable-VM Disko formatter, including layout, refusal cases and unchanged sentinel hashes. M1-05 passed [offline installation and installed Limine acceptance](tests/reports/2026-11-08-m1-05-acceptance.md), including ISO-detached current/previous generation boots, protected credentials and rescue repair. M1-06 passed [redacted journal and failure/interruption acceptance](tests/reports/2026-11-08-m1-06-acceptance.md), including strict no-log-replay retrieval and refusal of partial layouts. No resume command is exposed. [M1-07 ARM preparation](docs/implementation/arm-installer.md) adds explicit write gates and a native diskless UEFI test definition. ARM build/boot/install and the M2 desktop MVP remain pending.
+As of **2026-11-09**, the Mac-agent/Linux-execution workflow, M0 foundation and M1-01 ISO boot have passed their recorded gates. M1-02 passed actual UEFI ISO online/offline preflight and unchanged disposable-disk hash checks; it provides read-only diagnostics and Kiri Setup. The user accepted maintaining KiriOS across supported upstream stable releases; the existing input pins remain, with no vendor migration. See [ADR 0011](docs/adr/0011-supported-stable-release-maintenance.md). M1-03 passed native checks and actual-ISO read-only plan validation/consent tests, with unchanged disposable-disk hashes. M1-04 passed [native and actual-ISO acceptance](tests/reports/2026-11-08-m1-04-acceptance.md) for the fixed disposable-VM Disko formatter, including layout, refusal cases and unchanged sentinel hashes. M1-05 passed [offline installation and installed Limine acceptance](tests/reports/2026-11-08-m1-05-acceptance.md), including ISO-detached current/previous generation boots, protected credentials and rescue repair. M1-06 passed [redacted journal and failure/interruption acceptance](tests/reports/2026-11-08-m1-06-acceptance.md), including strict no-log-replay retrieval and refusal of partial layouts. No resume command is exposed. [M1-07 native ARM acceptance](tests/reports/2026-11-08-m1-07-acceptance.md) passed fixed-VM offline console installation, detached Limine boots, EFI repair and failure/interruption checks, with full x86 regression. M2-01 is next. The M2 desktop MVP remains pending.
 
 - [Planning index and Linux handoff](docs/implementation/README.md)
 - [Mac agent and remote Linux workflow](docs/implementation/development-workflow.md)
@@ -81,7 +81,7 @@ Ship a **VM-installable x86_64 MVP** before touching the XPS/ThinkStation disks.
 
 - NixOS owns the boot, drivers, system services and global packages; **integrated Home Manager** owns user packages and managed dotfiles; **XDG mutable files** own live widget preferences. No duplicate ownership of the same file.
 - The CLI is **`kirictl`**, not `homectl`: `homectl` already belongs to systemd-homed.
-- A single pinned flake exposes four named hosts and both ISO architectures; only the x86_64 ISO has build/boot evidence. Architecture guards prevent unsupported feature selections on ARM64.
+- A single pinned flake exposes four hardware templates plus fixed installation targets and ISOs for both architectures; both ISOs have native fixed-VM console installation, installed boot/repair and failure evidence. Architecture guards prevent unsupported feature selections on ARM64.
 - Start with stock NixOS kernels, standard binary caches, adaptive power management and measured benchmarks. CachyOS patches, x86-v4 recompilation, alternative schedulers and experimental graphics are **optional experiments**, not baseline requirements.
 - Steam/Proton and Gamescope are x86_64-only in this scope; ARM64 VM focuses on installer validation, terminal/development and a graphical session **only if the VM graphics stack supports it**.
 - Secure, recoverable installation and reproducible rollback are higher priority than zero-click disk wiping or visually elaborate setup.

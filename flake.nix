@@ -39,8 +39,8 @@
           ];
         };
       mkVmTarget =
-        recovery:
-        (mkHost "vm-install" "x86_64-linux").extendModules {
+        system: recovery:
+        (mkHost "vm-install" system).extendModules {
           modules = [ { kirios.vmTarget.recovery = recovery; } ];
         };
       mkTools =
@@ -48,17 +48,12 @@
         import ./tools/package.nix {
           pkgs = nixpkgs.legacyPackages.${system};
           src = self;
-          installScript =
-            if system == "x86_64-linux" then
-              import ./installer/executor/install.nix {
-                pkgs = nixpkgs.legacyPackages.${system};
-                current = (mkVmTarget false).config.system.build.toplevel;
-                recovery = (mkVmTarget true).config.system.build.toplevel;
-              }
-            else
-              null;
-          formatScript =
-            if system == "x86_64-linux" then (mkLayout system).config.system.build.format else null;
+          installScript = import ./installer/executor/install.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            current = (mkVmTarget system false).config.system.build.toplevel;
+            recovery = (mkVmTarget system true).config.system.build.toplevel;
+          };
+          formatScript = (mkLayout system).config.system.build.format;
         };
       mkHost =
         name: system:
@@ -124,8 +119,10 @@
       });
 
       nixosConfigurations = {
-        vm-install = mkVmTarget false;
-        vm-recovery = mkVmTarget true;
+        vm-install = mkVmTarget "x86_64-linux" false;
+        vm-recovery = mkVmTarget "x86_64-linux" true;
+        arm-vm-install = mkVmTarget "aarch64-linux" false;
+        arm-vm-recovery = mkVmTarget "aarch64-linux" true;
         vm-test = mkHost "vm-test" "x86_64-linux";
         arm-vm = mkHost "arm-vm" "aarch64-linux";
         xps = mkHost "xps" "x86_64-linux";
@@ -167,6 +164,20 @@
         {
           evaluation = import ./tests/eval { inherit pkgs self; };
           installer-iso-boot = import ./tests/vm/installer-iso.nix { inherit pkgs self; };
+          installer-preflight = import ./tests/vm/installer-iso.nix {
+            inherit pkgs self;
+            scenario = "preflight";
+          };
+          installer-plan = import ./tests/vm/installer-iso.nix {
+            inherit pkgs self;
+            scenario = "plan";
+          };
+          installer-install = import ./tests/vm/installer-install.nix { inherit pkgs self; };
+          installer-failures = import ./tests/vm/installer-failures.nix { inherit pkgs self; };
+          installer-format = import ./tests/vm/installer-iso.nix {
+            inherit pkgs self;
+            scenario = "format";
+          };
           format =
             pkgs.runCommand "kirios-format"
               {
@@ -219,20 +230,7 @@
         }
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
           foundation-vm = pkgs.testers.runNixOSTest (import ./tests/vm/foundation.nix { inherit self; });
-          installer-preflight = import ./tests/vm/installer-iso.nix {
-            inherit pkgs self;
-            scenario = "preflight";
-          };
-          installer-plan = import ./tests/vm/installer-iso.nix {
-            inherit pkgs self;
-            scenario = "plan";
-          };
-          installer-install = import ./tests/vm/installer-install.nix { inherit pkgs self; };
-          installer-failures = import ./tests/vm/installer-failures.nix { inherit pkgs self; };
-          installer-format = import ./tests/vm/installer-iso.nix {
-            inherit pkgs self;
-            scenario = "format";
-          };
+
         }
       );
     };

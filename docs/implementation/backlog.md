@@ -1,12 +1,12 @@
 # Ordered Implementation Backlog
 
-Date: 2026-11-08. M0 and M1-01 through M1-06 passed for the fixed x86_64 VM, including offline installation, installed Limine recovery and durable diagnostic checkpoints. M1-07 preparation is implemented; native ARM64 Linux is not provided, ARM build/boot/install remain unrun and later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
+Date: 2026-11-09. M0 and M1-01 through M1-07 passed for the fixed disposable VM fixtures. Native ARM64 console installation, installed boots/repair and failure/interruption qualification now pass, with complete x86 regression. M2-01 is next; later tickets are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
 
-## Next: M1-07 ARM64 console-installer gate
+## Next: M2-01 desktop session
 
 The user accepted [ADR 0011](../adr/0011-supported-stable-release-maintenance.md): retain pinned upstream NixOS 26.05, maintain updates and qualify successor stable releases before support expires. No vendor migration is planned. M1-02 source HTTPS was corrected and actual-ISO acceptance passed. M1-03 native validation and actual-ISO consent/failure/no-write acceptance passed. M1-04 passed [native and actual-ISO layout acceptance](../../tests/reports/2026-11-08-m1-04-acceptance.md); physical/general targets stay disabled. [The maintenance policy](maintenance-model.md) replaces the prior provider-selection prerequisite.
 
-Without a native ARM runner, the next independent implementation slice is M2-01 on the accepted x86 VM. Keep M1-07 unchecked and preserve all ARM restrictions; ARM graphics and installation readiness are not inferred from x86 desktop progress.
+Native [M1-07 acceptance](../../tests/reports/2026-11-08-m1-07-acceptance.md) passed under ADR 0016. Begin M2-01 on the accepted x86 VM, checking pinned desktop options and actual virtual GPU support before claiming a working graphical session. ARM graphics readiness remains a separate gate.
 
 ## M0: Foundation
 
@@ -14,7 +14,8 @@ Prerequisite: [Linux host readiness](README.md) recorded. No physical disk acces
 
 M0-01 through M0-05 passed; evidence and limitations are recorded in the
 [M0 report](../../tests/reports/2026-11-07-m0-foundation.md). CI definitions are
-implemented and locally checked; no GitHub run or ARM runtime is claimed.
+implemented and locally checked; M0 did not claim a GitHub run or ARM runtime.
+Native ARM evidence is tracked independently in M1-07.
 
 - [x] M0-01: Inspect local instructions and tree, initialize local Git tracking if absent, and add narrowly scoped ignores for build/VM artifacts. Verify the specified release branches, compatible Home Manager and Disko commits; create `flake.nix` and a real `flake.lock`. Document input sources, licenses and update policy.
 - [x] M0-02: Implement `modules/core/`, minimal VM hardware and `hosts/{vm-test,arm-vm,xps,thinkstation}` composition. Verify the user-selected Limine integration against locked upstream NixOS sources and both architectures; provide Limine UEFI boot, network, safe local user setup and recovery console. See [ADR 0008](../adr/0008-limine-bootloader.md). Physical hosts remain explicitly unqualified templates; no guessed UUIDs or GPU IDs.
@@ -46,10 +47,10 @@ Gate: all named hosts evaluate, relevant native checks pass, and a minimal x86_6
 
 - [x] M1-06 (accepted for the fixed VM; [runbook](install-journal.md), [ADR 0015](../adr/0015-install-journal-and-fail-closed-recovery.md)): Add redacted stage journal and error recovery. Test wrong confirmation, replaced disk/plan, network loss, corrupt source, executor interruption and failed installation. Never retry formatting automatically; post-format resume must independently verify disk/filesystem identity, mounts and source revision. The accepted policy is diagnostic retrieval and refusal of partial layouts; no resume command is exposed.
 
-  [Native/actual-ISO acceptance](../../tests/reports/2026-11-08-m1-06-acceptance.md) passed: bounded redacted records, malformed journal/corrupt closure refusal, real stage failure, abrupt QEMU cut, strict no-log-replay retrieval, identity checks, retry refusals and unchanged full target/sentinel comparisons. The final run also repeats normal installation, credential audits, current/previous boot and EFI repair. A prior single preparation failure remains unreproduced and documented.
-- [ ] M1-07: After x86 passes, build the ARM ISO on native ARM64 Linux and test UEFI console install/reboot. If unavailable, preserve the output/evaluation work and explicitly mark build/boot tests not run.
+  [Native/actual-ISO acceptance](../../tests/reports/2026-11-08-m1-06-acceptance.md) passed: bounded redacted records, malformed journal/corrupt closure refusal, real stage failure, abrupt QEMU cut, strict no-log-replay retrieval, identity checks, retry refusals and unchanged full target/sentinel comparisons. The final run also repeats normal installation, credential audits, current/previous boot and EFI repair. The historical preparation failure was reproduced during M1-07 as reversed virtual-disk discovery; ADR 0016 records the target-first harness correction and regression evidence.
+- [x] M1-07: After x86 passes, build the ARM ISO on native ARM64 Linux and test UEFI console install/reboot. If unavailable, preserve the output/evaluation work and explicitly mark build/boot tests not run.
 
-  [ARM preparation](arm-installer.md) adds architecture-specific metadata/help, explicit write gates and a native ARM diskless UEFI check definition. See [preparation evidence](../../tests/reports/2026-11-08-m1-07-preparation.md). Native ARM ISO build/boot and installed-target implementation/acceptance remain outstanding; this ticket is not complete.
+  [M1-07 acceptance](../../tests/reports/2026-11-08-m1-07-acceptance.md) passed on 2026-11-09: native ISO construction, actual rescue/preflight/plan/format, offline guarded installation, ISO-detached current/offline/previous boots with real password login/sudo, EFI repair/repaired boot, credential audits, actual stage failure and durable power-cut diagnosis. Whole negative target and sentinel comparisons match. The same product/configuration source passed complete x86 regression. See [the ARM runbook](arm-installer.md), ADR 0016 and [historical preparation](../../tests/reports/2026-11-08-m1-07-preparation.md). Physical/general ARM hardware, desktop and Secure Boot remain unqualified.
 
 Planned paths: `installer/{iso,tui,executor,profiles}/`, `contracts/`, `tools/kirictl/`, `tests/{unit,integration,vm}/`. The executor is an internal component, not a second public management CLI. Do not implement the illustrative `project-install` command names as a new public interface.
 

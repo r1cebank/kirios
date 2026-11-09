@@ -2,15 +2,21 @@
 
 Date: 2026-11-08. Status: fixed disposable x86_64 VM acceptance passed.
 See the [native and actual-ISO report](../../tests/reports/2026-11-08-m1-05-acceptance.md).
-General installation and the remaining M1 tickets are incomplete.
+General installation and the desktop remain incomplete; the native ARM extension is tracked independently under M1-07.
 
 ## Scope and configuration
 
 [ADR 0014](../adr/0014-offline-fixed-vm-installation.md) defines the limited path.
 The only writable target is the [M1-04 disposable VM fixture](vm-layout.md).
-Installation accepts the fixed account/profile defaults from
-`tests/fixtures/install-plan/valid-x86.json`, with release hashes replaced by
-those of the running ISO. A general wizard and physical installations remain
+Installation accepts the matching architecture’s fixed account/profile defaults,
+with release hashes replaced by those of the running ISO:
+
+| Native architecture | Plan fixture under `tests/fixtures/install-plan/` | Current / recovery configuration |
+|---|---|---|
+| `x86_64-linux` | `valid-x86.json` | `vm-install` / `vm-recovery` |
+| `aarch64-linux` | `valid-arm.json` | `arm-vm-install` / `arm-vm-recovery` |
+
+A general wizard and physical installations remain
 unavailable. Existing layouts and automatic retry remain rejected.
 
 ```text
@@ -24,8 +30,8 @@ requires exact `INSTALL-VM` consent. The phrase binds the immutable plan, disk
 observation, format script and installation script. A changed disk, source,
 script, unsupported account or expired review prevents formatting.
 
-The ISO carries prebuilt `nixosConfigurations.vm-install` and `vm-recovery`
-systems. No target build or network is needed during this fixed installation.
+Each ISO carries its architecture’s prebuilt current/recovery systems listed
+above. No target build or network is needed during this fixed installation.
 `vm-install` is a separate configuration from the M0 `vm-test` evaluation
 placeholder; its hardware/storage module is `installer/profiles/vm-target.nix`.
 Both installed generations retain locked root, password-required sudo and no SSH
@@ -33,7 +39,8 @@ or autologin. The recovery generation is an initial known configuration with the
 same kernel, not a backup of mutable user data.
 
 After success, `/etc/nixos` holds the reviewed source/lock. Select
-`/etc/nixos#vm-install` for future explicitly authorized rebuilds. Non-secret
+`/etc/nixos#vm-install` on x86 or `/etc/nixos#arm-vm-install` on ARM for future
+explicitly authorized rebuilds. Non-secret
 provenance and observed filesystem UUIDs are in `/var/lib/kirios/`. Credentials
 live only in the normal protected target shadow database. Do not copy that
 file/hash into reports, source, plans, Nix expressions or diagnostic exports.
@@ -83,8 +90,11 @@ pinned `nixos-enter --root MOUNT --command
 unmounts the filesystems before booting again. It is not permission to run those
 commands on another disk. No physical repair or arbitrary resume is qualified.
 
-Secure Boot is unsupported. ARM install/runtime, encryption, desktop, broader
-account choices and general post-format resume remain pending. Durable
+The same fixed installation boundary is enabled for native ARM under
+[ADR 0016](../adr/0016-native-arm-fixed-vm-installer.md); consult
+[ARM acceptance](../../tests/reports/2026-11-08-m1-07-acceptance.md) for its independent
+results and runner boundary. Secure Boot is unsupported. Encryption, desktop,
+broader account choices and general post-format resume remain pending. Durable
 checkpoints and strict no-log-replay diagnostic retrieval are now accepted by
 [M1-06](../../tests/reports/2026-11-08-m1-06-acceptance.md); follow the
 [journal runbook](install-journal.md) for partial-disk boundaries. No physical host facts are

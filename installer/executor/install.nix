@@ -15,6 +15,7 @@ pkgs.writeShellApplication {
   name = "kirios-install-fixed-vm";
   runtimeInputs = with pkgs; [
     coreutils
+    findutils
     util-linux
     btrfs-progs
     nix
@@ -33,7 +34,9 @@ pkgs.writeShellApplication {
       prepare)
         test "$#" = 1
         # Verify every prebuilt closure object before obtaining destructive consent.
-        xargs -r nix-store --verify-path < ${closure}/store-paths
+        # Bound workers and batch size; every closure path must verify before
+        # review. Any child failure makes xargs/stage fail before credentials.
+        xargs -r -n 64 -P 4 nix-store --verify-path < ${closure}/store-paths
         exit 0
         ;;
       install) test "$#" = 1 ;;
@@ -124,7 +127,7 @@ pkgs.writeShellApplication {
     journal current-installed
     test "$(readlink "$root/nix/var/nix/profiles/system-1-link")" = "$recovery"
     test "$(readlink "$root/nix/var/nix/profiles/system-2-link")" = "$current"
-    test -s "$root/boot/EFI/BOOT/BOOTX64.EFI"
+    test -s "$root/boot/EFI/BOOT/BOOT${pkgs.lib.toUpper pkgs.stdenv.hostPlatform.efiArch}.EFI"
     test -s "$root/boot/limine/limine.conf"
     grep -q 'kirios-initial-recovery' "$root/boot/limine/limine.conf"
     grep -q 'kirios-installed' "$root/boot/limine/limine.conf"

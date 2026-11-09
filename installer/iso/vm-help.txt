@@ -1,4 +1,5 @@
-Qualified installation scope: fixed disposable x86_64 VM only (M1-06).
+Development installation scope: fixed disposable x86_64/aarch64 KVM/UEFI fixtures only.
+Consult the matching architecture acceptance report before claiming qualification.
 The fixed minimal VM install uses offline prebuilt closures.
 Experimental: kirios-setup --format-vm-plan FILE performs a separate root review
 and can format only the fixed disposable 16 GiB KIRIOS_TARGET_01 QEMU test disk.

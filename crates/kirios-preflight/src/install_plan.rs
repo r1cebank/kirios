@@ -334,7 +334,7 @@ fn validate<'a>(
         return Err(invalid_source());
     }
     if hardware.system != plan.target.architecture
-        || hardware.system != "x86_64-linux"
+        || !["x86_64-linux", "aarch64-linux"].contains(&hardware.system.as_str())
         || hardware.virtual_machine.as_deref() != Some("kvm")
         || hardware.container
         || !hardware.uefi
@@ -343,7 +343,7 @@ fn validate<'a>(
         return Err(Error::new(
             3,
             "E_UNSUPPORTED",
-            "Plan review is limited to x86_64 KVM/UEFI; enabled Secure Boot is unsupported.",
+            "Plan review is limited to x86_64 or aarch64 KVM/UEFI; enabled Secure Boot is unsupported.",
         ));
     }
     let mut matches = hardware

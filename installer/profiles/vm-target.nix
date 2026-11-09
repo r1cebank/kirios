@@ -11,8 +11,11 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = config.nixpkgs.hostPlatform.system == "x86_64-linux";
-        message = "KiriOS: VM installation is qualified only on x86_64-linux.";
+        assertion = builtins.elem config.nixpkgs.hostPlatform.system [
+          "x86_64-linux"
+          "aarch64-linux"
+        ];
+        message = "KiriOS: VM installation supports only the fixed x86_64-linux and aarch64-linux fixtures.";
       }
     ];
     networking.hostName = "kirios-vm";

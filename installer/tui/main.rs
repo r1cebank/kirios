@@ -291,8 +291,8 @@ fn main() {
 
 fn installation_status() -> &'static str {
     if option_env!("KIRIOS_VM_INSTALL").is_some() {
-        "Fixed x86_64 VM installation is available through --install-vm-plan FILE"
+        "Fixed disposable VM installation is available through --install-vm-plan FILE"
     } else {
-        "Diagnostics; plan review requires qualified x86_64 KVM/UEFI; no installation executor"
+        "Diagnostics; plan review requires supported native KVM/UEFI; no installation executor"
     }
 }

@@ -12,7 +12,7 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 - [x] M0-04 Add flake evaluation and formatting checks in CI.
 - [x] M0-05 Document host unknowns and ADRs; ensure no credentials/source paths in store.
 
-**Gate:** `nix flake check` and host evaluation for both architectures; minimal x86_64 VM boots. Passed on 2026-11-07; see [M0 evidence](../tests/reports/2026-11-07-m0-foundation.md). M1 now has actual-ISO boot, fixed-VM installation and journal/failure/interruption evidence; ARM installation remains pending.
+**Gate:** `nix flake check` and host evaluation for both architectures; minimal x86_64 VM boots. Passed on 2026-11-07; see [M0 evidence](../tests/reports/2026-11-07-m0-foundation.md). M1 now has actual-ISO boot, fixed-VM installation and journal/failure/interruption evidence; Native fixed-VM ARM installation also passed M1-07 on 2026-11-09.
 
 ## M1 · Bootable network installer (first usable slice)
 
@@ -22,7 +22,7 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 - [x] M1-04 Implement one simple Disko GPT + ESP + Btrfs layout. [Native/actual-ISO acceptance](../tests/reports/2026-11-08-m1-04-acceptance.md) passed for the fixed disposable x86_64 VM fixture; optional LUKS remains M1a. OS installation/reboot is M1-05.
 - [x] M1-05 Install pinned target closure and validated hardware configuration; boot into TTY. [Actual-ISO acceptance](../tests/reports/2026-11-08-m1-05-acceptance.md) passed for the fixed x86_64 VM, including runtime credentials, detached current/previous boots and rescue repair. [ADR 0014](adr/0014-offline-fixed-vm-installation.md) bounds the fixed by-id profile and UUID provenance instead of general generated hardware configuration.
 - [x] M1-06 Test failure paths and emit redacted install journal. [Actual-ISO acceptance](../tests/reports/2026-11-08-m1-06-acceptance.md) passed for the fixed x86_64 VM: real failure/power cut, strict no-log-replay retrieval, independent identity checks and unchanged retry/sentinel hashes. [ADR 0015](adr/0015-install-journal-and-fail-closed-recovery.md) accepts diagnostic recovery and refusal of partial layouts; no resume command.
-- [ ] M1-07 Build ARM64 ISO and VM console installer after x86 flow works; do not rely on GPU. [Preparation](implementation/arm-installer.md) preserves evaluation, explicit write gates and a native diskless UEFI check; ARM build/boot/install remain unrun without a native runner.
+- [x] M1-07 Build ARM64 ISO and VM console installer after x86 flow works; do not rely on GPU. [Native acceptance](../tests/reports/2026-11-08-m1-07-acceptance.md) passed on 2026-11-09 for the fixed disposable ARM VM: offline installation, detached Limine boots, EFI repair, credentials and failure/power-cut checks, with full x86 regression. [ADR 0016](adr/0016-native-arm-fixed-vm-installer.md) records fixture and runner limits.
 
 **Gate:** disposable UEFI x86_64 VM install->reboot, no credential leaks, wrong-disk guard tests; ARM64 ISO boot if test runner available.
 

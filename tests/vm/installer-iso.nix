@@ -8,14 +8,17 @@ let
   arch = pkgs.stdenv.hostPlatform.uname.processor;
   iso = self.packages.${system}.iso;
 in
-assert system == "x86_64-linux" || (system == "aarch64-linux" && scenario == "rescue");
+assert builtins.elem system [
+  "x86_64-linux"
+  "aarch64-linux"
+];
 pkgs.runCommand "kirios-installer-iso-${scenario}"
   {
     nativeBuildInputs = [ (pkgs.python3.withPackages (p: [ p.jsonschema ])) ];
     requiredSystemFeatures = [ "kvm" ];
   }
   ''
-    python3 ${./boot-iso.py} \
+    python3 ${./.}/boot-iso.py \
       --system ${system} \
       --iso ${iso}/iso/kirios-installer-${arch}.iso \
       --qemu ${pkgs.qemu_test}/bin/qemu-system-${arch} \

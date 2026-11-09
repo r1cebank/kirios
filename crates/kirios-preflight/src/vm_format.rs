@@ -20,7 +20,7 @@ fn unsupported() -> Error {
     Error::new(
         3,
         "E_UNSUPPORTED",
-        "Execution is limited to the fixed disposable x86_64 KVM ISO disk and supported profile.",
+        "Execution is limited to the fixed disposable x86_64/aarch64 KVM ISO disk and supported profile.",
     )
 }
 fn permission() -> Error {
@@ -425,7 +425,7 @@ fn run_mode(install: bool) -> Result<(), Error> {
     if std::env::args_os().len() != 1 {
         return Err(invalid_arguments());
     }
-    if std::env::consts::OS != "linux" || std::env::consts::ARCH != "x86_64" {
+    if std::env::consts::OS != "linux" || !["x86_64", "aarch64"].contains(&std::env::consts::ARCH) {
         return Err(unsupported());
     }
     if unsafe { libc::geteuid() } != 0
@@ -561,7 +561,7 @@ fn run_mode(install: bool) -> Result<(), Error> {
         if response != expected.as_bytes() {
             return Err(consent());
         }
-        let source = verified_source("x86_64-linux")?;
+        let source = verified_source(&format!("{}-linux", std::env::consts::ARCH))?;
         let opened = open_disk(&before)?;
         let fresh = hardware_probe()?;
         let old_phrase = session.preview().confirmation_phrase;
