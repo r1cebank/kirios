@@ -32,6 +32,14 @@ in
           !config.home-manager.users.${config.kirios.core.userName}.wayland.windowManager.hyprland.systemd.enable;
         message = "KiriOS: UWSM must be the sole Hyprland session manager.";
       }
+      {
+        assertion =
+          let
+            home = config.home-manager.users.${config.kirios.core.userName};
+          in
+          !home.kirios.desktop.shell.enable || !home.programs.quickshell.systemd.enable;
+        message = "KiriOS: Kiri Shell requires its single session-bound service; disable the generic Quickshell service.";
+      }
     ]
     ++ lib.optionals cfg.greeter.enable [
       {
@@ -80,6 +88,10 @@ in
     # Kiri Welcome owns distribution onboarding. Suppress Firefox's first-run
     # navigation so the browser is immediately usable without network access.
     programs.firefox.policies.OverrideFirstRunPage = "";
+    programs.firefox.policies.Preferences."browser.startup.homepage" = {
+      Value = "about:blank";
+      Status = "default";
+    };
     programs.thunar.enable = true;
 
     services.greetd = lib.mkIf cfg.greeter.enable {

@@ -39,7 +39,7 @@ let
     let
       candidate = (host.extendModules { modules = [ module ]; }).config;
     in
-    lib.any (item: item.message == message && !item.assertion) candidate.assertions
+    lib.any (item: !item.assertion && item.message == message) candidate.assertions
     && !(builtins.tryEval candidate.system.build.toplevel.drvPath).success;
   results = {
     inherit paths;
@@ -60,6 +60,11 @@ let
           && h.wayland.windowManager.hyprland.package == null
           && h.services.hypridle.enable
           && h.services.hypridle.systemdTarget == "graphical-session.target"
+          && h.programs.quickshell.enable
+          && !h.programs.quickshell.systemd.enable
+          && h.systemd.user.services.kirios-shell.Unit.PartOf == [ "graphical-session.target" ]
+          && h.systemd.user.services.kirios-shell.Unit.Requisite == [ "graphical-session.target" ]
+          && h.systemd.user.services.kirios-shell.Install.WantedBy == [ "graphical-session.target" ]
           && c.security.pam.services ? hyprlock
           && c.services.pipewire.enable
           && c.services.pipewire.pulse.enable
@@ -101,6 +106,24 @@ let
     recoveryAutologinRejected = rejected self.nixosConfigurations.vm-desktop {
       services.getty.autologinUser = "kirios";
     } "KiriOS: the desktop recovery console must require login.";
+    duplicateShellRejected =
+      rejected self.nixosConfigurations.vm-desktop
+        {
+          home-manager.users.kirios.programs.quickshell.systemd.enable = lib.mkForce true;
+        }
+        "KiriOS: Kiri Shell requires its single session-bound service; disable the generic Quickshell service.";
+    shellOptOut =
+      let
+        c =
+          (self.nixosConfigurations.vm-desktop.extendModules {
+            modules = [ { home-manager.users.kirios.kirios.desktop.shell.enable = false; } ];
+          }).config;
+        h = c.home-manager.users.kirios;
+      in
+      !(h.systemd.user.services ? kirios-shell)
+      && !h.programs.quickshell.enable
+      && c.programs.hyprland.withUWSM
+      && builtins.isString (builtins.unsafeDiscardStringContext c.system.build.toplevel.drvPath);
     vmLayoutContract = lib.all (
       config:
       let

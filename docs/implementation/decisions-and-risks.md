@@ -1,6 +1,6 @@
 # Decisions, Risks and Deferred Questions
 
-Date: 2026-11-09. This register separates specification decisions from implementation choices still requiring verification. Hardware facts come from recorded runner/VM observations; physical-host facts remain unresolved.
+Date: 2026-11-10. This register separates specification decisions from implementation choices still requiring verification. Hardware facts come from recorded runner/VM observations; physical-host facts remain unresolved.
 
 ## Settled by the Specification
 
@@ -69,7 +69,8 @@ Date: 2026-11-09. This register separates specification decisions from implement
 | ARM sandbox KVM and VM graphics | User-level console acceptance does not establish sandboxed VM checks or Hyprland readiness | [M1-07 acceptance](arm-installer.md) qualifies native console installation only; retain the observed sandbox permission failure and qualify graphics separately |
 | Nested ARM RAM allocation | Lazy allocation repeatedly exceeded preparation limits; the underlying kernel/hypervisor cause is unresolved | The accepted installed harness preallocates the same private 4 GiB through QEMU, preserving all product limits and checks. Keep [ADR 0016](../adr/0016-native-arm-fixed-vm-installer.md) and native evidence with this fixture; qualify other memory setups separately |
 | Intermittent guest readiness | One x86 firmware-only boot and one ARM sentinel-readiness failure were not reproduced | Preserve failed evidence. ARM harness waits for the exact serial, with final identity assertion. The final native suites passed; do not infer an established cause or add blind retries |
-| Upstream first-start desktop UX | Passing sessions still show a Hyprland startup notice and an extra Firefox offline error tab in M2-02 captures | Review against the pinned UWSM/compositor and browser integration in M2-03; preserve real screenshots and do not claim a polished first boot |
+| First-start browser UX | An extra Firefox offline error tab remains visible even with vendor Welcome suppressed and a user-changeable blank homepage default | Continue investigation before the integrated MVP gate; local pages work and the actual captures retain the failure |
+| VM audio logout failure | PipeWire SEGV on logout is present in both earlier accepted M2-02 logs and M2-03 diagnostics; automatic restart is observed | Investigate root cause and explicitly verify audio after fresh login/crash recovery before the integrated MVP gate; no physical-audio claim |
 | Profile/desktop/CLI dependencies cross milestones | Duplicate implementations or nonfunctional onboarding | Early shared read-only CLI and integrated HM foundation; later capability expansion remains gated |
 | Untrusted profile or privileged control input | Code execution, path traversal or escalation | Restricted manifests, known option/package mappings, narrow authorization and adversarial tests |
 | Rebuild/rollback mistaken for data recovery | User files or mutable service data can be lost | Off-host backups and tested recovery; document generation/snapshot limits |

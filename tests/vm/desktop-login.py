@@ -180,6 +180,10 @@ machine.wait_until_succeeds("test \"$(cat /proc/sys/kernel/random/boot_id)\" != 
 greeter()
 session_pid = login()
 machine.succeed(user("test -d ~/Documents/created-in-thunar; grep -qx terminal-ready ~/Documents/terminal-ready; grep -qx tty-recovery ~/Documents/tty-recovery; grep -qx sudo-recovered ~/Documents/sudo-recovered"))
+# Session readiness precedes the first shell frame in the software-rendered VM.
+machine.wait_for_unit("kirios-shell.service", user="kirios")
+machine.wait_until_succeeds(app("hyprctl -j layers | jq -e '[.[][][][]? | objects | select(.namespace? == \"kirios-panel\")] | length == 1'"), timeout=45)
+machine.sleep(2)
 machine.screenshot("05-reboot-login")
 machine.send_key("meta_l-shift-e")
 greeter(session_pid)
@@ -204,12 +208,13 @@ evidence = {
         "password login succeeds after compositor failure",
         "TTY2 password login works with greetd stopped; password sudo restarts greeter",
         "UEFI reboot preserves runtime credential and user files; requires fresh greeter login",
+        "reboot login starts one Kiri Shell panel before its rendered framebuffer capture",
     ],
     "limitations": [
         "Test driver root control channel and shared Nix store are instrumentation",
         "Text greeter, not a compositor-dependent graphical login screen",
         "Virtio/llvmpipe only; physical GPU and ARM graphics unqualified",
-        "Fresh ISO desktop integration, Kiri Shell and Secure Boot remain pending",
+        "Fresh ISO desktop integration and Secure Boot remain pending; detailed Kiri Shell interactions have a separate check",
     ],
 }
 Path(machine.out_dir, "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")

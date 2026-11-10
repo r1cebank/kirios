@@ -51,8 +51,11 @@ preferences and documents stay writable under the user account. No Git account
 or external asset download is needed to open these applications. The browser
 package follows NixOS updates; keep the supported-release maintenance cadence.
 The immutable `OverrideFirstRunPage = ""` policy suppresses vendor Welcome
-navigation; it does not make the user profile read-only. Captured startup and
-extra offline-tab UI follow-ups are recorded for M2-03 in the acceptance report.
+navigation; it does not make the user profile read-only. The startup watchdog
+advisory was audited for M2-03; the upstream log warning remains. An extra offline
+error tab is still observed. See [Kiri Shell acceptance](../../tests/reports/2026-11-09-m2-03-acceptance.md)
+for actual captures and the remaining browser/audio follow-ups before the
+integrated MVP gate.
 
 ## Manual session and recovery
 
@@ -65,6 +68,7 @@ uwsm start -F -- /run/current-system/sw/bin/Hyprland
 
 | Binding | Action |
 |---|---|
+| Super + Space | Toggle Kiri Shell application launcher |
 | Super + Enter | Foot terminal through `uwsm app` |
 | Super + E | Thunar file manager through `uwsm app` |
 | Super + B | Firefox browser through `uwsm app` |
@@ -80,7 +84,8 @@ input restores display power. The before-sleep hook requests a lock and the
 after-sleep hook restores display power. Suspend/resume safety needs separate
 end-to-end qualification before a physical laptop claim. There is no compositor
 autologin or automatic restart loop in the product module. Use a TTY for recovery
-if graphics fail. Kiri Shell UI belongs to M2-03.
+if graphics fail. [Kiri Shell](kiri-shell.md) now provides the M2-03 background,
+panel and launcher; mutable preferences remain M2-04.
 
 ## VM acceptance
 
@@ -115,7 +120,7 @@ activation, audio service/sink discovery, lock/PAM unlock, the actual unchanged
 five-minute idle policy, DPMS requests, session stop/restart
 and password-authenticated TTY recovery. Export only reviewed screenshots and
 sanitized evidence, keeping raw logs in ignored artifacts. Fresh ISO installation
-with desktop, Quickshell, mutable preferences and `kirictl doctor` remain the
+with the tested desktop/Kiri Shell, mutable preferences and `kirictl doctor` remains the
 later M2 MVP gate. Secure Boot remains unsupported.
 
 The separate `desktop-login-vm` check exercises the default text greeter, wrong

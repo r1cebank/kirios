@@ -118,6 +118,9 @@
         kirictl = mkTools system;
         kirios-setup = mkTools system;
         vm-format-script = (mkLayout system).config.system.build.format;
+        kirios-shell = import ./desktop/quickshell/package.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+        };
       });
 
       nixosConfigurations = {
@@ -206,6 +209,8 @@
                 shfmt -d ${./tests/vm/plan-check.sh}
                 shellcheck ${./tests/vm/format-check.sh}
                 shfmt -d ${./tests/vm/format-check.sh}
+                shellcheck ${./desktop/session/stop.sh}
+                shfmt -d ${./desktop/session/stop.sh}
                 touch "$out"
               '';
           workflow =
@@ -241,6 +246,9 @@
           desktop-vm = pkgs.testers.runNixOSTest (import ./tests/vm/desktop.nix { inherit self; });
           desktop-login-vm = pkgs.testers.runNixOSTest (
             import ./tests/vm/desktop-login.nix { inherit self; }
+          );
+          desktop-shell-vm = pkgs.testers.runNixOSTest (
+            import ./tests/vm/desktop-shell.nix { inherit self; }
           );
 
         }

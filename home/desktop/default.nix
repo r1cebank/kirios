@@ -6,17 +6,63 @@
 }:
 let
   cfg = config.kirios.desktop;
+  shell = import ../../desktop/quickshell/package.nix { inherit pkgs; };
+  stopSession = pkgs.writeShellApplication {
+    name = "kirios-session-stop";
+    runtimeInputs = [
+      pkgs.uwsm
+      pkgs.coreutils
+    ];
+    text = builtins.readFile ../../desktop/session/stop.sh;
+  };
 in
 {
   options.kirios.desktop.enable = lib.mkEnableOption "Kiri Desktop user defaults";
+  options.kirios.desktop.shell.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Start Kiri Shell with the graphical session.";
+  };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = !cfg.shell.enable || !config.programs.quickshell.systemd.enable;
+        message = "KiriOS: Kiri Shell requires its single session-bound service; disable the generic Quickshell service.";
+      }
+    ];
     home.packages = with pkgs; [
       foot
       wl-clipboard
       grim
       slurp
     ];
+
+    programs.quickshell = lib.mkIf cfg.shell.enable {
+      enable = true;
+      configs.kirios = "${shell}/share/kirios-shell";
+      activeConfig = "kirios";
+      # The upstream service lacks stop propagation and has a generic name.
+      # Keep one namespaced service with an explicit UWSM lifetime below.
+      systemd.enable = false;
+    };
+    systemd.user.services.kirios-shell = lib.mkIf cfg.shell.enable {
+      Unit = {
+        Description = "Kiri Shell panel and launcher";
+        After = [ "graphical-session.target" ];
+        Requisite = [ "graphical-session.target" ];
+        PartOf = [ "graphical-session.target" ];
+        StartLimitIntervalSec = 30;
+        StartLimitBurst = 3;
+      };
+      Service = {
+        ExecStart = "${lib.getExe pkgs.quickshell} --config kirios --no-duplicate";
+        Restart = "on-failure";
+        RestartSec = 2;
+        Environment = [ "QT_QUICK_CONTROLS_STYLE=Basic" ];
+      };
+      Install.WantedBy = [ "graphical-session.target" ];
+    };
 
     wayland.windowManager.hyprland = {
       enable = true;
@@ -45,17 +91,23 @@ in
           disable_hyprland_logo = true;
           disable_splash_rendering = true;
           background_color = "0x1e1e2e";
+          # The locked watchdog restarts crashed compositors in safe mode.
+          # UWSM instead ends the session and returns to password login.
+          # Suppress only this advisory; the upstream warning remains in logs.
+          disable_watchdog_warning = true;
         };
-        bind = [
-          "SUPER, Return, exec, uwsm app -- ${lib.getExe pkgs.foot}"
-          "SUPER, E, exec, uwsm app -- /run/current-system/sw/bin/thunar"
-          "SUPER, B, exec, uwsm app -- /run/current-system/sw/bin/firefox"
-          "SUPER, Q, killactive,"
-          "SUPER, F, fullscreen,"
-          "SUPER, L, exec, loginctl lock-session"
-          "SUPER SHIFT, E, exec, uwsm stop"
-          ''SUPER SHIFT, S, exec, ${lib.getExe pkgs.grim} -g "$(${lib.getExe pkgs.slurp})" - | ${pkgs.wl-clipboard}/bin/wl-copy --type image/png''
-        ];
+        bind =
+          lib.optional cfg.shell.enable "SUPER, Space, exec, ${lib.getExe pkgs.quickshell} --config kirios ipc call launcher toggle"
+          ++ [
+            "SUPER, Return, exec, uwsm app -- ${lib.getExe pkgs.foot}"
+            "SUPER, E, exec, uwsm app -- /run/current-system/sw/bin/thunar"
+            "SUPER, B, exec, uwsm app -- /run/current-system/sw/bin/firefox"
+            "SUPER, Q, killactive,"
+            "SUPER, F, fullscreen,"
+            "SUPER, L, exec, loginctl lock-session"
+            "SUPER SHIFT, E, exec, ${lib.getExe stopSession}"
+            ''SUPER SHIFT, S, exec, ${lib.getExe pkgs.grim} -g "$(${lib.getExe pkgs.slurp})" - | ${pkgs.wl-clipboard}/bin/wl-copy --type image/png''
+          ];
       };
     };
 

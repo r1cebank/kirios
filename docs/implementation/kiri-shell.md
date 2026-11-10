@@ -1,0 +1,87 @@
+# Kiri Shell development
+
+M2-03 adds a packaged Quickshell background, top bar, clock, lock action and
+searchable application launcher to the opt-in desktop.
+[Native x86 UEFI acceptance](../../tests/reports/2026-11-09-m2-03-acceptance.md)
+passed, including real mouse/keyboard launch, lock/PAM unlock and session/service
+cleanup. This does not enable the desktop on the fixed M1 installer targets.
+
+## Ownership and recovery
+
+The QML lives in `desktop/quickshell/ui/`; `package.nix` exposes it through
+`packages.<system>.kirios-shell`. Home Manager installs an immutable named
+`quickshell/kirios` configuration and enables one `kirios-shell.service`.
+The service follows UWSM's `graphical-session.target`: it starts with login,
+stops with logout, refuses a start without a graphical session and limits
+repeated failure restarts. The generic `quickshell.service` is disabled and
+rejected when Kiri Shell is enabled. There is no `exec-once` copy of the shell.
+
+Super+Space or the top-bar Applications button opens the launcher. Search by
+name, generic name or keywords, select with Up/Down, and press Enter or click an
+entry. Escape or Close dismisses it. Search text is never a command. The
+selected desktop entry is passed as one argument to `uwsm app`, so UWSM owns
+its application unit independently of the shell. User-installed desktop files
+have the ordinary same-user application trust; nothing here runs as root.
+
+The Lock button uses the existing logind/Hypridle/Hyprlock path. The launcher
+overlay itself provides no authentication or session-lock security.
+
+During a running desktop, the account can diagnose and restart the shell:
+
+```sh
+systemctl --user status kirios-shell.service
+journalctl --user -b -u kirios-shell.service
+systemctl --user restart kirios-shell.service
+```
+
+An explicit stop remains stopped until the user starts the shell or logs in
+again. Super+Enter, Super+E, Super+B and the independent Ctrl+Alt+F2 password
+console remain available. After a repeated-failure rate limit, investigate the
+journal before `systemctl --user reset-failed kirios-shell.service` and a new
+start. Disabling `home-manager.users.<account>.kirios.desktop.shell.enable`
+retains Hyprland and the existing app bindings.
+
+Super+Shift+E uses an internal unprivileged helper to call `uwsm stop`. The
+pinned UWSM can refuse logout while a portal startup job is pending. Only the
+explicit `TransactionIsDestructive` error is retried, at most five attempts
+one second apart. Other errors fail immediately with their original status;
+exhaustion leaves an error in the user journal for recovery-console diagnosis.
+This helper is a store implementation detail, not another public CLI.
+
+## Assets and state
+
+The original CC0 geometric background and its license ship alongside QML. The
+system supplies DejaVu Sans; no image/font download or Git account is needed.
+Visuals are replaceable development styling. No logo or final palette is
+approved. Background and top bar are instantiated per screen; multi-monitor
+interaction and scaling still need runtime qualification beyond the VM fixture.
+
+This slice installs immutable shell defaults only. M2-04 will add user-owned
+`$XDG_CONFIG_HOME/kirios/preferences.json`, validation, atomic updates and
+persistence tests. Do not edit the Home Manager store symlink or mistake it
+for the future mutable preference store.
+
+## Validation
+
+From a synchronized native x86 Linux job, with build outputs outside source:
+
+```sh
+nix --extra-experimental-features 'nix-command flakes' build \
+  --keep-failed --no-write-lock-file --no-link --print-out-paths -L \
+  --max-jobs 1 --cores 4 path:.#checks.x86_64-linux.desktop-shell-vm
+```
+
+The instrumented QEMU/KVM guest boots UEFI/Limine, sets its test password only
+at runtime, logs in through the product greeter and disables guest networking.
+The test exercises actual launcher keyboard input, mapped Foot/Thunar/Firefox,
+independent app units, literal no-result input, explicit stop/start, real shell
+SIGKILL/restart, logout while portal startup is deliberately held open,
+compositor-crash cleanup, plus fresh password login.
+Actual framebuffer captures and reviewed small evidence belong in the acceptance
+report. Both architectures must evaluate; ARM graphics and physical GPU support
+remain separate from this native x86 software-rendering fixture.
+
+See [ADR 0019](../adr/0019-kiri-shell-session-and-launcher.md) for the upstream
+service gap, desktop-entry contract and audited watchdog warning decision.
+Fresh-ISO desktop installation, mutable preferences, Welcome/doctor and Secure
+Boot remain later gates.

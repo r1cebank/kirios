@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-09",
+  "acceptedDate": "2026-11-10",
+  "acceptedTimezone": "Asia/Tokyo",
+  "milestone": "M2-03",
+  "status": "passed",
+  "scope": "Opt-in native x86 instrumented UEFI Kiri Shell; both architectures evaluated; fresh ISO desktop integration pending",
+  "baseGitRevision": "77b6bebd3afa01dbf773ef77433e5969dcfc2c3b",
+  "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+  "runtime": {
+    "job": "fe8d4cc84e024569ac08b04dfbfd29cd",
+    "snapshot": "d6018488504591d86ed744cd845f6fb8d33b1fc154c09301dec630dea84c5ca2",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-09T12:26:10.827626+00:00",
+    "finishedAt": "2026-11-09T12:32:53.122245+00:00",
+    "sourceNarHash": "sha256-tR0gz+zsjUQYDsHWKjoV/oxI3wo4O7fiq4nf41iro34=",
+    "outputs": [
+      "/nix/store/qaz84fh7c2ly4xnq2jqc3n1fdf81jg54-kirios-evaluation.json",
+      "/nix/store/c85wbb06i658y9772v8hyyszxyams3cg-vm-test-run-kirios-desktop-shell"
+    ],
+    "testedManifestSha256": "d6018488504591d86ed744cd845f6fb8d33b1fc154c09301dec630dea84c5ca2",
+    "acceptance": {
+      "schemaVersion": 1,
+      "passed": true,
+      "architecture": "x86_64-linux",
+      "instrumentedTestVm": true,
+      "freshIsoInstallationTested": false,
+      "tests": [
+        "password login automatically starts one unprivileged Kiri Shell service",
+        "actual background and exclusive top panel render offline",
+        "keyboard launcher opens, searches, accepts and dismisses; empty results stay safe",
+        "panel mouse button opens launcher; selection keys and Enter launch Foot",
+        "panel mouse lock uses Hyprlock and runtime-password PAM unlock",
+        "shell-like query remains literal and does not execute",
+        "launcher opens real Foot, Thunar and Firefox via UWSM app units",
+        "explicit shell stop stays stopped; terminal fallback and existing apps work",
+        "shell start and SIGKILL recovery preserve compositor and applications",
+        "logout stops shell; inactive session refuses shell start; new login starts one panel",
+        "product logout tolerates a deliberately delayed activating portal transaction",
+        "compositor SIGKILL returns to greeter and removes shell until password login",
+        "no QML load, reference or type errors in shell journal"
+      ],
+      "limitations": [
+        "native x86 virtio/llvmpipe test fixture only; ARM graphics unqualified",
+        "fresh ISO desktop integration and Secure Boot remain pending",
+        "mutable preferences, notifications and richer widgets are later work"
+      ]
+    },
+    "observedLogoutTransactionConflicts": 3
+  },
+  "validation": {
+    "job": "3d4c39d3dddb4b3e977097ef12acb98b",
+    "snapshot": "d6018488504591d86ed744cd845f6fb8d33b1fc154c09301dec630dea84c5ca2",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-09T12:32:53.183093+00:00",
+    "finishedAt": "2026-11-09T12:50:51.863944+00:00",
+    "sourceNarHash": "sha256-tR0gz+zsjUQYDsHWKjoV/oxI3wo4O7fiq4nf41iro34=",
+    "outputs": [
+      "/nix/store/ddwl8zvpfj7rlvsaz399jcn6wwvdigvi-kirios-format",
+      "/nix/store/qaz84fh7c2ly4xnq2jqc3n1fdf81jg54-kirios-evaluation.json",
+      "/nix/store/m3vgxc5blj7rdwi5nl5ayny3pgsh7wh5-vm-test-run-kirios-desktop",
+      "/nix/store/8z8l040acpnj8wmzylxzaw4f1w4aqsv9-vm-test-run-kirios-desktop-login"
+    ],
+    "evaluation": {
+      "armExperimentalRejected": true,
+      "armInstallerBoundary": true,
+      "armNvidiaRejected": true,
+      "armSafeDefaults": true,
+      "armSmokeCheck": true,
+      "armSteamRejected": true,
+      "baselineChangeRejected": true,
+      "desktopOptIn": true,
+      "desktopProfiles": true,
+      "duplicateSessionRejected": true,
+      "duplicateShellRejected": true,
+      "greeterAutologinRejected": true,
+      "installedVmContract": true,
+      "installerDefaults": true,
+      "installerPaths": [
+        "/nix/store/n60w52di2qm9q0q30rb7h314s68rmsa8-kirios-installer-x86_64.iso.drv",
+        "/nix/store/aqpzqs1rl2w60321pz3k3cd70pzvibpa-kirios-installer-aarch64.iso.drv"
+      ],
+      "lockedAccounts": true,
+      "paths": {
+        "arm-vm": "/nix/store/sssja1vhzr9ppjpyjv9n2ia3ayfidzdk-nixos-system-kirios-arm-vm-26.05.20261105.c56a87d.drv",
+        "thinkstation": "/nix/store/3abbflyvzhcr109b5g1bnp4a576x2dxv-nixos-system-kirios-thinkstation-26.05.20261105.c56a87d.drv",
+        "vm-test": "/nix/store/lccbv7650njpm8c96wiln15w07c7pzr2-nixos-system-kirios-vm-26.05.20261105.c56a87d.drv",
+        "xps": "/nix/store/a3zr7gflaf4y123i68xspqd8mqp2d3mm-nixos-system-kirios-xps-26.05.20261105.c56a87d.drv"
+      },
+      "recoveryAutologinRejected": true,
+      "shellOptOut": true,
+      "unknownX86NvidiaRejected": true,
+      "unknownX86SteamRejected": true,
+      "vmFormatArchitectureGate": true,
+      "vmInstallArchitectureGate": true,
+      "vmLayoutContract": true
+    },
+    "manualSessionRegression": {
+      "schemaVersion": 1,
+      "passed": true,
+      "architecture": "x86_64-linux",
+      "boot": "QEMU/KVM UEFI with Limine; no direct kernel boot",
+      "graphics": "virtio VGA; renderer details in systeminfo.txt and eglinfo.txt",
+      "drm": {
+        "cards": [
+          {
+            "node": "/dev/dri/card1",
+            "driver": "virtio-pci"
+          }
+        ],
+        "renderNodes": [
+          "/dev/dri/renderD128"
+        ]
+      },
+      "instrumentedTestVm": true,
+      "freshIsoInstallationTested": false,
+      "tests": [
+        "UWSM owns graphical session without HM session target",
+        "Hyprland configuration accepted and monitor rendered",
+        "product terminal binding and Xwayland client mapped",
+        "clipboard round trip and grim screenshot",
+        "session D-Bus portal activation with Hyprland and GTK backends",
+        "PipeWire, Pulse compatibility and WirePlumber with virtual HDA sink",
+        "logind lock via hypridle, wrong password refused, PAM unlock",
+        "unchanged five-minute idle policy locks and PAM unlocks; DPMS requests succeed",
+        "session stop removes idle service; session starts again",
+        "TTY2 password login and recovery command"
+      ],
+      "limitations": [
+        "Test-only root control channel; console login uses runtime password",
+        "Virtual audio backend discards samples; no physical playback claim",
+        "No greeter, Quickshell, physical GPU, ARM graphics or Secure Boot qualification",
+        "Ten-minute display-off timer, suspend/resume and portal screen sharing not yet exercised"
+      ]
+    },
+    "passwordLoginRegression": {
+      "schemaVersion": 1,
+      "passed": true,
+      "architecture": "x86_64-linux",
+      "boot": "QEMU/KVM UEFI with Limine; no direct kernel boot",
+      "instrumentedTestVm": true,
+      "freshIsoInstallationTested": false,
+      "tests": [
+        "locked initial account; runtime-only password; wrong greeter password rejected",
+        "greetd/tuigreet password login starts one UWSM Hyprland session",
+        "product Foot binding creates user-owned file",
+        "product Thunar binding and GUI folder creation",
+        "product Firefox binding renders a local HTML page with network disabled",
+        "product logout returns to password greeter and stops idle service",
+        "SIGKILL compositor returns to greeter without automatic session relaunch",
+        "password login succeeds after compositor failure",
+        "TTY2 password login works with greetd stopped; password sudo restarts greeter",
+        "UEFI reboot preserves runtime credential and user files; requires fresh greeter login"
+      ],
+      "limitations": [
+        "Test driver root control channel and shared Nix store are instrumentation",
+        "Text greeter, not a compositor-dependent graphical login screen",
+        "Virtio/llvmpipe only; physical GPU and ARM graphics unqualified",
+        "Fresh ISO desktop integration, Kiri Shell and Secure Boot remain pending"
+      ]
+    },
+    "originalRegressionScopeNote": "The retained older login evidence labels Kiri Shell as pending in its historical scope. Current shell coverage is in runtime and rebootVisualFollowup, whose updated evidence supersedes that label.",
+    "unchangedM1InstalledSystems": {
+      "passed": true,
+      "targets": {
+        "arm": "/nix/store/sd427cw81s35xww5jk7arb1hfdiciwvn-nixos-system-kirios-vm-kirios-installed",
+        "armRecovery": "/nix/store/n4c2m3gsg1fwydirzgggizrgxjgq66yh-nixos-system-kirios-vm-kirios-initial-recovery",
+        "x86": "/nix/store/s53b7qcg1fsiixa5a4jizswvcpidbpg6-nixos-system-kirios-vm-kirios-installed",
+        "x86Recovery": "/nix/store/94vkx0mdhwysab9gmjh09h1anap9xcag-nixos-system-kirios-vm-kirios-initial-recovery"
+      },
+      "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6"
+    }
+  },
+  "rebootVisualFollowup": {
+    "job": "0a5c82a268e34f7e92f1e2126b5261c9",
+    "snapshot": "32278255f8e5ae24ca77bd8406fd9158bcacfec759ccb21e7d1d197a2fb046d2",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-10T00:26:30.617747+00:00",
+    "finishedAt": "2026-11-10T00:30:08.982782+00:00",
+    "sourceNarHash": "sha256-F2MX8kyb2xMBo4IOGH3uaKNE16zDiwatJz5lqSLPCtk=",
+    "outputs": [
+      "/nix/store/0g6vhyzdg6ldw2g11dn68iqny01xdg6p-vm-test-run-kirios-desktop-login"
+    ],
+    "testedManifestSha256": "32278255f8e5ae24ca77bd8406fd9158bcacfec759ccb21e7d1d197a2fb046d2",
+    "acceptance": {
+      "schemaVersion": 1,
+      "passed": true,
+      "architecture": "x86_64-linux",
+      "boot": "QEMU/KVM UEFI with Limine; no direct kernel boot",
+      "instrumentedTestVm": true,
+      "freshIsoInstallationTested": false,
+      "tests": [
+        "locked initial account; runtime-only password; wrong greeter password rejected",
+        "greetd/tuigreet password login starts one UWSM Hyprland session",
+        "product Foot binding creates user-owned file",
+        "product Thunar binding and GUI folder creation",
+        "product Firefox binding renders a local HTML page with network disabled",
+        "product logout returns to password greeter and stops idle service",
+        "SIGKILL compositor returns to greeter without automatic session relaunch",
+        "password login succeeds after compositor failure",
+        "TTY2 password login works with greetd stopped; password sudo restarts greeter",
+        "UEFI reboot preserves runtime credential and user files; requires fresh greeter login",
+        "reboot login starts one Kiri Shell panel before its rendered framebuffer capture"
+      ],
+      "limitations": [
+        "Test driver root control channel and shared Nix store are instrumentation",
+        "Text greeter, not a compositor-dependent graphical login screen",
+        "Virtio/llvmpipe only; physical GPU and ARM graphics unqualified",
+        "Fresh ISO desktop integration and Secure Boot remain pending; detailed Kiri Shell interactions have a separate check"
+      ]
+    }
+  },
+  "versions": {
+    "firefox": "159.0.1",
+    "foot": "1.27.0",
+    "greetd": "0.10.3",
+    "hyprland": "0.55.4",
+    "linux": "6.18.60",
+    "qemu": "10.2.4",
+    "qt": "6.11.2",
+    "quickshell": "0.3.0",
+    "thunar": "4.20.9",
+    "tuigreet": "0.11.1",
+    "uwsm": "0.26.4"
+  },
+  "screenshots": {
+    "01-kiri-desktop.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-03/01-kiri-desktop.png",
+      "sha256": "00c767ce92fd8d8aec1ea1758d9bd39150ca89b4a8453da336258831533f708d",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "fe8d4cc84e024569ac08b04dfbfd29cd"
+    },
+    "02-applications.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-03/02-applications.png",
+      "sha256": "175d79d71342fb88ae562004a5d83fe4820d4efb5177f2d52d71d432e4c6eee5",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "fe8d4cc84e024569ac08b04dfbfd29cd"
+    },
+    "03-no-results.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-03/03-no-results.png",
+      "sha256": "d06873f9e1b0675fcd8c458369f8c7d1bdd33b9aae9d1412f060ad3d4141540c",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "fe8d4cc84e024569ac08b04dfbfd29cd"
+    },
+    "04-launched-apps.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-03/04-launched-apps.png",
+      "sha256": "bf1d5763063048aa0229a44a39e03653f11c493f36fff10dfdfd5bca5db06ba9",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "fe8d4cc84e024569ac08b04dfbfd29cd"
+    },
+    "05-shell-stopped-recovery.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-03/05-shell-stopped-recovery.png",
+      "sha256": "04ee89b705154597471039f4ffa8d7d6a9e3a8b4cace893f3e8cc79c3ca92ab4",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "fe8d4cc84e024569ac08b04dfbfd29cd"
+    },
+    "06-shell-restarted.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-03/06-shell-restarted.png",
+      "sha256": "0a751385a5d6454a6a52b24ad69f1803ded61122677dfccf06f7d9b054790a61",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "fe8d4cc84e024569ac08b04dfbfd29cd"
+    },
+    "07-second-login.png": {
+      "path": "tests/reports/screenshots/2026-11-09/m2-03/07-second-login.png",
+      "sha256": "e7d296e65ac8ee8c96b85195f8f0a2ffa68ebe42cf02efedfc1460cfacd1117d",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "fe8d4cc84e024569ac08b04dfbfd29cd"
+    },
+    "reboot-panel.png": {
+      "path": "tests/reports/screenshots/2026-11-10/m2-03/01-reboot-panel.png",
+      "sha256": "1eeb2133cd542649e0fac01c16cd16b4fb93ccb758bd83efed8d83f51386d3d9",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "0a5c82a268e34f7e92f1e2126b5261c9",
+      "sourceFilename": "05-reboot-login.png"
+    }
+  },
+  "validationSourceComparison": {
+    "differentFiles": [],
+    "sameProductAndRegressionSources": true,
+    "difference": "None. Full runtime and validation use the same frozen source manifest and NAR hash."
+  },
+  "rebootVisualSourceComparison": {
+    "differentExistingFiles": [
+      "docs/adr/0019-kiri-shell-session-and-launcher.md",
+      "tests/vm/desktop-login.py"
+    ],
+    "addedFiles": [
+      "tests/reports/screenshots/2026-11-09/m2-03/01-kiri-desktop.png",
+      "tests/reports/screenshots/2026-11-09/m2-03/02-applications.png",
+      "tests/reports/screenshots/2026-11-09/m2-03/03-no-results.png",
+      "tests/reports/screenshots/2026-11-09/m2-03/04-launched-apps.png",
+      "tests/reports/screenshots/2026-11-09/m2-03/05-shell-stopped-recovery.png",
+      "tests/reports/screenshots/2026-11-09/m2-03/06-shell-restarted.png",
+      "tests/reports/screenshots/2026-11-09/m2-03/07-second-login.png"
+    ],
+    "sameProductSources": true,
+    "difference": "Only the existing login/reboot test changed executable source: await the shell unit, one panel layer and first frame before capture; extend its evidence/scope labels. Runtime password/login helper is identical. One ADR link and seven original reviewed captures also differ."
+  },
+  "sourceComparison": {
+    "referenceJob": "0a5c82a268e34f7e92f1e2126b5261c9",
+    "testedFiles": 229,
+    "unchangedTestedFiles": 218,
+    "changedAfterTests": [
+      "README.md",
+      "docs/15-delivery-roadmap.md",
+      "docs/adr/0019-kiri-shell-session-and-launcher.md",
+      "docs/implementation/README.md",
+      "docs/implementation/backlog.md",
+      "docs/implementation/decisions-and-risks.md",
+      "docs/implementation/desktop.md",
+      "docs/implementation/kiri-shell.md",
+      "docs/implementation/plan.md",
+      "docs/implementation/ui-capture.md",
+      "tests/reports/README.md"
+    ],
+    "addedAfterTests": [
+      "tests/reports/2026-11-09-m2-03-acceptance.md",
+      "tests/reports/evidence/2026-11-09-m2-03-acceptance.json",
+      "tests/reports/screenshots/2026-11-10/m2-03/01-reboot-panel.png"
+    ],
+    "documentationAndEvidenceOnly": true
+  },
+  "security": {
+    "credentialsGeneratedOnlyAtRuntime": true,
+    "passwordKeyboardLoggingDisabled": true,
+    "noHostBlockDevices": true,
+    "shellRunsAsDesktopUser": true,
+    "searchTextExecutedAsCommand": false,
+    "newPrivilegedApi": false,
+    "productAutologin": false,
+    "testDriverRootChannel": true,
+    "testStoreShares": true,
+    "secureBootQualified": false
+  },
+  "evidenceSanitization": "Selected status, evaluation and runtime results, package versions, original visually reviewed framebuffer captures and artifact hashes. Raw journals, private runner addresses, credentials and mutable VM images excluded."
+}

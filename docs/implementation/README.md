@@ -1,12 +1,12 @@
 # KiriOS Implementation Planning
 
-Last updated: 2026-11-09. Status: M0 and M1-01 through M1-07 passed for the fixed disposable VM fixtures. Native x86_64 and ARM64 console installation, installed Limine boots, EFI repair and failure/interruption diagnosis are accepted. M2-01 also passed an opt-in native x86 UEFI desktop session with virtio/llvmpipe, actual idle lock/PAM unlock and TTY recovery. M2-02 also passed its password greeter, offline basic apps, compositor crash/TTY/password sudo recovery and UEFI reboot with persistent user files. General installation, resume and the integrated desktop MVP remain pending.
+Last updated: 2026-11-10. Status: M0 and M1-01 through M1-07 passed for the fixed disposable VM fixtures. Native x86_64 and ARM64 console installation, installed Limine boots, EFI repair and failure/interruption diagnosis are accepted. M2-01 also passed an opt-in native x86 UEFI desktop session with virtio/llvmpipe, actual idle lock/PAM unlock and TTY recovery. M2-02 also passed its password greeter, offline basic apps, compositor crash/TTY/password sudo recovery and UEFI reboot with persistent user files. M2-03 also passed Kiri Shell rendering, offline app launching, lock and session/service recovery. General installation, resume and the integrated desktop MVP remain pending.
 
 ## Read and Resume
 
 1. Read [AGENTS.md](../../AGENTS.md), then [the implementation plan](plan.md).
 2. Read [the Mac/Linux development workflow](development-workflow.md), then check prerequisites and [the open decisions](decisions-and-risks.md).
-3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-06 journal/failure/interruption acceptance and native M1-07 ARM installation/boot/repair/failure acceptance are recorded. [M2-01 desktop acceptance](../../tests/reports/2026-11-09-m2-01-acceptance.md) passed; [M2-02 greeter/apps acceptance](../../tests/reports/2026-11-09-m2-02-acceptance.md) also passed. M2-03 is next.
+3. Read [the accepted maintenance policy](maintenance-model.md) and [current backlog](backlog.md). M1-06 journal/failure/interruption acceptance and native M1-07 ARM installation/boot/repair/failure acceptance are recorded. [M2-01 desktop acceptance](../../tests/reports/2026-11-09-m2-01-acceptance.md) passed; [M2-02 greeter/apps acceptance](../../tests/reports/2026-11-09-m2-02-acceptance.md) also passed. [M2-03 Kiri Shell acceptance](../../tests/reports/2026-11-09-m2-03-acceptance.md) passed. M2-04 is next.
 4. Follow [the validation guide](validation.md); save actual results in [tests/reports](../../tests/reports/README.md).
 5. Update this status and the backlog after each accepted gate. A blocked gate remains incomplete.
 
@@ -15,15 +15,15 @@ Last updated: 2026-11-09. Status: M0 and M1-01 through M1-07 passed for the fixe
 | Area | Observed state |
 |---|---|
 | Source | AGENTS.md, README, 20 numbered specifications, four prompts, six contract/example files, original manifest |
-| Implementation | Pinned foundation, four host templates, integrated Home Manager and real x86 UEFI boot/reboot; development ISO with Rust probe/preflight, source-bound plan validation, terminal consent and fixed disposable-VM Disko formatting through Kiri Setup. Offline fixed-VM installation, credentials, installed/current/previous boot, rescue repair and durable journal/failure/interruption diagnosis accepted; opt-in UWSM/Hyprland desktop accepted in a native x86 VM; password text greeter/basic apps and session/TTY/reboot recovery accepted; general installation/resume, Quickshell and integrated MVP pending |
+| Implementation | Pinned foundation, four host templates, integrated Home Manager and real x86 UEFI boot/reboot; development ISO with Rust probe/preflight, source-bound plan validation, terminal consent and fixed disposable-VM Disko formatting through Kiri Setup. Offline fixed-VM installation, credentials, installed/current/previous boot, rescue repair and durable journal/failure/interruption diagnosis accepted; opt-in UWSM/Hyprland desktop accepted in a native x86 VM; password text greeter/basic apps and session/TTY/reboot recovery accepted; minimal Kiri Shell and offline launcher/recovery accepted; general installation/resume, mutable preferences and integrated MVP pending |
 | Version control | Git initialized on `main`; public repository [r1cebank/kirios](https://github.com/r1cebank/kirios) configured as `origin` on 2026-11-07 |
 | Planning host | Darwin 27.0.0, arm64; an editing environment, not a verified Linux builder |
 | Tools | Git, SSH, Rust/Cargo, Python and Node found; Nix, QEMU, shellcheck, shfmt and nixfmt not found on PATH |
 | Remote Linux candidate | CachyOS x86_64 VM under Proxmox, 8 vCPUs, approximately 16 GiB RAM and 307 GiB free; Nix/QEMU and nested diskless KVM smoke test pass |
 | Remote checkout | `$HOME/Documents/kirios`, cloned from the public repository; user requires the checkout to remain under Documents |
 | Evidence | [M0 acceptance](../../tests/reports/2026-11-07-m0-foundation.md): both-architecture evaluation, negative gates, native checks and real x86 Limine UEFI boot/reboot/network pass; M1-05 now adds actual fixed-VM installation evidence; [M1-01 ISO boot](../../tests/reports/2026-11-07-m1-01-installer-iso.md) also passes |
-| Current gate | [M2-02 acceptance and actual screenshots](../../tests/reports/2026-11-09-m2-02-acceptance.md): real UEFI/Limine password greeter, offline Foot/Thunar/Firefox, compositor crash and independent TTY/password sudo recovery, plus reboot/login with persistent user files. Both architectures evaluate; manual desktop/idle regression passes and M1 closures remain identical. Fresh-ISO desktop integration remains pending |
-| Next action | M2-03: package a minimal Kiri Shell top bar/launcher with one session-bound user service; test app launch, stop/restart and logout cleanup. Review captured upstream startup/first-use UI follow-ups while preserving sole UWSM ownership |
+| Current gate | [M2-03 acceptance and actual screenshots](../../tests/reports/2026-11-09-m2-03-acceptance.md): one user shell service, locally packaged background/top bar, real keyboard/mouse offline launcher, lock/PAM unlock and stop/crash/logout cleanup. Both architectures evaluate; manual desktop/idle and login/reboot regressions pass, M1 closures stay identical. Fresh-ISO desktop integration remains pending |
+| Next action | M2-04: versioned mutable XDG preferences with atomic updates, missing/corrupt fallback, live reload and persistence; preserve immutable/default ownership. Track existing Firefox offline-tab and VM audio logout observations before the integrated MVP gate |
 | Bootloader | Limine 12.5.2 through the locked upstream module; fixed x86 and ARM installed current/previous cold boots and EFI rescue repair accepted. Physical recovery and Secure Boot remain unqualified |
 | Live ISO | Upstream GRUB EFI, UEFI only, Secure Boot must be disabled; local rescue autologin, SSH disabled; offline installation accepted only for the fixed disposable VM |
 
@@ -46,13 +46,14 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 
 ## Suggested Next Request
 
-> Read AGENTS.md, ADRs 0011–0018, the desktop runbook, M2-02 acceptance and backlog. Start M2-03: package a minimal Kiri Shell top bar and launcher, attach one user service to UWSM graphical session lifetime, and test actual app launch, restart and logout cleanup on the accepted native x86 virtio/llvmpipe fixture. Review the captured Hyprland startup notice and extra offline Firefox tab against pinned sources. Keep immutable defaults separate from M2-04 mutable preferences. Preserve ARM console acceptance, Mac source/Git authority, Documents-scoped Linux jobs and Secure Boot as unsupported. The later fresh-ISO desktop gate is still required.
+> Read AGENTS.md, ADRs 0011–0019, the Kiri Shell runbook, M2-03 acceptance and backlog. Start M2-04: define the user-owned versioned XDG preference schema, safe defaults, atomic updates and corrupt-file fallback. Verify live reload and persistence through shell restart, reboot and activation in the disposable native x86 VM. Preserve sole UWSM/service ownership, ARM evaluation, fixed installer boundaries, Mac source/Git authority and Documents-scoped Linux jobs. Secure Boot and fresh-ISO desktop integration remain pending.
 
 ## Planning Documents
 
 | Document | Responsibility |
 |---|---|
 | [Development workflow](development-workflow.md) | Mac source/Git ownership, remote snapshots/jobs, evidence and generated-file retrieval |
+| [Kiri Shell](kiri-shell.md) | M2-03 packaging, launcher, session-bound service, recovery and state ownership |
 | [Desktop session](desktop.md) | M2-01/M2-02 opt-in UWSM/Hyprland, greeter/basic apps, ownership, bindings, real graphics/recovery acceptance and remaining MVP gate |
 | [Foundation operations](foundation.md) | M0 outputs, template/test boundaries and commands |
 | [Development ISO](installer-iso.md) | M1-01 outputs, boot/access policy, Secure Boot limitation and actual-image test |
@@ -82,5 +83,6 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [ADR 0016](../adr/0016-native-arm-fixed-vm-installer.md) | Accepted native ARM fixed-VM installation, bounded closure verification, QMP fixture and runner boundary |
 | [ADR 0017](../adr/0017-desktop-session-ownership.md) | Accepted UWSM session ownership, opt-in desktop and staged VM qualification |
 | [ADR 0018](../adr/0018-password-greeter-and-offline-apps.md) | Password text greeter, named UWSM entry, offline basic applications and independent TTY recovery |
+| [ADR 0019](../adr/0019-kiri-shell-session-and-launcher.md) | Session-bound shell, indexed desktop-entry launching, offline assets and audited watchdog advisory |
 
 The original [delivery roadmap](../15-delivery-roadmap.md) retains the canonical M0-M8 ticket IDs. Update implementation status here and in the backlog, and update its checkboxes only when the corresponding acceptance evidence exists. Do not interpret old agent prompts as authorization to exceed the current request.

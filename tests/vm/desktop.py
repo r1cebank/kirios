@@ -142,7 +142,7 @@ machine.succeed(app("hyprctl dispatch dpms off"))
 machine.succeed(app("hyprctl dispatch dpms on"))
 
 # Stop and restart via the actual user session. No compositor autostart loop.
-machine.succeed(user("uwsm stop"))
+machine.send_key("meta_l-shift-e")
 machine.wait_until_fails(user("systemctl --user is-active graphical-session.target"))
 machine.wait_until_fails("pgrep -u kirios -x hypridle")
 machine.wait_until_tty_matches("1", "kirios@")
@@ -158,7 +158,7 @@ machine.screenshot("03-tty-recovery")
 machine.send_chars("exit\n")
 machine.send_key("ctrl-alt-f1")
 start_session()
-machine.succeed(user("uwsm stop"))
+machine.send_key("meta_l-shift-e")
 machine.wait_until_fails(user("systemctl --user is-active graphical-session.target"))
 
 for name in ["systeminfo.txt", "eglinfo.txt", "audio.txt", "desktop.png"]:
