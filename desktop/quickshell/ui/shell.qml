@@ -8,6 +8,7 @@ import Quickshell.Wayland
 ShellRoot {
     id: root
     property bool launcherOpen: false
+    property bool appearanceOpen: false
     property string query: ""
     readonly property var applications: DesktopEntries.applications.values
         .slice().sort((a, b) => a.name.localeCompare(b.name))
@@ -24,6 +25,7 @@ ShellRoot {
 
     function toggleLauncher() {
         query = "";
+        appearanceOpen = false;
         launcherOpen = !launcherOpen;
     }
 
@@ -42,6 +44,11 @@ ShellRoot {
         function isOpen(): bool { return root.launcherOpen; }
     }
 
+    IpcHandler {
+        target: "appearance"
+        function state(): string { return JSON.stringify({ preferences: Preferences.value, source: Preferences.source, accent: String(Theme.accent), open: root.appearanceOpen }); }
+    }
+
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     Variants {
@@ -54,17 +61,19 @@ ShellRoot {
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "kirios-background"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            color: "#1e1e2e"
+            color: Theme.background
             Image {
                 anchors.fill: parent
                 source: "assets/background.svg"
+                visible: Preferences.value.wallpaper === "geometry"
                 fillMode: Image.PreserveAspectCrop
             }
             Column {
+                visible: Preferences.value.desktopLabelVisible
                 anchors { left: parent.left; bottom: parent.bottom; margins: 44 }
                 spacing: 8
-                Text { text: "KiriOS"; color: "#cdd6f4"; font.family: "DejaVu Sans"; font.pixelSize: 38 }
-                Text { text: "Super + Space  ·  Applications"; color: "#a6adc8"; font.family: "DejaVu Sans"; font.pixelSize: 14 }
+                Text { text: "KiriOS"; color: Theme.text; font.family: Theme.font; font.pixelSize: 38 }
+                Text { text: "Super + Space  ·  Applications"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 14 }
             }
         }
     }
@@ -74,7 +83,7 @@ ShellRoot {
         delegate: PanelWindow {
             required property var modelData
             screen: modelData
-            anchors { top: true; left: true; right: true }
+            anchors { top: Preferences.value.panelPosition === "top"; bottom: Preferences.value.panelPosition === "bottom"; left: true; right: true }
             implicitHeight: 60
             exclusiveZone: 60
             WlrLayershell.namespace: "kirios-panel"
@@ -82,20 +91,89 @@ ShellRoot {
             color: "transparent"
             Rectangle {
                 anchors { fill: parent; margins: 8 }
-                radius: 12
-                color: "#181825"
-                border.color: "#45475a"
+                radius: Theme.radius
+                color: Theme.panel
+                border.color: Theme.border
                 RowLayout {
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                    spacing: 12
-                    Text { text: "KiriOS"; color: "#cdd6f4"; font.family: "DejaVu Sans"; font.pixelSize: 15; font.bold: true }
+                    spacing: Theme.spacing
+                    Text { text: "KiriOS"; color: Theme.accent; font.family: Theme.font; font.pixelSize: 15; font.bold: true }
                     ShellButton { text: "Applications"; onClicked: root.toggleLauncher() }
+                    Text {
+                        visible: Preferences.value.clockVisible && Preferences.value.clockPosition === "left"
+                        text: Qt.formatDateTime(clock.date, "ddd, MMM d  ·  hh:mm")
+                        color: Theme.text; font.family: Theme.font; font.pixelSize: 13
+                    }
                     Item { Layout.fillWidth: true }
-                    Text { text: "Kiri Desktop"; color: "#a6adc8"; font.family: "DejaVu Sans"; font.pixelSize: 13 }
+                    Text { text: "Kiri Desktop"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 13 }
                     Item { Layout.fillWidth: true }
-                    Text { text: Qt.formatDateTime(clock.date, "ddd, MMM d  ·  hh:mm"); color: "#cdd6f4"; font.family: "DejaVu Sans"; font.pixelSize: 13 }
+                    Text { visible: Preferences.value.clockVisible && Preferences.value.clockPosition === "right"; text: Qt.formatDateTime(clock.date, "ddd, MMM d  ·  hh:mm"); color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
+                    ShellButton { text: "Appearance"; onClicked: { root.launcherOpen = false; root.appearanceOpen = !root.appearanceOpen; } }
                     ShellButton { text: "Lock"; onClicked: Quickshell.execDetached(["loginctl", "lock-session"]) }
                 }
+            }
+        }
+    }
+
+    PanelWindow {
+        visible: root.appearanceOpen
+        anchors.top: true
+        margins.top: 100
+        implicitWidth: Math.min(580, screen.width - 32)
+        implicitHeight: 520
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "kirios-appearance"
+        WlrLayershell.keyboardFocus: root.appearanceOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        color: "transparent"
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.panel; radius: Theme.radius
+            border.color: Theme.accent; border.width: 2
+            focus: root.appearanceOpen
+            Keys.onEscapePressed: root.appearanceOpen = false
+            ColumnLayout {
+                anchors { fill: parent; margins: 24 }
+                spacing: Theme.spacing
+                RowLayout {
+                    Text { text: "Appearance"; color: Theme.text; font.family: Theme.font; font.pixelSize: 22; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                    ShellButton { text: "Close · Esc"; onClicked: root.appearanceOpen = false }
+                }
+                Text { text: "Saved for this user. Changes apply immediately."; color: Theme.muted; font.family: Theme.font; font.pixelSize: 13 }
+                Repeater {
+                    model: [
+                        { label: "Accent", field: "accent", values: ["blue", "teal", "amber"] },
+                        { label: "Wallpaper", field: "wallpaper", values: ["geometry", "plain"] },
+                        { label: "Clock visible", field: "clockVisible", values: [true, false] },
+                        { label: "Clock position", field: "clockPosition", values: ["right", "left"] },
+                        { label: "Panel position", field: "panelPosition", values: ["top", "bottom"] },
+                        { label: "Desktop label", field: "desktopLabelVisible", values: [true, false] }
+                    ]
+                    delegate: RowLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Text { text: modelData.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+                        Item { Layout.fillWidth: true }
+                        ShellButton {
+                            text: String(Preferences.value[modelData.field])
+                            enabled: !Preferences.busy
+                            onClicked: {
+                                const options = modelData.values;
+                                const index = options.indexOf(Preferences.value[modelData.field]);
+                                Preferences.set(modelData.field, options[(index + 1) % options.length]);
+                            }
+                        }
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: Preferences.error
+                    visible: text.length > 0
+                    wrapMode: Text.WordWrap
+                    color: Theme.accent; font.family: Theme.font; font.pixelSize: 12
+                }
+                Item { Layout.fillHeight: true }
             }
         }
     }
@@ -124,15 +202,15 @@ ShellRoot {
         Rectangle {
             anchors.fill: parent
             Keys.onEscapePressed: root.launcherOpen = false
-            color: "#181825"
+            color: Theme.panel
             radius: 16
-            border.color: "#89b4fa"
+            border.color: Theme.accent
             border.width: 2
             ColumnLayout {
                 anchors { fill: parent; margins: 24 }
                 spacing: 14
                 RowLayout {
-                    Text { text: "Applications"; color: "#cdd6f4"; font.family: "DejaVu Sans"; font.pixelSize: 22; font.bold: true }
+                    Text { text: "Applications"; color: Theme.text; font.family: Theme.font; font.pixelSize: 22; font.bold: true }
                     Item { Layout.fillWidth: true }
                     ShellButton { text: "Close · Esc"; onClicked: root.launcherOpen = false }
                 }
@@ -142,12 +220,12 @@ ShellRoot {
                     implicitHeight: 44
                     placeholderText: "Search installed applications"
                     Accessible.name: "Search installed applications"
-                    font.family: "DejaVu Sans"
+                    font.family: Theme.font
                     font.pixelSize: 15
-                    color: "#cdd6f4"
-                    placeholderTextColor: "#a6adc8"
+                    color: Theme.text
+                    placeholderTextColor: Theme.muted
                     leftPadding: 12
-                    background: Rectangle { color: "#232334"; radius: 8; border.color: search.activeFocus ? "#89b4fa" : "#45475a" }
+                    background: Rectangle { color: Theme.surface; radius: 8; border.color: search.activeFocus ? Theme.accent : Theme.border }
                     onTextChanged: { root.query = text; results.currentIndex = 0; }
                     Keys.onEscapePressed: root.launcherOpen = false
                     Keys.onDownPressed: results.currentIndex = Math.min(results.count - 1, results.currentIndex + 1)
@@ -173,16 +251,16 @@ ShellRoot {
                         highlighted: results.currentIndex === index
                         Accessible.name: modelData.name
                         onClicked: root.launch(modelData)
-                        background: Rectangle { radius: 8; color: entryDelegate.highlighted || entryDelegate.hovered ? "#313244" : "transparent" }
+                        background: Rectangle { radius: 8; color: entryDelegate.highlighted || entryDelegate.hovered ? Theme.highlight : "transparent" }
                         contentItem: Column {
                             spacing: 5
-                            Text { width: parent.width; text: entryDelegate.modelData.name; color: "#cdd6f4"; font.family: "DejaVu Sans"; font.pixelSize: 15; elide: Text.ElideRight }
-                            Text { width: parent.width; text: entryDelegate.modelData.genericName || entryDelegate.modelData.comment || "Installed application"; color: "#a6adc8"; font.family: "DejaVu Sans"; font.pixelSize: 12; elide: Text.ElideRight }
+                            Text { width: parent.width; text: entryDelegate.modelData.name; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; elide: Text.ElideRight }
+                            Text { width: parent.width; text: entryDelegate.modelData.genericName || entryDelegate.modelData.comment || "Installed application"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 12; elide: Text.ElideRight }
                         }
                     }
-                    Text { anchors.centerIn: parent; visible: results.count === 0; text: "No matching applications"; color: "#a6adc8"; font.family: "DejaVu Sans"; font.pixelSize: 14 }
+                    Text { anchors.centerIn: parent; visible: results.count === 0; text: "No matching applications"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 14 }
                 }
-                Text { text: "↑ ↓  Select     Enter  Open     Esc  Close"; color: "#a6adc8"; font.family: "DejaVu Sans"; font.pixelSize: 12 }
+                Text { text: "↑ ↓  Select     Enter  Open     Esc  Close"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 12 }
             }
         }
     }

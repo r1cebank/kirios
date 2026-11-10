@@ -43,3 +43,21 @@ Stages: network test -> choose theme -> displays/scaling -> optional Git repo/au
 ## UX acceptance
 
 User can alter wallpaper, accent, widget visibility and positions live, quit/restart Quickshell, reboot, and see the same choices; a NixOS rebuild doesn't silently erase them.
+
+## M2-04 implementation scope
+
+The [runtime preference implementation](implementation/preferences.md) provides
+shared immutable tokens and a strictly validated, user-owned JSON document for
+live shell accent, bundled wallpaper and panel/widget visibility/positions.
+[ADR 0020](adr/0020-runtime-preferences-and-theme-tokens.md) records atomic updates,
+corrupt/future-file preservation and the separate native persistence gate.
+Hyprland, Hyprlock and Foot consume declarative baseline tokens; live GTK/Qt,
+greeter and arbitrary wallpaper import remain future integrations.
+
+## Visual design timing
+
+Start the [visual and motion design plan](implementation/desktop-design.md)
+alongside M2-05. Define the visual direction and component states first; implement
+one animated prototype after the fresh-ISO desktop gate. Expand useful widgets
+in working slices, with Performance Center controls tied to M5 backend readiness.
+Current development styling is not the approved final product theme.

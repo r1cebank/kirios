@@ -52,6 +52,9 @@ in
       }
     ];
 
+    environment.etc."xdg/kirios/defaults.json".source = ../../desktop/theme/defaults.json;
+    environment.etc."xdg/kirios/tokens.json".source = ../../desktop/theme/tokens.json;
+
     programs.hyprland = {
       enable = true;
       withUWSM = true;

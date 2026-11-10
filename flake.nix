@@ -250,6 +250,9 @@
           desktop-shell-vm = pkgs.testers.runNixOSTest (
             import ./tests/vm/desktop-shell.nix { inherit self; }
           );
+          desktop-preferences-vm = pkgs.testers.runNixOSTest (
+            import ./tests/vm/desktop-preferences.nix { inherit self; }
+          );
 
         }
       );

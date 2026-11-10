@@ -21,7 +21,7 @@ Home Manager owns immutable Hyprland, lock and idle defaults. The explicit
 Hyprlang format matches the locked Hyprland 0.55.4 parser; Home Manager 26.05's
 default format is Lua. A future pin update must revalidate the format and all
 settings against the actual compositor. These defaults do not create the mutable
-Kiri Shell preference file planned in M2-04.
+Kiri Shell [user-owned preference store](preferences.md), accepted in M2-04.
 
 Portal selection uses Hyprland plus GTK, with GTK for file selection. Audio uses
 PipeWire, its PulseAudio compatibility server and WirePlumber. Clipboard tools
@@ -85,7 +85,7 @@ after-sleep hook restores display power. Suspend/resume safety needs separate
 end-to-end qualification before a physical laptop claim. There is no compositor
 autologin or automatic restart loop in the product module. Use a TTY for recovery
 if graphics fail. [Kiri Shell](kiri-shell.md) now provides the M2-03 background,
-panel and launcher; mutable preferences remain M2-04.
+panel and launcher; [M2-04 preferences](preferences.md) now add live appearance and tested persistence.
 
 ## VM acceptance
 

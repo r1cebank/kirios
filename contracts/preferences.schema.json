@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kirios:preferences:1",
+  "title": "KiriOS runtime preferences v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "accent",
+    "wallpaper",
+    "clockVisible",
+    "clockPosition",
+    "panelPosition",
+    "desktopLabelVisible"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "accent": {
+      "enum": [
+        "blue",
+        "teal",
+        "amber"
+      ]
+    },
+    "wallpaper": {
+      "enum": [
+        "geometry",
+        "plain"
+      ]
+    },
+    "clockVisible": {
+      "type": "boolean"
+    },
+    "clockPosition": {
+      "enum": [
+        "left",
+        "right"
+      ]
+    },
+    "panelPosition": {
+      "enum": [
+        "top",
+        "bottom"
+      ]
+    },
+    "desktopLabelVisible": {
+      "type": "boolean"
+    }
+  }
+}

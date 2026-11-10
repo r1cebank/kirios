@@ -15,3 +15,5 @@ source snapshot; later documentation changes alter the flake source hash.
   after clean poweroff; no raw hardware/network diagnostic dump.
 
 Keep raw logs, private connection settings, VM images and ISO files outside Git.
+
+- [M2-04 preference acceptance](2026-11-10-m2-04-acceptance.json): compared runtime/validation sources with identical product code, exact-byte persistence, both-architecture results, unchanged M1 paths and seven original reviewed screenshot hashes.

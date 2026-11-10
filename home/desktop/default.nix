@@ -6,11 +6,18 @@
 }:
 let
   cfg = config.kirios.desktop;
+  tokens = builtins.fromJSON (builtins.readFile ../../desktop/theme/tokens.json);
+  rgb = color: lib.removePrefix "#" color;
+  tools = import ../../tools/package.nix {
+    inherit pkgs;
+    src = ../..;
+  };
   shell = import ../../desktop/quickshell/package.nix { inherit pkgs; };
   stopSession = pkgs.writeShellApplication {
     name = "kirios-session-stop";
     runtimeInputs = [
       pkgs.uwsm
+      pkgs.systemd
       pkgs.coreutils
     ];
     text = builtins.readFile ../../desktop/session/stop.sh;
@@ -31,12 +38,14 @@ in
         message = "KiriOS: Kiri Shell requires its single session-bound service; disable the generic Quickshell service.";
       }
     ];
-    home.packages = with pkgs; [
-      foot
-      wl-clipboard
-      grim
-      slurp
-    ];
+    home.packages =
+      (with pkgs; [
+        foot
+        wl-clipboard
+        grim
+        slurp
+      ])
+      ++ [ tools ];
 
     programs.quickshell = lib.mkIf cfg.shell.enable {
       enable = true;
@@ -56,6 +65,7 @@ in
         StartLimitBurst = 3;
       };
       Service = {
+        ExecStartPre = "-${tools}/bin/kirictl preferences init --json";
         ExecStart = "${lib.getExe pkgs.quickshell} --config kirios --no-duplicate";
         Restart = "on-failure";
         RestartSec = 2;
@@ -78,8 +88,8 @@ in
           gaps_in = 5;
           gaps_out = 12;
           border_size = 2;
-          "col.active_border" = "rgba(89b4faff)";
-          "col.inactive_border" = "rgba(45475aff)";
+          "col.active_border" = "rgba(${rgb tokens.accents.blue}ff)";
+          "col.inactive_border" = "rgba(${rgb tokens.border}ff)";
         };
         decoration = {
           rounding = 6;
@@ -90,7 +100,7 @@ in
         misc = {
           disable_hyprland_logo = true;
           disable_splash_rendering = true;
-          background_color = "0x1e1e2e";
+          background_color = "0x${rgb tokens.background}";
           # The locked watchdog restarts crashed compositors in safe mode.
           # UWSM instead ends the session and returns to password login.
           # Suppress only this advisory; the upstream warning remains in logs.
@@ -108,6 +118,14 @@ in
             "SUPER SHIFT, E, exec, ${lib.getExe stopSession}"
             ''SUPER SHIFT, S, exec, ${lib.getExe pkgs.grim} -g "$(${lib.getExe pkgs.slurp})" - | ${pkgs.wl-clipboard}/bin/wl-copy --type image/png''
           ];
+      };
+    };
+
+    programs.foot = {
+      enable = true;
+      settings.colors = {
+        background = rgb tokens.background;
+        foreground = rgb tokens.text;
       };
     };
 
@@ -142,12 +160,12 @@ in
         };
         background = {
           monitor = "";
-          color = "rgba(1e1e2eff)";
+          color = "rgba(${rgb tokens.background}ff)";
         };
         label = {
           monitor = "";
           text = "KiriOS · Session locked";
-          color = "rgba(cdd6f4ff)";
+          color = "rgba(${rgb tokens.text}ff)";
           font_size = 24;
           position = "0, 80";
         };
@@ -157,9 +175,9 @@ in
           position = "0, -20";
           placeholder_text = "Password";
           fail_text = "Authentication failed";
-          inner_color = "rgba(313244ff)";
-          font_color = "rgba(cdd6f4ff)";
-          outer_color = "rgba(89b4faff)";
+          inner_color = "rgba(${rgb tokens.highlight}ff)";
+          font_color = "rgba(${rgb tokens.text}ff)";
+          outer_color = "rgba(${rgb tokens.accents.blue}ff)";
         };
       };
     };

@@ -1,0 +1,49 @@
+"""The published preference schema must accept defaults and reject unsafe data."""
+import copy
+import json
+from pathlib import Path
+import unittest
+
+import jsonschema
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class PreferencesContracts(unittest.TestCase):
+    def test_defaults_and_all_supported_values_match_schema(self):
+        schema = json.loads((ROOT / 'contracts/preferences.schema.json').read_text())
+        jsonschema.Draft202012Validator.check_schema(schema)
+        validator = jsonschema.Draft202012Validator(schema)
+        defaults = json.loads((ROOT / 'desktop/theme/defaults.json').read_text())
+        validator.validate(defaults)
+        for field, property_schema in schema['properties'].items():
+            for value in property_schema.get('enum', [True, False] if property_schema.get('type') == 'boolean' else []):
+                changed = copy.deepcopy(defaults)
+                changed[field] = value
+                validator.validate(changed)
+        for field, value in [('schemaVersion', 2), ('accent', '#ffffff'), ('wallpaper', '/tmp/image.svg'), ('clockVisible', 'true'), ('panelPosition', 'center'), ('unknown', 'ignored')]:
+            changed = copy.deepcopy(defaults)
+            changed[field] = value
+            with self.subTest(field=field):
+                self.assertFalse(validator.is_valid(changed))
+        for field in defaults:
+            changed = dict(defaults)
+            del changed[field]
+            self.assertFalse(validator.is_valid(changed))
+
+    def test_token_foregrounds_have_readable_contrast(self):
+        tokens = json.loads((ROOT / 'desktop/theme/tokens.json').read_text())
+
+        def luminance(color):
+            values = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            linear = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in values]
+            return sum(v * w for v, w in zip(linear, (.2126, .7152, .0722)))
+
+        for foreground in [tokens['text'], tokens['muted'], *tokens['accents'].values()]:
+            for background in [tokens['background'], tokens['panel'], tokens['surface'], tokens['highlight']]:
+                hi, lo = sorted([luminance(foreground), luminance(background)], reverse=True)
+                self.assertGreaterEqual((hi + .05) / (lo + .05), 4.5, (foreground, background))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -2,9 +2,41 @@ use kirios_preflight::{display_safe, envelope, hardware_probe, invalid_arguments
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "preferences") {
+        let json = args.iter().any(|arg| arg == "--json");
+        match kirios_preflight::preferences::command(&args[1..]) {
+            Ok(snapshot) => {
+                if json {
+                    let warnings = if snapshot.source == "defaults-invalid" {
+                        vec![
+                            "Saved preferences are invalid or unsupported; defaults are active and the file is preserved.",
+                        ]
+                    } else {
+                        Vec::new()
+                    };
+                    print_json(&envelope(Some(snapshot), None).with_warnings(warnings));
+                } else {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&snapshot).expect("serializable preferences")
+                    );
+                }
+            }
+            Err(error) => {
+                let exit = error.exit;
+                if json {
+                    print_json(&envelope::<()>(None, Some(error)).with_warnings(Vec::new()));
+                } else {
+                    eprintln!("{}: {}", error.code, error.message);
+                }
+                std::process::exit(exit);
+            }
+        }
+        return;
+    }
     if args == ["--help"] {
         println!(
-            "kirictl hardware probe [--json]\nRead-only Linux hardware and preliminary disk observations."
+            "kirictl hardware probe [--json]\nRead-only Linux hardware and preliminary disk observations.\nkirictl preferences get [--json]\nkirictl preferences init [--dry-run] [--json]\nkirictl preferences set FIELD VALUE [--dry-run] [--json]\nUnprivileged runtime appearance preferences."
         );
         return;
     }

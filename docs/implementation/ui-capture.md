@@ -1,11 +1,11 @@
 # Current Installer UI and Screenshot Capture
 
-Date: 2026-11-09. The development ISO interface remains the text-based **Kiri
+Date: 2026-11-10. The development ISO interface remains the text-based **Kiri
 Setup** menu, disk diagnostics and upstream NetworkManager `nmtui connect`. An
 opt-in Hyprland/UWSM session now has
 [actual desktop, lock and TTY screenshots](../../tests/reports/2026-11-09-m2-01-acceptance.md)
 from its passing native x86 UEFI VM test. See the [desktop runbook](desktop.md).
-[M2-02 captures](../../tests/reports/2026-11-09-m2-02-acceptance.md) add the password text greeter, offline Foot/Thunar/Firefox, compositor crash recovery and independent TTY/reboot login. [M2-03 captures](../../tests/reports/2026-11-09-m2-03-acceptance.md) add the real Kiri Shell background, panel, launcher and shell recovery. Graphical installer work remains pending. The instrumented
+[M2-02 captures](../../tests/reports/2026-11-09-m2-02-acceptance.md) add the password text greeter, offline Foot/Thunar/Firefox, compositor crash recovery and independent TTY/reboot login. [M2-03 captures](../../tests/reports/2026-11-09-m2-03-acceptance.md) add the real Kiri Shell background, panel, launcher and shell recovery. [M2-04 captures](../../tests/reports/2026-11-10-m2-04-acceptance.md) add actual appearance controls, safe fallback and the same user choices after activation and UEFI reboot. Graphical installer work remains pending. The instrumented
 desktop test is separate from fresh-ISO desktop acceptance.
 
 [Historical ISO screenshots and provenance](../../tests/reports/2026-11-08-installer-ui.md)

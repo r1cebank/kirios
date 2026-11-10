@@ -45,7 +45,12 @@ Super+Shift+E uses an internal unprivileged helper to call `uwsm stop`. The
 pinned UWSM can refuse logout while a portal startup job is pending. Only the
 explicit `TransactionIsDestructive` error is retried, at most five attempts
 one second apart. Other errors fail immediately with their original status;
-exhaustion leaves an error in the user journal for recovery-console diagnosis.
+exhaustion of that exact conflict submits the fixed upstream
+`wayland-session-shutdown.target` with `replace-irreversibly` and `--no-block`,
+cancelling blocked startup through UWSM's normal cleanup graph. Submission
+failures return nonzero. Hyprland does not forward helper stderr from this
+binding; inspect the user manager journal for transaction/cancellation/target
+events, or invoke the helper from a recovery terminal for stderr and status. See [ADR 0021](../adr/0021-logout-during-blocked-portal-startup.md).
 This helper is a store implementation detail, not another public CLI.
 
 ## Assets and state
@@ -56,10 +61,11 @@ Visuals are replaceable development styling. No logo or final palette is
 approved. Background and top bar are instantiated per screen; multi-monitor
 interaction and scaling still need runtime qualification beyond the VM fixture.
 
-This slice installs immutable shell defaults only. M2-04 will add user-owned
-`$XDG_CONFIG_HOME/kirios/preferences.json`, validation, atomic updates and
-persistence tests. Do not edit the Home Manager store symlink or mistake it
-for the future mutable preference store.
+QML and canonical theme defaults remain immutable. The [M2-04 preference store](preferences.md)
+owns `$XDG_CONFIG_HOME/kirios/preferences.json` as an ordinary user file, with shared
+Rust validation, atomic CLI updates, an Appearance panel and watched live reload.
+Home Manager never manages that editable path. Do not edit the immutable QML
+symlink to change runtime appearance.
 
 ## Validation
 
@@ -83,5 +89,5 @@ remain separate from this native x86 software-rendering fixture.
 
 See [ADR 0019](../adr/0019-kiri-shell-session-and-launcher.md) for the upstream
 service gap, desktop-entry contract and audited watchdog warning decision.
-Fresh-ISO desktop installation, mutable preferences, Welcome/doctor and Secure
-Boot remain later gates.
+M2-04 adds the separate [preference implementation and persistence gate](preferences.md).
+Fresh-ISO desktop installation, Welcome/doctor and Secure Boot remain later gates.

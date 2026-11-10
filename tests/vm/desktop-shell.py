@@ -208,10 +208,24 @@ machine.succeed(app("hyprctl -j clients | jq -e 'length >= 4'"))
 machine.screenshot("06-shell-restarted")
 
 # Session logout removes all surfaces and the service; no duplicate autostart.
+# Hyprland's exec binding does not forward helper stderr to the journal. Use
+# the manager's actual transaction/cancellation events as the native contract.
+logout_cursor = machine.succeed(user("journalctl --user -b -n 1 --show-cursor --no-pager")).rsplit("-- cursor: ", 1)[1].strip()
 machine.succeed(user("systemctl --user restart --no-block xdg-desktop-portal.service"))
 machine.wait_until_succeeds(user("test \"$(systemctl --user show xdg-desktop-portal.service -p ActiveState --value)\" = activating"), timeout=10)
 machine.send_key("meta_l-shift-e")
 greeter(session_pid)
+machine.wait_until_succeeds(user("journalctl --user -b --after-cursor=" + shlex.quote(logout_cursor) + " --no-pager -o cat | grep -F 'Reached target Shutdown graphical session units.'"), timeout=30)
+logout_records = machine.succeed(user("journalctl --user -b --after-cursor=" + shlex.quote(logout_cursor) + " --no-pager -o json"))
+logout_messages = [json.loads(line)["MESSAGE"] for line in logout_records.splitlines()]
+logout_evidence = {
+    "conflictAttempts": sum("org.freedesktop.systemd1.TransactionIsDestructive" in message for message in logout_messages),
+    "portalStartCancelled": any("xdg-desktop-portal.service: Control process exited, code=killed, status=15/TERM" in message for message in logout_messages),
+    "shutdownTargetReached": any("Reached target Shutdown graphical session units." in message for message in logout_messages),
+    "returnedToGreeter": True,
+}
+assert logout_evidence["conflictAttempts"] == 5, logout_evidence
+assert logout_evidence["portalStartCancelled"] and logout_evidence["shutdownTargetReached"], logout_evidence
 machine.wait_until_fails(user("systemctl --user is-active kirios-shell.service"), timeout=30)
 machine.wait_until_fails("pgrep -u kirios -f '/bin/\\.quickshell'", timeout=30)
 machine.sleep(3)
@@ -243,6 +257,7 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
     "architecture": "x86_64-linux",
     "instrumentedTestVm": True,
     "freshIsoInstallationTested": False,
+    "delayedPortalLogout": logout_evidence,
     "tests": [
         "password login automatically starts one unprivileged Kiri Shell service",
         "actual background and exclusive top panel render offline",
@@ -254,7 +269,7 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "explicit shell stop stays stopped; terminal fallback and existing apps work",
         "shell start and SIGKILL recovery preserve compositor and applications",
         "logout stops shell; inactive session refuses shell start; new login starts one panel",
-        "product logout tolerates a deliberately delayed activating portal transaction",
+        "product logout cancels a deliberately delayed portal startup through the fixed upstream UWSM shutdown target",
         "compositor SIGKILL returns to greeter and removes shell until password login",
         "no QML load, reference or type errors in shell journal",
     ],

@@ -86,3 +86,12 @@ Use NixOS generation tooling with clear distinction between changing active gene
 ## Abuse tests
 
 Untrusted profile file attempts shell injection, package name injection, symlink/path traversal, concurrent apply and unprivileged access to privileged methods. All should be blocked with structured failures.
+
+## Implemented runtime preference subset
+
+M2-04 adds `kirictl preferences get`, create-only `init` and allowlisted
+`set FIELD VALUE`, with `--json` and mutation `--dry-run`. The appearance UI
+uses this same unprivileged Rust contract. See the [runtime preference runbook](implementation/preferences.md),
+[document schema](../contracts/preferences.schema.json) and
+[ADR 0020](adr/0020-runtime-preferences-and-theme-tokens.md). The broader theme/widget
+command families above remain proposed; they are not aliases or additional CLIs.

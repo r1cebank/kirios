@@ -1,6 +1,7 @@
 mod hardware;
 mod install_journal;
 pub mod install_plan;
+pub mod preferences;
 mod preflight;
 pub mod vm_format;
 
@@ -43,6 +44,13 @@ pub struct Envelope<T: Serialize> {
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<Error>,
     warnings: Vec<&'static str>,
+}
+
+impl<T: Serialize> Envelope<T> {
+    pub fn with_warnings(mut self, warnings: Vec<&'static str>) -> Self {
+        self.warnings = warnings;
+        self
+    }
 }
 
 pub fn envelope<T: Serialize>(data: Option<T>, error: Option<Error>) -> Envelope<T> {

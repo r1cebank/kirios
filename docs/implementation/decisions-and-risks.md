@@ -98,3 +98,13 @@ Consulted on 2026-11-07; these are planning references, not substitutes for lock
 - [Nix remote builds](https://nix.dev/manual/nix/stable/advanced-topics/distributed-builds.html) describes separate supported build platforms, including Linux builders used from macOS.
 - [QEMU system introduction](https://www.qemu.org/docs/master/system/introduction.html) lists KVM as Linux acceleration and HVF as macOS acceleration; emulation is a distinct test configuration.
 - [Disko quickstart](https://github.com/nix-community/disko/blob/master/docs/quickstart.md) documents explicit target selection and destructive formatting. Use the locked revision during implementation.
+
+## M2-04 state ownership
+
+[M2-04 acceptance](../../tests/reports/2026-11-10-m2-04-acceptance.md) and [ADR 0020](../adr/0020-runtime-preferences-and-theme-tokens.md)
+qualify unprivileged strict preferences and atomic updates. Invalid or future
+files are preserved and use defaults; mutations refuse them. Advisory locks
+coordinate cooperating writers, not uncooperative same-user editors. Live theme
+scope is Kiri Shell; other programs retain declarative baseline tokens. Future
+Welcome/sync work must preserve this owner and define migration explicitly rather
+than adding unknown fields to an existing strict v1 document silently.

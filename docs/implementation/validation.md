@@ -93,3 +93,16 @@ For desktop validation capture an actual guest screenshot and assert session/ser
 Use the [report convention](../../tests/reports/README.md). Each milestone report includes source/lock revisions, runner and tool versions, exact commands/statuses, artifact hashes/paths, observed behavior, failures/not-run checks, security findings, hardware unknowns and the next ticket. Keep large artifacts and secrets outside Git; link sanitized logs with retention/access details.
 
 CI should initially run formatting, contract tests, both-architecture evaluation and native build checks. Schedule expensive ISO/E2E jobs on isolated trusted Linux runners. Lack of a runner is a blocker to that gate, not a reason to weaken its definition.
+
+## M2-04 preference acceptance
+
+Use the [runtime preference runbook](preferences.md) and [M2-04 acceptance](../../tests/reports/2026-11-10-m2-04-acceptance.md).
+Run `cargo test --locked`, `cargo clippy --locked --all-targets -- -D warnings`,
+`nix flake check --all-systems --no-build --no-write-lock-file path:.`, then
+`nix build --no-write-lock-file path:.#checks.x86_64-linux.desktop-preferences-vm`
+through the Documents-scoped Linux workflow. Verify actual mouse controls,
+repeated external atomic reload, corrupt/future-byte preservation and exact file
+hashes across shell restart, a distinct integrated activation and a boot-ID-verified
+UEFI reboot/password login. Return to the console before the driver's reboot key.
+Keep shell/login/manual-desktop regressions and unchanged M1 installed paths in
+the evidence. Compare tested source manifests; later docs/captures change source NARs.

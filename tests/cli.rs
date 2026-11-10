@@ -201,3 +201,83 @@ fn vm_install_has_no_nonterminal_yes_or_arbitrary_command_bypass() {
     assert_eq!(result.status.code(), Some(2));
     assert!(!String::from_utf8_lossy(&result.stderr).contains("private-canary"));
 }
+
+#[test]
+fn preferences_cli_preview_persistence_fallback_and_errors_are_typed() {
+    let path = std::env::temp_dir().join(format!("kirios-cli-prefs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&path);
+    std::fs::create_dir(&path).unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kirictl"))
+            .env("XDG_CONFIG_HOME", &path)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let decode = |result: std::process::Output, status: i32| {
+        assert_eq!(result.status.code(), Some(status));
+        assert!(result.stderr.is_empty());
+        let text = String::from_utf8(result.stdout).unwrap();
+        assert_eq!(text.lines().count(), 1);
+        assert!(!text.contains("synthetic-secret-canary"));
+        serde_json::from_str::<serde_json::Value>(&text).unwrap()
+    };
+    let value = decode(run(&["preferences", "get", "--json"]), 0);
+    assert_eq!(value["data"]["source"], "defaults-missing");
+    assert!(!path.join("kirios").exists());
+    let value = decode(
+        run(&[
+            "preferences",
+            "set",
+            "accent",
+            "teal",
+            "--dry-run",
+            "--json",
+        ]),
+        0,
+    );
+    assert_eq!(value["data"]["dryRun"], true);
+    assert!(!path.join("kirios").exists());
+    let value = decode(run(&["preferences", "set", "accent", "teal", "--json"]), 0);
+    assert_eq!(value["data"]["dryRun"], false);
+    assert_eq!(value["data"]["preferences"]["accent"], "teal");
+    let bytes = std::fs::read(path.join("kirios/preferences.json")).unwrap();
+    decode(run(&["preferences", "init", "--json"]), 0);
+    assert_eq!(
+        std::fs::read(path.join("kirios/preferences.json")).unwrap(),
+        bytes
+    );
+    let value = decode(
+        run(&[
+            "preferences",
+            "set",
+            "command",
+            "synthetic-secret-canary",
+            "--json",
+        ]),
+        2,
+    );
+    assert_eq!(value["error"]["code"], "E_ARGUMENTS");
+    std::fs::write(
+        path.join("kirios/preferences.json"),
+        b"synthetic-secret-canary",
+    )
+    .unwrap();
+    let value = decode(run(&["preferences", "get", "--json"]), 0);
+    assert_eq!(value["data"]["source"], "defaults-invalid");
+    assert!(!value["warnings"].as_array().unwrap().is_empty());
+    let value = decode(run(&["preferences", "set", "accent", "teal", "--json"]), 5);
+    assert_eq!(value["error"]["code"], "E_PREFERENCES_INVALID");
+    assert_eq!(
+        std::fs::read(path.join("kirios/preferences.json")).unwrap(),
+        b"synthetic-secret-canary"
+    );
+    for args in [
+        vec!["preferences", "get", "--dry-run", "--json"],
+        vec!["preferences", "get", "--json", "--json"],
+        vec!["preferences", "set", "accent", "teal", "extra", "--json"],
+    ] {
+        decode(run(&args), 2);
+    }
+    std::fs::remove_dir_all(path).unwrap();
+}

@@ -31,7 +31,7 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 - [x] M2-01 UWSM Hyprland + Xwayland + portal + sound + clipboard + screenshot + lock/idle. [Native x86 UEFI VM acceptance](../tests/reports/2026-11-09-m2-01-acceptance.md) passes with virtio/llvmpipe, actual idle lock/PAM unlock and TTY recovery; both architectures evaluate. Fresh-ISO desktop integration remains the M2 gate.
 - [x] M2-02 Basic greeter and fallback session, terminal/file manager/browser. [Native x86 UEFI acceptance](../tests/reports/2026-11-09-m2-02-acceptance.md) passes real password login, offline apps, compositor crash and independent TTY/password sudo recovery, plus reboot with persistent user files; both architectures evaluate. Fresh-ISO desktop integration remains pending.
 - [x] M2-03 Minimal Quickshell top bar and launcher; one session-bound user service. [Native x86 UEFI acceptance](../tests/reports/2026-11-09-m2-03-acceptance.md) passes offline keyboard/mouse app launching, lock/PAM unlock, shell stop/restart and logout/compositor-crash cleanup. Both architectures evaluate; fresh-ISO desktop integration remains pending.
-- [ ] M2-04 Shared theme tokens, mutable XDG preference store and live reload.
+- [x] M2-04 Shared theme tokens, mutable XDG preference store and live reload. [Native acceptance](../tests/reports/2026-11-10-m2-04-acceptance.md): actual appearance controls, safe corrupt fallback, shell restart/activation/UEFI reboot persistence, both-architecture evaluation and desktop regressions.
 - [ ] M2-05 Basic settings/welcome app scaffold with skip button.
 
 **Gate:** fresh boot from ISO into usable session; preferences survive restart/rebuild; CLI/TTY recovery.
@@ -102,6 +102,8 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 `M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7 -> M8`.
 
 Small user-facing additions can happen in parallel **after M2**; do not build complex QML dashboards before installer, desktop session and state model are functional. A bounded optional Phase M1a for LUKS can complete after first unencrypted install test.
+
+Visual specifications can begin alongside M2-05 without changing that implementation order. The [desktop design plan](implementation/desktop-design.md) schedules direction/component/motion work first, one animated prototype after the M2 gate, incremental widgets afterward, and Performance Center integration in M5.
 
 ## Definition of complete per ticket
 
