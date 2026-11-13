@@ -61,3 +61,7 @@ alongside M2-05. Define the visual direction and component states first; impleme
 one animated prototype after the fresh-ISO desktop gate. Expand useful widgets
 in working slices, with Performance Center controls tied to M5 backend readiness.
 Current development styling is not the approved final product theme.
+
+## M2-05 first-use scope
+
+[Native acceptance](../tests/reports/2026-11-11-m2-05-acceptance.md) qualifies the [minimal Welcome implementation](implementation/welcome.md): offline diagnostics, appearance navigation, actual Skip/Finish and separate dismissal persistence. Account/display/sync/package/secrets stages above remain future work; the full wizard is not implemented.

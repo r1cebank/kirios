@@ -95,3 +95,18 @@ uses this same unprivileged Rust contract. See the [runtime preference runbook](
 [document schema](../contracts/preferences.schema.json) and
 [ADR 0020](adr/0020-runtime-preferences-and-theme-tokens.md). The broader theme/widget
 command families above remain proposed; they are not aliases or additional CLIs.
+
+## M2-05 local diagnostics and Welcome subset
+
+`kirictl status [--json]` and `doctor [--json]` collect local Linux observations
+without service starts, fixes, network requests or writes. A diagnostic report
+with warnings still exits 0; inspect `healthy` and the individual checks.
+Unavailable observations stay explicit. `--fix` and the broader management
+commands remain unsupported. The status example now describes this implemented
+subset rather than invented generation/profile/sync/performance values.
+
+`kirictl welcome get` and `welcome dismiss skipped|completed` share the same JSON
+envelope; dismissal supports `--dry-run`. They operate only on a separate
+create-only, user-owned first-run receipt under XDG state. See the
+[Welcome runbook](implementation/welcome.md), [status schema](../contracts/status.schema.json)
+and [doctor schema](../contracts/doctor.schema.json) for scope, recovery and exits.

@@ -148,3 +148,7 @@ names from an unpinned wiki:
 
 - [Pinned tuigreet sole-session selection](https://github.com/tuigreet/tuigreet/blob/0.11.1/crates/tuigreet/src/greeter.rs#L320-L335)
 - [Mozilla first-run page policy](https://firefox-admin-docs.mozilla.org/reference/policies/overridefirstrunpage/)
+
+## Welcome and local diagnostics
+
+[M2-05 acceptance](../../tests/reports/2026-11-11-m2-05-acceptance.md) adds first-use Kiri Welcome within the existing shell, offline Skip/Finish and separate persistent XDG state. [The runbook](welcome.md) documents read-only status/doctor and recovery. The fresh-ISO installation path and physical/ARM graphics qualification remain separate gates.

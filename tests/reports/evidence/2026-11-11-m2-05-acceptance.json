@@ -1,0 +1,573 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-11",
+  "acceptedTimezone": "Asia/Tokyo",
+  "milestone": "M2-05",
+  "status": "passed",
+  "scope": "Opt-in instrumented x86 UEFI Welcome fixture and four canonical desktop regressions; both architectures evaluated; fresh ISO desktop integration pending",
+  "baseGitRevision": "e6915b59401a8bc4250e226892824b3c83105026",
+  "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+  "cargoLockSha256": "b3c038399b5037e4b733a853f2567c2e21e3afc9edd015cf22ff28ce645f7f00",
+  "welcome": {
+    "job": "a56693cdfa4f4d6f8b005cf8c173f242",
+    "snapshot": "cd8f6336bb70f2556926831c2e33e23ec2311a41f70ca91b712812a1151b4b2c",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-10T15:19:23.179186+00:00",
+    "finishedAt": "2026-11-10T15:31:14.528258+00:00",
+    "sourceNarHash": "sha256-8gl9WUx++DQvdpI7QdMNblwJBNhC+wdaI9knKwE85A4=",
+    "outputs": [
+      "/nix/store/jcz39mbf55pwr6m169ckcfj7gba0njfi-kirios-format",
+      "/nix/store/35c8nbfzsli87nim559qpdfkwr05jqcv-kirios-evaluation.json",
+      "/nix/store/fb5yaj48xyrfb97xgnjyppqmzgbwkfgd-kirios-install-plan-contracts",
+      "/nix/store/9hfzy462jsf4zczbia1pfyldinnvl6vr-kirios-workflow-tests",
+      "/nix/store/76g22bgbk6ik0z1m20syd24zqbj2phwc-vm-test-run-kirios-desktop-welcome"
+    ],
+    "vmScriptSeconds": 175.84,
+    "acceptance": {
+      "schemaVersion": 1,
+      "passed": true,
+      "architecture": "x86_64-linux",
+      "instrumentedTestVm": true,
+      "freshIsoInstallationTested": false,
+      "status": {
+        "schemaVersion": 1,
+        "ok": true,
+        "requestId": "req-1755-18e6b8a6b32c21e1",
+        "data": {
+          "system": "x86_64-linux",
+          "nixosRelease": "26.05",
+          "kernelRelease": "6.18.60",
+          "currentSystem": "/nix/store/1yz4d3nrddcsrn67a99r87d0af2mcj12-nixos-system-kirios-vm-test",
+          "uefi": true,
+          "secureBoot": "unavailable",
+          "network": "offline",
+          "graphicalSession": "active",
+          "shell": "active",
+          "audio": "active",
+          "preferences": "user"
+        },
+        "warnings": []
+      },
+      "doctorOffline": {
+        "schemaVersion": 1,
+        "ok": true,
+        "requestId": "req-1768-18e6b8a6c0298597",
+        "data": {
+          "healthy": false,
+          "checks": [
+            {
+              "id": "nixos",
+              "status": "pass",
+              "message": "Observed locally."
+            },
+            {
+              "id": "network",
+              "status": "warn",
+              "message": "No connected NetworkManager state observed. Offline use and skipping Welcome remain available; Internet reachability is not tested."
+            },
+            {
+              "id": "session",
+              "status": "pass",
+              "message": "Observed locally."
+            },
+            {
+              "id": "shell",
+              "status": "pass",
+              "message": "Observed locally."
+            },
+            {
+              "id": "audio",
+              "status": "pass",
+              "message": "Observed locally."
+            },
+            {
+              "id": "preferences",
+              "status": "pass",
+              "message": "Observed locally."
+            },
+            {
+              "id": "secure-boot",
+              "status": "warn",
+              "message": "Secure Boot is enabled or unavailable. Current KiriOS images have no qualified Secure Boot path."
+            }
+          ],
+          "observed": {
+            "system": "x86_64-linux",
+            "nixosRelease": "26.05",
+            "kernelRelease": "6.18.60",
+            "currentSystem": "/nix/store/1yz4d3nrddcsrn67a99r87d0af2mcj12-nixos-system-kirios-vm-test",
+            "uefi": true,
+            "secureBoot": "unavailable",
+            "network": "offline",
+            "graphicalSession": "active",
+            "shell": "active",
+            "audio": "active",
+            "preferences": "user"
+          },
+          "scope": "local-observations-only; no Internet, physical hardware, installation or release qualification"
+        },
+        "warnings": []
+      },
+      "doctorConsole": {
+        "schemaVersion": 1,
+        "ok": true,
+        "requestId": "req-2502-18e6b8ab0d4861ee",
+        "data": {
+          "healthy": false,
+          "checks": [
+            {
+              "id": "nixos",
+              "status": "pass",
+              "message": "Observed locally."
+            },
+            {
+              "id": "network",
+              "status": "warn",
+              "message": "No connected NetworkManager state observed. Offline use and skipping Welcome remain available; Internet reachability is not tested."
+            },
+            {
+              "id": "session",
+              "status": "warn",
+              "message": "No active graphical session observed for this user. Console diagnostics remain available."
+            },
+            {
+              "id": "shell",
+              "status": "warn",
+              "message": "Kiri Shell is not observed active. Use the existing desktop or TTY recovery path."
+            },
+            {
+              "id": "audio",
+              "status": "pass",
+              "message": "Observed locally."
+            },
+            {
+              "id": "preferences",
+              "status": "pass",
+              "message": "Observed locally."
+            },
+            {
+              "id": "secure-boot",
+              "status": "warn",
+              "message": "Secure Boot is enabled or unavailable. Current KiriOS images have no qualified Secure Boot path."
+            }
+          ],
+          "observed": {
+            "system": "x86_64-linux",
+            "nixosRelease": "26.05",
+            "kernelRelease": "6.18.60",
+            "currentSystem": "/nix/store/bgha80lh98vbzfvba5k5h564q5lqsx9w-nixos-system-kirios-vm-test",
+            "uefi": true,
+            "secureBoot": "unavailable",
+            "network": "offline",
+            "graphicalSession": "inactive",
+            "shell": "inactive",
+            "audio": "active",
+            "preferences": "user"
+          },
+          "scope": "local-observations-only; no Internet, physical hardware, installation or release qualification"
+        },
+        "warnings": []
+      },
+      "skippedReceiptSha256": "3e302a26bb153324549ff8ca2a7951b0424494d63b157d9d16e17300b31d51a9",
+      "completedReceiptSha256": "37278ed39cf0b8f871955e09296d75192346f36aa1a92d56b98e9ddb6215d7f0",
+      "unchangedPreferencesSha256": "0e9e851d38f9518ca33fe7616bddda072b106bf5b8bae8ad01c41c7523c39ed3",
+      "tests": [
+        "actual offline first-use automatic Welcome and local diagnostics",
+        "actual mouse Appearance navigation, Skip and Finish",
+        "diagnostics never initialize or mutate user state",
+        "exact receipt/preference bytes across shell restart and distinct offline integrated activation",
+        "real Limine UEFI reboot with changed boot ID and password login preserves dismissal",
+        "console diagnostic reports inactive session",
+        "invalid/future receipt preserved; failed save retains window; Escape always closes",
+        "manual reopening after dismissal; no QML load/reference/type errors; product logout"
+      ],
+      "limitations": [
+        "prebuilt shared-store x86 virtio/llvmpipe fixture; fresh-ISO desktop integration pending",
+        "ARM evaluated only; no physical hardware or Internet reachability qualification",
+        "Welcome does not implement sync, package installation, display configuration or privileged fixes"
+      ]
+    },
+    "actualStdoutSchemaValidation": {
+      "passed": true,
+      "checks": {
+        "status": {
+          "passed": true,
+          "schemaSha256": "00d429c28bdc0137c5e4d5c183c7ea98ba3f3a15bbd6523eb42c5d9c07eb3474"
+        },
+        "doctorOffline": {
+          "passed": true,
+          "schemaSha256": "2ea8a2f936dd125f1e8e6068ebbae5318d0485216f0213ee3cb91baf7087b6d2"
+        },
+        "doctorConsole": {
+          "passed": true,
+          "schemaSha256": "2ea8a2f936dd125f1e8e6068ebbae5318d0485216f0213ee3cb91baf7087b6d2"
+        }
+      },
+      "environment": "Pinned Linux Python/jsonschema; actual native guest stdout envelopes"
+    },
+    "allSystemsEvaluationPassed": true,
+    "evaluation": {
+      "armExperimentalRejected": true,
+      "armInstallerBoundary": true,
+      "armNvidiaRejected": true,
+      "armSafeDefaults": true,
+      "armSmokeCheck": true,
+      "armSteamRejected": true,
+      "baselineChangeRejected": true,
+      "desktopOptIn": true,
+      "desktopProfiles": true,
+      "duplicateSessionRejected": true,
+      "duplicateShellRejected": true,
+      "greeterAutologinRejected": true,
+      "installedVmContract": true,
+      "installerDefaults": true,
+      "installerPaths": [
+        "/nix/store/2l1c1mksw4ck98cga0ipchwjnznivzic-kirios-installer-x86_64.iso.drv",
+        "/nix/store/znc6sfy9d0c8sg8dkk82isnqx5b9k5dw-kirios-installer-aarch64.iso.drv"
+      ],
+      "lockedAccounts": true,
+      "paths": {
+        "arm-vm": "/nix/store/sssja1vhzr9ppjpyjv9n2ia3ayfidzdk-nixos-system-kirios-arm-vm-26.05.20261105.c56a87d.drv",
+        "thinkstation": "/nix/store/3abbflyvzhcr109b5g1bnp4a576x2dxv-nixos-system-kirios-thinkstation-26.05.20261105.c56a87d.drv",
+        "vm-test": "/nix/store/lccbv7650njpm8c96wiln15w07c7pzr2-nixos-system-kirios-vm-26.05.20261105.c56a87d.drv",
+        "xps": "/nix/store/a3zr7gflaf4y123i68xspqd8mqp2d3mm-nixos-system-kirios-xps-26.05.20261105.c56a87d.drv"
+      },
+      "recoveryAutologinRejected": true,
+      "shellOptOut": true,
+      "unknownX86NvidiaRejected": true,
+      "unknownX86SteamRejected": true,
+      "vmFormatArchitectureGate": true,
+      "vmInstallArchitectureGate": true,
+      "vmLayoutContract": true
+    },
+    "unchangedM1InstalledSystems": {
+      "passed": true,
+      "targets": {
+        "arm": "/nix/store/sd427cw81s35xww5jk7arb1hfdiciwvn-nixos-system-kirios-vm-kirios-installed",
+        "armRecovery": "/nix/store/n4c2m3gsg1fwydirzgggizrgxjgq66yh-nixos-system-kirios-vm-kirios-initial-recovery",
+        "x86": "/nix/store/s53b7qcg1fsiixa5a4jizswvcpidbpg6-nixos-system-kirios-vm-kirios-installed",
+        "x86Recovery": "/nix/store/94vkx0mdhwysab9gmjh09h1anap9xcag-nixos-system-kirios-vm-kirios-initial-recovery"
+      },
+      "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6"
+    }
+  },
+  "regression": {
+    "job": "a10da7934b32417896b744cd2d394853",
+    "snapshot": "cd8f6336bb70f2556926831c2e33e23ec2311a41f70ca91b712812a1151b4b2c",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-10T15:31:14.598461+00:00",
+    "finishedAt": "2026-11-10T15:56:03.680640+00:00",
+    "testedSnapshot": "cd8f6336bb70f2556926831c2e33e23ec2311a41f70ca91b712812a1151b4b2c",
+    "sourceNarHash": "sha256-8gl9WUx++DQvdpI7QdMNblwJBNhC+wdaI9knKwE85A4=",
+    "outputs": [
+      "/nix/store/d0z3zw7xhvp7jyiaqfi0b76w65lc9ybb-vm-test-run-kirios-desktop",
+      "/nix/store/gkic6i8wviylghwz2q0jwdxq2a5ssc44-vm-test-run-kirios-desktop-login",
+      "/nix/store/lh1144ms9yhdrf0201ypa3mqsjlbpy6c-vm-test-run-kirios-desktop-shell",
+      "/nix/store/zry55dz1dzdf2fw7zv903jfzc71i2ypv-vm-test-run-kirios-desktop-preferences"
+    ],
+    "cases": {
+      "session": {
+        "schemaVersion": 1,
+        "passed": true,
+        "architecture": "x86_64-linux",
+        "boot": "QEMU/KVM UEFI with Limine; no direct kernel boot",
+        "graphics": "virtio VGA; renderer details in systeminfo.txt and eglinfo.txt",
+        "drm": {
+          "cards": [
+            {
+              "node": "/dev/dri/card1",
+              "driver": "virtio-pci"
+            }
+          ],
+          "renderNodes": [
+            "/dev/dri/renderD128"
+          ]
+        },
+        "instrumentedTestVm": true,
+        "freshIsoInstallationTested": false,
+        "tests": [
+          "UWSM owns graphical session without HM session target",
+          "Hyprland configuration accepted and monitor rendered",
+          "product terminal binding and Xwayland client mapped",
+          "clipboard round trip and grim screenshot",
+          "session D-Bus portal activation with Hyprland and GTK backends",
+          "PipeWire, Pulse compatibility and WirePlumber with virtual HDA sink",
+          "logind lock via hypridle, wrong password refused, PAM unlock",
+          "unchanged five-minute idle policy locks and PAM unlocks; DPMS requests succeed",
+          "session stop removes idle service; session starts again",
+          "TTY2 password login and recovery command"
+        ],
+        "limitations": [
+          "Test-only root control channel; console login uses runtime password",
+          "Virtual audio backend discards samples; no physical playback claim",
+          "No greeter, Quickshell, physical GPU, ARM graphics or Secure Boot qualification",
+          "Ten-minute display-off timer, suspend/resume and portal screen sharing not yet exercised"
+        ]
+      },
+      "login": {
+        "schemaVersion": 1,
+        "passed": true,
+        "architecture": "x86_64-linux",
+        "boot": "QEMU/KVM UEFI with Limine; no direct kernel boot",
+        "instrumentedTestVm": true,
+        "freshIsoInstallationTested": false,
+        "tests": [
+          "locked initial account; runtime-only password; wrong greeter password rejected",
+          "greetd/tuigreet password login starts one UWSM Hyprland session",
+          "product Foot binding creates user-owned file",
+          "product Thunar binding and GUI folder creation",
+          "product Firefox binding renders a local HTML page with network disabled",
+          "product logout returns to password greeter and stops idle service",
+          "SIGKILL compositor returns to greeter without automatic session relaunch",
+          "password login succeeds after compositor failure",
+          "TTY2 password login works with greetd stopped; password sudo restarts greeter",
+          "UEFI reboot preserves runtime credential and user files; requires fresh greeter login",
+          "reboot login starts one Kiri Shell panel before its rendered framebuffer capture"
+        ],
+        "limitations": [
+          "Test driver root control channel and shared Nix store are instrumentation",
+          "Text greeter, not a compositor-dependent graphical login screen",
+          "Virtio/llvmpipe only; physical GPU and ARM graphics unqualified",
+          "Fresh ISO desktop integration and Secure Boot remain pending; detailed Kiri Shell interactions have a separate check"
+        ]
+      },
+      "shell": {
+        "schemaVersion": 1,
+        "passed": true,
+        "architecture": "x86_64-linux",
+        "instrumentedTestVm": true,
+        "freshIsoInstallationTested": false,
+        "delayedPortalLogout": {
+          "conflictAttempts": 5,
+          "portalStartCancelled": true,
+          "shutdownTargetReached": true,
+          "returnedToGreeter": true
+        },
+        "tests": [
+          "password login automatically starts one unprivileged Kiri Shell service",
+          "actual background and exclusive top panel render offline",
+          "keyboard launcher opens, searches, accepts and dismisses; empty results stay safe",
+          "panel mouse button opens launcher; selection keys and Enter launch Foot",
+          "panel mouse lock uses Hyprlock and runtime-password PAM unlock",
+          "shell-like query remains literal and does not execute",
+          "launcher opens real Foot, Thunar and Firefox via UWSM app units",
+          "explicit shell stop stays stopped; terminal fallback and existing apps work",
+          "shell start and SIGKILL recovery preserve compositor and applications",
+          "logout stops shell; inactive session refuses shell start; new login starts one panel",
+          "product logout cancels a deliberately delayed portal startup through the fixed upstream UWSM shutdown target",
+          "compositor SIGKILL returns to greeter and removes shell until password login",
+          "no QML load, reference or type errors in shell journal"
+        ],
+        "limitations": [
+          "native x86 virtio/llvmpipe test fixture only; ARM graphics unqualified",
+          "fresh ISO desktop integration and Secure Boot remain pending",
+          "mutable preferences, notifications and richer widgets are later work"
+        ]
+      },
+      "preferences": {
+        "schemaVersion": 1,
+        "passed": true,
+        "architecture": "x86_64-linux",
+        "instrumentedTestVm": true,
+        "freshIsoInstallationTested": false,
+        "preferencesSha256": "ecfff4fff30a6f254e17d89ce87160ca56d70a2822d2f880a7f86a743f14bad3",
+        "persistedPreferences": {
+          "schemaVersion": 1,
+          "accent": "teal",
+          "wallpaper": "plain",
+          "clockVisible": false,
+          "clockPosition": "left",
+          "panelPosition": "bottom",
+          "desktopLabelVisible": false
+        },
+        "tests": [
+          "first-run user-owned regular file mode 0600, separate immutable defaults",
+          "six real mouse controls change accent, wallpaper and widget visibility/positions live",
+          "actual bottom panel geometry and unchanged shell PID after live changes",
+          "CLI dry-run does not change bytes; unsafe values rejected without execution",
+          "repeated external atomic replacements reload without restarting the shell",
+          "corrupt, future and oversized JSON use safe defaults and preserve original bytes",
+          "corrupt updates refuse and init never overwrites; manual repair reloads",
+          "shell service restart preserves exact preference bytes and rendered choices",
+          "distinct offline integrated NixOS/Home Manager activation preserves bytes",
+          "actual Limine UEFI reboot and password login preserves bytes and choices",
+          "deleted file falls back live; init creates only when absent",
+          "product logout returns to greeter; no QML load/reference/type errors"
+        ],
+        "limitations": [
+          "prebuilt test VM with shared store; fresh ISO desktop install is pending",
+          "native x86 virtio/llvmpipe only; ARM graphics unqualified",
+          "live theme applies to shell; other applications use declarative baseline tokens",
+          "wallpapers are bundled geometry/plain only; arbitrary image import is future work"
+        ]
+      }
+    },
+    "sourceComparison": {
+      "sameProductAndTestSources": true,
+      "differentDocumentation": [],
+      "testedSnapshot": "cd8f6336bb70f2556926831c2e33e23ec2311a41f70ca91b712812a1151b4b2c"
+    },
+    "driverOverrides": false,
+    "typeAndLintGatesRetained": true,
+    "failedVmStateReused": false,
+    "scopeNote": "Historical desktop/login/shell/preferences nodes explicitly disable automatic Welcome for their original input/focus scope; dedicated M2-05 enables it. Existing limitation labels describe those historical checks."
+  },
+  "contracts": {
+    "rustLibraryTests": 35,
+    "cliTests": 11,
+    "schemaAndContrastTests": 7,
+    "workflowNativePassed": 17,
+    "workflowMacPassed": 16,
+    "workflowMacLinuxOnlySkipped": 1,
+    "localCargoTestLocked": "passed",
+    "localClippyWarningsDenied": "passed",
+    "format": "passed"
+  },
+  "screenshots": {
+    "01-welcome-offline": {
+      "path": "tests/reports/screenshots/2026-11-11/m2-05/01-welcome-offline.png",
+      "sha256": "d8883f17b8ebd4a862c68f69a0c8b0def206f19fa5233aa5e67da8c21e5996ef",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "a56693cdfa4f4d6f8b005cf8c173f242"
+    },
+    "02-skipped-desktop": {
+      "path": "tests/reports/screenshots/2026-11-11/m2-05/02-skipped-desktop.png",
+      "sha256": "4be87b30937eb3bca3855d11e0d432cfcc968f08eaa6915a2438da9958f9cd1d",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "a56693cdfa4f4d6f8b005cf8c173f242"
+    },
+    "03-after-reboot": {
+      "path": "tests/reports/screenshots/2026-11-11/m2-05/03-after-reboot.png",
+      "sha256": "2c292aca6973a9d26d0fc0ba98532c5f03fe2db622983f62b687b4305c655948",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "a56693cdfa4f4d6f8b005cf8c173f242"
+    },
+    "04-completed-desktop": {
+      "path": "tests/reports/screenshots/2026-11-11/m2-05/04-completed-desktop.png",
+      "sha256": "c7357bdfec0e072f8f61a68e39bb94bb4639f2fcfe41e4417c2f768eb139d18b",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "a56693cdfa4f4d6f8b005cf8c173f242"
+    },
+    "05-invalid-state-escape": {
+      "path": "tests/reports/screenshots/2026-11-11/m2-05/05-invalid-state-escape.png",
+      "sha256": "aa35774183a4c2614b531903388490426f350ce1e296f109b870f2fed9a487da",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "a56693cdfa4f4d6f8b005cf8c173f242"
+    },
+    "06-reopened-welcome": {
+      "path": "tests/reports/screenshots/2026-11-11/m2-05/06-reopened-welcome.png",
+      "sha256": "5e83556b0add6babccfedf24a6543ea952d71aedefd2bfd124cdfe912883e123",
+      "width": 1280,
+      "height": 800,
+      "visuallyReviewed": true,
+      "job": "a56693cdfa4f4d6f8b005cf8c173f242"
+    }
+  },
+  "sourceComparison": {
+    "testedFiles": 268,
+    "unchangedTestedFiles": 253,
+    "changedAfterTests": [
+      "README.md",
+      "docs/06-desktop-and-theme.md",
+      "docs/15-delivery-roadmap.md",
+      "docs/adr/0022-welcome-receipt-and-local-diagnostics.md",
+      "docs/implementation/README.md",
+      "docs/implementation/backlog.md",
+      "docs/implementation/desktop-design.md",
+      "docs/implementation/desktop.md",
+      "docs/implementation/plan.md",
+      "docs/implementation/ui-capture.md",
+      "docs/implementation/validation.md",
+      "docs/implementation/welcome.md",
+      "tests/reports/2026-11-11-m2-05-acceptance.md",
+      "tests/reports/README.md",
+      "tests/reports/evidence/README.md"
+    ],
+    "addedAfterTests": [
+      "docs/design/desktop-directions.md",
+      "tests/reports/evidence/2026-11-11-m2-05-acceptance.json",
+      "tests/reports/screenshots/2026-11-11/m2-05/01-welcome-offline.png",
+      "tests/reports/screenshots/2026-11-11/m2-05/02-skipped-desktop.png",
+      "tests/reports/screenshots/2026-11-11/m2-05/03-after-reboot.png",
+      "tests/reports/screenshots/2026-11-11/m2-05/04-completed-desktop.png",
+      "tests/reports/screenshots/2026-11-11/m2-05/05-invalid-state-escape.png",
+      "tests/reports/screenshots/2026-11-11/m2-05/06-reopened-welcome.png"
+    ],
+    "documentationAndEvidenceOnly": true,
+    "testedManifestSha256": "cd8f6336bb70f2556926831c2e33e23ec2311a41f70ca91b712812a1151b4b2c"
+  },
+  "observedFailures": [
+    {
+      "job": "945c1cf99e484f4280986dfbad793f80",
+      "state": "failed",
+      "exitCode": 1,
+      "reason": "Native checks and both-architecture evaluation passed; initial network parser left exact pinned NetworkManager output network off unavailable. Confirmed in fresh diagnostic guests; allowlist/unit assertion corrected."
+    },
+    {
+      "job": "b74f66c53e07462786663b362ce69ca1",
+      "state": "failed",
+      "exitCode": 1,
+      "reason": "Skip, restart/activation/UEFI reboot and Finish passed. Rapid corruption-fixture restarts exhausted unchanged three-start/30-second shell guard. Driver now waits out interval before burst; product protection unchanged."
+    },
+    {
+      "job": "f01648eda9dd498285588a34e52e58f2",
+      "state": "failed",
+      "exitCode": 1,
+      "reason": "Regression prerequisite refused the failed Welcome gate before any regression VM ran."
+    },
+    {
+      "environment": "Mac ARM64",
+      "reason": "Coarse simultaneous clock values collided in existing preference test temporary names; added per-process atomic counter. Corrected 35+11 test run passed."
+    }
+  ],
+  "focusedDiagnosticJobs": [
+    {
+      "job": "d598463647514e09a2f3cb324899d799",
+      "state": "passed",
+      "acceptance": false
+    },
+    {
+      "job": "a1d1252bbc874cc9bd27db6311bf1548",
+      "state": "passed",
+      "acceptance": false
+    }
+  ],
+  "security": {
+    "noHostBlockDevices": true,
+    "credentialsGeneratedInVmAtRuntimeOnly": true,
+    "passwordKeyboardLoggingDisabled": true,
+    "additionalSessionManager": false,
+    "newRootOrPolkitApi": false,
+    "arbitraryShellExecution": false,
+    "externalDiagnosticNetworkRequests": false,
+    "diagnosticsMutateState": false,
+    "receiptSeparateFromPreferences": true,
+    "receiptManagedByHomeManager": false,
+    "receiptCreateOnly": true,
+    "invalidBytesPreserved": true,
+    "closeEscapeRequiresPersistence": false,
+    "serviceRestartRateProtectionWeakened": false,
+    "secureBootQualified": false
+  },
+  "limitations": [
+    "Instrumented shared-store fixture; fresh ISO desktop installation pending",
+    "ARM graphics and physical GPU/audio unqualified",
+    "Local NetworkManager/service observations do not qualify Internet reachability or physical playback",
+    "Account/display/sync/package/secrets onboarding not implemented",
+    "Recorded Firefox offline tab and PipeWire logout crash remain integrated MVP follow-ups"
+  ],
+  "nextTask": "Fresh-ISO M2 desktop integration with separately guarded fixed-VM desktop profile, preserving M1 console targets and disk consent/identity boundaries",
+  "evidenceSanitization": "Selected statuses, public schemas/results, source/hash provenance and original reviewed UI captures. Private runner addresses, raw journals, credentials and VM images excluded."
+}

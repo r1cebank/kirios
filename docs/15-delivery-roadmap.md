@@ -32,7 +32,7 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 - [x] M2-02 Basic greeter and fallback session, terminal/file manager/browser. [Native x86 UEFI acceptance](../tests/reports/2026-11-09-m2-02-acceptance.md) passes real password login, offline apps, compositor crash and independent TTY/password sudo recovery, plus reboot with persistent user files; both architectures evaluate. Fresh-ISO desktop integration remains pending.
 - [x] M2-03 Minimal Quickshell top bar and launcher; one session-bound user service. [Native x86 UEFI acceptance](../tests/reports/2026-11-09-m2-03-acceptance.md) passes offline keyboard/mouse app launching, lock/PAM unlock, shell stop/restart and logout/compositor-crash cleanup. Both architectures evaluate; fresh-ISO desktop integration remains pending.
 - [x] M2-04 Shared theme tokens, mutable XDG preference store and live reload. [Native acceptance](../tests/reports/2026-11-10-m2-04-acceptance.md): actual appearance controls, safe corrupt fallback, shell restart/activation/UEFI reboot persistence, both-architecture evaluation and desktop regressions.
-- [ ] M2-05 Basic settings/welcome app scaffold with skip button.
+- [x] M2-05 Kiri Welcome with actual Skip/Finish, offline diagnostics, appearance navigation and separate persistent first-run state. [Native acceptance](../tests/reports/2026-11-11-m2-05-acceptance.md) passes both-architecture evaluation, actual UEFI reboot/activation persistence and all four desktop regressions. The fresh-ISO M2 gate remains pending.
 
 **Gate:** fresh boot from ISO into usable session; preferences survive restart/rebuild; CLI/TTY recovery.
 

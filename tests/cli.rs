@@ -25,7 +25,7 @@ fn invalid_json_arguments_have_one_envelope_and_no_leaked_input() {
 #[test]
 fn future_commands_are_rejected_and_help_is_successful() {
     let result = Command::new(env!("CARGO_BIN_EXE_kirictl"))
-        .args(["status", "--json"])
+        .args(["apply", "--json"])
         .output()
         .unwrap();
     assert_eq!(result.status.code(), Some(2));
@@ -280,4 +280,107 @@ fn preferences_cli_preview_persistence_fallback_and_errors_are_typed() {
         decode(run(&args), 2);
     }
     std::fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn local_diagnostics_reject_fixes_and_return_one_redacted_envelope() {
+    let binary = env!("CARGO_BIN_EXE_kirictl");
+    for command in ["status", "doctor"] {
+        for suffix in [
+            vec!["--json", "--fix"],
+            vec!["--json", "--json"],
+            vec!["--json", "synthetic-secret-canary"],
+        ] {
+            let result = Command::new(binary)
+                .arg(command)
+                .args(suffix)
+                .output()
+                .unwrap();
+            assert_eq!(result.status.code(), Some(2));
+            assert!(result.stderr.is_empty());
+            assert_eq!(String::from_utf8_lossy(&result.stdout).lines().count(), 1);
+            assert!(!String::from_utf8_lossy(&result.stdout).contains("synthetic-secret-canary"));
+        }
+        let result = Command::new(binary)
+            .args([command, "--json"])
+            .output()
+            .unwrap();
+        assert!(result.stderr.is_empty());
+        let value: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+        if cfg!(target_os = "linux") {
+            assert!(result.status.success());
+            assert_eq!(value["ok"], true);
+            assert!(!value["data"].is_null());
+            if command == "doctor" {
+                assert_eq!(value["data"]["checks"].as_array().unwrap().len(), 7);
+            }
+        } else {
+            assert_eq!(result.status.code(), Some(3));
+            assert_eq!(value["error"]["code"], "E_UNSUPPORTED");
+        }
+    }
+}
+
+#[test]
+fn welcome_cli_dry_run_and_receipt_are_separate_from_preferences() {
+    let directory = std::env::temp_dir().join(format!("kirios-welcome-cli-{}", std::process::id()));
+    std::fs::create_dir(&directory).unwrap();
+    let run = |args: &[&str], status| {
+        let result = Command::new(env!("CARGO_BIN_EXE_kirictl"))
+            .env("XDG_STATE_HOME", directory.join("state"))
+            .env("XDG_CONFIG_HOME", directory.join("config"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(status));
+        assert!(result.stderr.is_empty());
+        assert_eq!(String::from_utf8_lossy(&result.stdout).lines().count(), 1);
+        serde_json::from_slice::<serde_json::Value>(&result.stdout).unwrap()
+    };
+    assert_eq!(
+        run(&["welcome", "get", "--json"], 0)["data"]["pending"],
+        true
+    );
+    assert_eq!(
+        run(
+            &["welcome", "dismiss", "completed", "--dry-run", "--json"],
+            0
+        )["data"]["changed"],
+        true
+    );
+    assert!(!directory.join("state").exists());
+    assert_eq!(
+        run(&["welcome", "dismiss", "skipped", "--json"], 0)["data"]["dismissal"],
+        "skipped"
+    );
+    let bytes = std::fs::read(directory.join("state/kirios/welcome.json")).unwrap();
+    assert_eq!(
+        run(&["welcome", "dismiss", "completed", "--json"], 0)["data"]["changed"],
+        false
+    );
+    assert_eq!(
+        std::fs::read(directory.join("state/kirios/welcome.json")).unwrap(),
+        bytes
+    );
+    assert!(!directory.join("config").exists());
+    std::fs::write(
+        directory.join("state/kirios/welcome.json"),
+        b"synthetic-secret-canary",
+    )
+    .unwrap();
+    assert_eq!(
+        run(&["welcome", "get", "--json"], 0)["data"]["source"],
+        "invalid"
+    );
+    let error = run(&["welcome", "dismiss", "completed", "--json"], 5);
+    assert!(!error.to_string().contains("synthetic-secret-canary"));
+    run(
+        &["welcome", "dismiss", "synthetic-secret-canary", "--json"],
+        2,
+    );
+    assert_eq!(
+        std::fs::read(directory.join("state/kirios/welcome.json")).unwrap(),
+        b"synthetic-secret-canary"
+    );
+    std::fs::remove_dir_all(directory).unwrap();
 }

@@ -1,9 +1,11 @@
+pub mod desktop_status;
 mod hardware;
 mod install_journal;
 pub mod install_plan;
 pub mod preferences;
 mod preflight;
 pub mod vm_format;
+pub mod welcome;
 
 pub use hardware::{BlockDevice, HardwareProbe, assess_disks, hardware_probe};
 pub use preflight::{Check, CheckStatus, Preflight, collect_preflight, validate_metadata};

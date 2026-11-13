@@ -1,13 +1,17 @@
 use super::*;
 use std::os::unix::fs::{PermissionsExt, symlink};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Barrier};
+
+static FIXTURE_ID: AtomicU64 = AtomicU64::new(0);
 
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let name = format!(
-            "kirios-preferences-test-{}-{}",
+            "kirios-preferences-test-{}-{}-{}",
             std::process::id(),
+            FIXTURE_ID.fetch_add(1, Ordering::Relaxed),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()

@@ -6,6 +6,10 @@ Begin visual design after [M2-04 acceptance](../../tests/reports/2026-11-10-m2-0
 
 The current Kiri Shell is a working foundation and development style. Its screenshots demonstrate behavior, not an approved final palette, typography, logo or animation language. Follow [the naming contract](../19-brand-and-naming.md).
 
+[Written direction drafts](../design/desktop-directions.md) now compare Quiet
+and Studio across the desktop, shell surfaces and motion. They are proposals;
+static mockups, direction selection and measured prototypes remain pending.
+
 ## Sequence and deliverables
 
 | Stage | When | Deliverable and completion evidence |

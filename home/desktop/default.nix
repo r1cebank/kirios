@@ -12,7 +12,10 @@ let
     inherit pkgs;
     src = ../..;
   };
-  shell = import ../../desktop/quickshell/package.nix { inherit pkgs; };
+  shell = import ../../desktop/quickshell/package.nix {
+    inherit pkgs;
+    welcomeEnable = cfg.welcome.enable;
+  };
   stopSession = pkgs.writeShellApplication {
     name = "kirios-session-stop";
     runtimeInputs = [
@@ -25,6 +28,11 @@ let
 in
 {
   options.kirios.desktop.enable = lib.mkEnableOption "Kiri Desktop user defaults";
+  options.kirios.desktop.welcome.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Offer Kiri Welcome on first use within Kiri Shell; allow offline dismissal and manual reopening.";
+  };
   options.kirios.desktop.shell.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;

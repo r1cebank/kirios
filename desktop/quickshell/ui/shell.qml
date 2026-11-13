@@ -9,6 +9,10 @@ ShellRoot {
     id: root
     property bool launcherOpen: false
     property bool appearanceOpen: false
+    Welcome {
+        id: welcome
+        onAppearanceRequested: { root.launcherOpen = false; root.appearanceOpen = true; }
+    }
     property string query: ""
     readonly property var applications: DesktopEntries.applications.values
         .slice().sort((a, b) => a.name.localeCompare(b.name))
@@ -24,6 +28,7 @@ ShellRoot {
     }
 
     function toggleLauncher() {
+        welcome.opened = false;
         query = "";
         appearanceOpen = false;
         launcherOpen = !launcherOpen;
@@ -47,6 +52,10 @@ ShellRoot {
     IpcHandler {
         target: "appearance"
         function state(): string { return JSON.stringify({ preferences: Preferences.value, source: Preferences.source, accent: String(Theme.accent), open: root.appearanceOpen }); }
+    }
+    IpcHandler {
+        target: "welcome"
+        function state(): string { return JSON.stringify({ open: welcome.opened, source: welcome.stateSource, diagnostic: welcome.diagnostic, failed: welcome.diagnosticFailed }); }
     }
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -99,6 +108,7 @@ ShellRoot {
                     spacing: Theme.spacing
                     Text { text: "KiriOS"; color: Theme.accent; font.family: Theme.font; font.pixelSize: 15; font.bold: true }
                     ShellButton { text: "Applications"; onClicked: root.toggleLauncher() }
+                    ShellButton { text: "Welcome"; visible: welcome.enabledByDefault; onClicked: { root.launcherOpen = false; root.appearanceOpen = false; welcome.open(); } }
                     Text {
                         visible: Preferences.value.clockVisible && Preferences.value.clockPosition === "left"
                         text: Qt.formatDateTime(clock.date, "ddd, MMM d  ·  hh:mm")
@@ -108,7 +118,7 @@ ShellRoot {
                     Text { text: "Kiri Desktop"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 13 }
                     Item { Layout.fillWidth: true }
                     Text { visible: Preferences.value.clockVisible && Preferences.value.clockPosition === "right"; text: Qt.formatDateTime(clock.date, "ddd, MMM d  ·  hh:mm"); color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
-                    ShellButton { text: "Appearance"; onClicked: { root.launcherOpen = false; root.appearanceOpen = !root.appearanceOpen; } }
+                    ShellButton { text: "Appearance"; onClicked: { welcome.opened = false; root.launcherOpen = false; root.appearanceOpen = !root.appearanceOpen; } }
                     ShellButton { text: "Lock"; onClicked: Quickshell.execDetached(["loginctl", "lock-session"]) }
                 }
             }

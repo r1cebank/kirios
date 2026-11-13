@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "ok",
+    "requestId",
+    "data",
+    "warnings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ok": {
+      "const": true
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "nixosRelease",
+        "kernelRelease",
+        "currentSystem",
+        "uefi",
+        "secureBoot",
+        "network",
+        "graphicalSession",
+        "shell",
+        "audio",
+        "preferences"
+      ],
+      "properties": {
+        "system": {
+          "enum": [
+            "x86_64-linux",
+            "aarch64-linux"
+          ]
+        },
+        "nixosRelease": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kernelRelease": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "currentSystem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "uefi": {
+          "type": "boolean"
+        },
+        "secureBoot": {
+          "enum": [
+            "disabled",
+            "enabled",
+            "unavailable"
+          ]
+        },
+        "network": {
+          "enum": [
+            "connected-local",
+            "connecting",
+            "offline",
+            "unavailable"
+          ]
+        },
+        "graphicalSession": {
+          "enum": [
+            "active",
+            "inactive",
+            "failed",
+            "transitioning",
+            "unavailable"
+          ]
+        },
+        "shell": {
+          "enum": [
+            "active",
+            "inactive",
+            "failed",
+            "transitioning",
+            "unavailable"
+          ]
+        },
+        "audio": {
+          "enum": [
+            "active",
+            "inactive",
+            "failed",
+            "transitioning",
+            "unavailable"
+          ]
+        },
+        "preferences": {
+          "enum": [
+            "user",
+            "defaults-missing",
+            "defaults-invalid",
+            "unavailable"
+          ]
+        }
+      }
+    }
+  }
+}

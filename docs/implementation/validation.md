@@ -106,3 +106,7 @@ hashes across shell restart, a distinct integrated activation and a boot-ID-veri
 UEFI reboot/password login. Return to the console before the driver's reboot key.
 Keep shell/login/manual-desktop regressions and unchanged M1 installed paths in
 the evidence. Compare tested source manifests; later docs/captures change source NARs.
+
+## M2-05 Welcome acceptance
+
+[M2-05 acceptance](../../tests/reports/2026-11-11-m2-05-acceptance.md) and [the runbook](welcome.md) record `checks.x86_64-linux.desktop-welcome-vm`, the normal pinned formatting/evaluation/schema/workflow checks, both-architecture evaluation and all four canonical desktop regressions. Test actual offline mouse controls, separate receipt ownership, exact hashes through restart/activation/UEFI reboot, invalid/future preservation, failed-save Escape, manual reopening and TTY diagnostics. Validate actual status/doctor stdout against the published schemas in the pinned Linux Python environment. Keep fresh-ISO installation distinct.

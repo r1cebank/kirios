@@ -17,6 +17,7 @@ pkgs.rustPlatform.buildRustPackage {
   KIRIOS_NMCLI = "${pkgs.networkmanager}/bin/nmcli";
   KIRIOS_NMTUI = "${pkgs.networkmanager}/bin/nmtui";
   KIRIOS_TIMEDATECTL = "${pkgs.systemd}/bin/timedatectl";
+  KIRIOS_SYSTEMCTL = "${pkgs.systemd}/bin/systemctl";
   KIRIOS_DETECT_VIRT = "${pkgs.systemd}/bin/systemd-detect-virt";
   KIRIOS_GETENT = "${pkgs.glibc.getent}/bin/getent";
   env =

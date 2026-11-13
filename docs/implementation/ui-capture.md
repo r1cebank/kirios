@@ -1,6 +1,6 @@
 # Current Installer UI and Screenshot Capture
 
-Date: 2026-11-10. The development ISO interface remains the text-based **Kiri
+Date: 2026-11-11. The development ISO interface remains the text-based **Kiri
 Setup** menu, disk diagnostics and upstream NetworkManager `nmtui connect`. An
 opt-in Hyprland/UWSM session now has
 [actual desktop, lock and TTY screenshots](../../tests/reports/2026-11-09-m2-01-acceptance.md)
@@ -50,3 +50,5 @@ Keep the original PPM hashes and record PNG hashes after conversion. Save only
 visually reviewed images and small sanitized provenance in `tests/reports/`.
 Never capture real Wi-Fi passwords or account credentials. The capture uses only
 the VM's synthetic wired connection; it does not validate physical Wi-Fi.
+
+[M2-05 original captures](../../tests/reports/2026-11-11-m2-05-acceptance.md) show actual offline Kiri Welcome, skipped/completed desktops, UEFI reboot persistence, damaged-state Escape and manual reopening. These are development styling, not approved final branding.

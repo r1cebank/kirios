@@ -67,6 +67,8 @@ let
           && h.systemd.user.services.kirios-shell.Install.WantedBy == [ "graphical-session.target" ]
           && lib.hasInfix "preferences init --json" h.systemd.user.services.kirios-shell.Service.ExecStartPre
           && !(h.xdg.configFile ? "kirios/preferences.json")
+          && h.kirios.desktop.welcome.enable
+          && !(h.home.file ? ".local/state/kirios/welcome.json")
           && c.environment.etc."xdg/kirios/defaults.json".source == ../../desktop/theme/defaults.json
           && c.security.pam.services ? hyprlock
           && c.services.pipewire.enable

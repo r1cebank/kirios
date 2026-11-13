@@ -2,6 +2,30 @@ use kirios_preflight::{display_safe, envelope, hardware_probe, invalid_arguments
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "welcome") {
+        let json = args.iter().any(|arg| arg == "--json");
+        let result = kirios_preflight::welcome::command(&args[1..]);
+        emit(result, json);
+        return;
+    }
+    if args
+        .first()
+        .is_some_and(|arg| matches!(arg.as_str(), "status" | "doctor"))
+    {
+        let json = args.iter().any(|arg| arg == "--json");
+        let valid = args.len() == 1 || (args.len() == 2 && args[1] == "--json");
+        let result = if valid {
+            kirios_preflight::desktop_status::collect()
+        } else {
+            Err(invalid_arguments())
+        };
+        if args[0] == "doctor" {
+            emit(result.map(kirios_preflight::desktop_status::diagnose), json);
+        } else {
+            emit(result, json);
+        }
+        return;
+    }
     if args.first().is_some_and(|arg| arg == "preferences") {
         let json = args.iter().any(|arg| arg == "--json");
         match kirios_preflight::preferences::command(&args[1..]) {
@@ -36,7 +60,7 @@ fn main() {
     }
     if args == ["--help"] {
         println!(
-            "kirictl hardware probe [--json]\nRead-only Linux hardware and preliminary disk observations.\nkirictl preferences get [--json]\nkirictl preferences init [--dry-run] [--json]\nkirictl preferences set FIELD VALUE [--dry-run] [--json]\nUnprivileged runtime appearance preferences."
+            "kirictl status [--json]\nkirictl doctor [--json]\nRead-only local observations; no fixes or Internet reachability test.\nkirictl welcome get [--json]\nkirictl welcome dismiss skipped|completed [--dry-run] [--json]\nUnprivileged, create-only first-run receipt.\nkirictl hardware probe [--json]\nRead-only Linux hardware and preliminary disk observations.\nkirictl preferences get [--json]\nkirictl preferences init [--dry-run] [--json]\nkirictl preferences set FIELD VALUE [--dry-run] [--json]\nUnprivileged runtime appearance preferences."
         );
         return;
     }
@@ -76,6 +100,25 @@ fn main() {
             let exit = error.exit;
             if json {
                 print_json(&envelope::<()>(None, Some(error)));
+            } else {
+                eprintln!("{}: {}", error.code, error.message);
+            }
+            std::process::exit(exit);
+        }
+    }
+}
+
+fn emit<T: serde::Serialize>(result: Result<T, kirios_preflight::Error>, json: bool) {
+    match result {
+        Ok(value) if json => print_json(&envelope(Some(value), None).with_warnings(Vec::new())),
+        Ok(value) => println!(
+            "{}",
+            serde_json::to_string_pretty(&value).expect("serializable local state")
+        ),
+        Err(error) => {
+            let exit = error.exit;
+            if json {
+                print_json(&envelope::<()>(None, Some(error)).with_warnings(Vec::new()));
             } else {
                 eprintln!("{}: {}", error.code, error.message);
             }
