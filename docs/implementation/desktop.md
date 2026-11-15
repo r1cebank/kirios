@@ -1,7 +1,7 @@
 # Desktop session development
 
-M2-01/M2-02 provide an opt-in desktop session and password text greeter. The accepted fixed-VM installer targets stay
-console-only until the later M2 installation gate. `vm-desktop` and
+M2-01/M2-02 provide an opt-in desktop session and password text greeter. The original M1 fixed-VM installer targets stay
+console-only. Separate `vm-desktop-install` / `vm-desktop-recovery` targets now pass [fresh-ISO desktop acceptance](../../tests/reports/2026-11-14-m2-desktop-iso.md). `vm-desktop` and
 `arm-vm-desktop` are evaluation templates with placeholder storage; do not deploy
 them to a host disk. ARM desktop evaluation is not ARM graphics qualification.
 

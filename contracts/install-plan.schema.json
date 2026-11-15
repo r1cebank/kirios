@@ -47,7 +47,8 @@
         "hostProfile": {
           "enum": [
             "vm-test",
-            "arm-vm"
+            "arm-vm",
+            "vm-desktop"
           ]
         },
         "architecture": {
@@ -204,7 +205,7 @@
       ],
       "properties": {
         "desktop": {
-          "const": false
+          "type": "boolean"
         },
         "developer": {
           "const": false
@@ -217,39 +218,71 @@
   },
   "allOf": [
     {
-      "if": {
-        "properties": {
-          "target": {
-            "properties": {
-              "hostProfile": {
-                "const": "vm-test"
+      "oneOf": [
+        {
+          "properties": {
+            "target": {
+              "properties": {
+                "hostProfile": {
+                  "const": "vm-test"
+                },
+                "architecture": {
+                  "const": "x86_64-linux"
+                }
+              }
+            },
+            "features": {
+              "properties": {
+                "desktop": {
+                  "const": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "target": {
+              "properties": {
+                "hostProfile": {
+                  "const": "arm-vm"
+                },
+                "architecture": {
+                  "const": "aarch64-linux"
+                }
+              }
+            },
+            "features": {
+              "properties": {
+                "desktop": {
+                  "const": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "target": {
+              "properties": {
+                "hostProfile": {
+                  "const": "vm-desktop"
+                },
+                "architecture": {
+                  "const": "x86_64-linux"
+                }
+              }
+            },
+            "features": {
+              "properties": {
+                "desktop": {
+                  "const": true
+                }
               }
             }
           }
         }
-      },
-      "then": {
-        "properties": {
-          "target": {
-            "properties": {
-              "architecture": {
-                "const": "x86_64-linux"
-              }
-            }
-          }
-        }
-      },
-      "else": {
-        "properties": {
-          "target": {
-            "properties": {
-              "architecture": {
-                "const": "aarch64-linux"
-              }
-            }
-          }
-        }
-      }
+      ]
     }
   ]
 }

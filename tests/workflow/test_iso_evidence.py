@@ -68,6 +68,15 @@ class ArchitectureBoundary(unittest.TestCase):
         self.assertNotIn("-fsdev", command)
         self.assertTrue(any("accel=kvm" in value for value in command))
 
+    def test_x86_optical_boot_avoids_the_observed_ahci_crash_path(self):
+        args = SimpleNamespace(system="x86_64-linux", scenario="format", qemu=Path("/nix/store/qemu"),
+                               firmware=Path("/nix/store/code.fd"), iso=Path("/nix/store/kirios.iso"))
+        command = iso.boot_command(args, Path("/tmp/private/vars.fd"))
+        self.assertNotIn("-cdrom", command)
+        self.assertIn("scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1", command)
+        self.assertTrue(any("media=cdrom,readonly=on" in value for value in command))
+        self.assertTrue(any("dump-guest-core=off" in value for value in command))
+
 
 if __name__ == "__main__":
     unittest.main()

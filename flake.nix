@@ -43,15 +43,24 @@
         (mkHost "vm-install" system).extendModules {
           modules = [ { kirios.vmTarget.recovery = recovery; } ];
         };
-      mkTools =
-        system:
+      mkTools = system: mkToolsFor system false;
+      mkDesktopTarget =
+        recovery:
+        (mkVmTarget "x86_64-linux" recovery).extendModules {
+          modules = [ { kirios.desktop.enable = true; } ];
+        };
+      mkToolsFor =
+        system: desktop:
         import ./tools/package.nix {
           pkgs = nixpkgs.legacyPackages.${system};
           src = self;
+          desktopInstall = desktop;
           installScript = import ./installer/executor/install.nix {
             pkgs = nixpkgs.legacyPackages.${system};
-            current = (mkVmTarget system false).config.system.build.toplevel;
-            recovery = (mkVmTarget system true).config.system.build.toplevel;
+            current =
+              (if desktop then mkDesktopTarget false else mkVmTarget system false).config.system.build.toplevel;
+            recovery =
+              (if desktop then mkDesktopTarget true else mkVmTarget system true).config.system.build.toplevel;
           };
           formatScript = (mkLayout system).config.system.build.format;
         };
@@ -68,8 +77,9 @@
             (./hosts + "/${name}")
           ];
         };
-      mkInstaller =
-        system:
+      mkInstaller = system: mkInstallerFor system false;
+      mkInstallerFor =
+        system: desktop:
         nixpkgs.lib.nixosSystem {
           modules = [
             self.nixosModules.installer
@@ -77,7 +87,8 @@
               nixpkgs.hostPlatform = system;
               kirios.installer = {
                 enable = true;
-                toolsPackage = mkTools system;
+                installationProfile = if desktop then "desktop" else "console";
+                toolsPackage = mkToolsFor system desktop;
                 sourceLock = ./flake.lock;
                 sourceTree = self.outPath;
                 sourceMetadata = {
@@ -113,21 +124,30 @@
         installer = import ./installer/iso;
       };
 
-      packages = forAllSystems (system: {
-        iso = (mkInstaller system).config.system.build.isoImage;
-        kirictl = mkTools system;
-        kirios-setup = mkTools system;
-        vm-format-script = (mkLayout system).config.system.build.format;
-        kirios-shell = import ./desktop/quickshell/package.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-        };
-      });
+      packages = forAllSystems (
+        system:
+        {
+          iso = (mkInstaller system).config.system.build.isoImage;
+          kirictl = mkTools system;
+          kirios-setup = mkTools system;
+          vm-format-script = (mkLayout system).config.system.build.format;
+          kirios-shell = import ./desktop/quickshell/package.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+          };
+        }
+        // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+          desktop-iso = (mkInstallerFor system true).config.system.build.isoImage;
+        }
+      );
 
       nixosConfigurations = {
         vm-install = mkVmTarget "x86_64-linux" false;
         vm-recovery = mkVmTarget "x86_64-linux" true;
         arm-vm-install = mkVmTarget "aarch64-linux" false;
         arm-vm-recovery = mkVmTarget "aarch64-linux" true;
+        vm-desktop-install = mkDesktopTarget false;
+        vm-desktop-recovery = mkDesktopTarget true;
+        installer-desktop-x86_64 = mkInstallerFor "x86_64-linux" true;
         vm-test = mkHost "vm-test" "x86_64-linux";
         arm-vm = mkHost "arm-vm" "aarch64-linux";
         vm-desktop = (mkHost "vm-test" "x86_64-linux").extendModules {
@@ -242,6 +262,7 @@
               '';
         }
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+          installer-desktop = import ./tests/vm/installer-desktop.nix { inherit pkgs self; };
           foundation-vm = pkgs.testers.runNixOSTest (import ./tests/vm/foundation.nix { inherit self; });
           desktop-vm = pkgs.testers.runNixOSTest (import ./tests/vm/desktop.nix { inherit self; });
           desktop-login-vm = pkgs.testers.runNixOSTest (

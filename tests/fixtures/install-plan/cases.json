@@ -150,5 +150,17 @@
   {
     "file": "invalid-integral-float.json",
     "valid": false
+  },
+  {
+    "file": "valid-desktop.json",
+    "valid": true
+  },
+  {
+    "file": "invalid-desktop-arm.json",
+    "valid": false
+  },
+  {
+    "file": "invalid-desktop-disabled.json",
+    "valid": false
   }
 ]

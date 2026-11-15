@@ -27,6 +27,12 @@ pub struct InstallPlan {
     features: Features,
 }
 
+impl InstallPlan {
+    pub(crate) fn fixed_media_profile(&self, desktop: bool) -> bool {
+        self.features.desktop == desktop
+    }
+}
+
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Release {
@@ -184,9 +190,12 @@ pub fn parse_plan(bytes: &[u8]) -> Result<InstallPlan, Error> {
     let matching_profile = matches!(
         (
             plan.target.host_profile.as_str(),
-            plan.target.architecture.as_str()
+            plan.target.architecture.as_str(),
+            plan.features.desktop
         ),
-        ("vm-test", "x86_64-linux") | ("arm-vm", "aarch64-linux")
+        ("vm-test", "x86_64-linux", false)
+            | ("arm-vm", "aarch64-linux", false)
+            | ("vm-desktop", "x86_64-linux", true)
     );
     if plan.schema_version != 2
         || !matching_profile
@@ -205,7 +214,6 @@ pub fn parse_plan(bytes: &[u8]) -> Result<InstallPlan, Error> {
         || !hostname(&plan.account.hostname)
         || plan.account.locale != "en_US.UTF-8"
         || !["UTC", "Asia/Tokyo"].contains(&plan.account.timezone.as_str())
-        || plan.features.desktop
         || plan.features.developer
         || plan.features.gaming
     {

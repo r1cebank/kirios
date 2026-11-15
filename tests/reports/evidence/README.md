@@ -16,6 +16,8 @@ source snapshot; later documentation changes alter the flake source hash.
 
 Keep raw logs, private connection settings, VM images and ISO files outside Git.
 
+- [Fresh-ISO M2 acceptance](2026-11-14-m2-desktop-iso.json): actual offline desktop install and detached recovery, clean virtual audio, both-architecture checks, console safety regressions, unchanged M1 paths and six original screenshot hashes.
+
 - [M2-04 preference acceptance](2026-11-10-m2-04-acceptance.json): compared runtime/validation sources with identical product code, exact-byte persistence, both-architecture results, unchanged M1 paths and seven original reviewed screenshot hashes.
 
 - [M2-05 Welcome acceptance](2026-11-11-m2-05-acceptance.json): current-source both-architecture evaluation, native UI/persistence and four canonical desktop regressions, actual stdout/schema validation and original screenshot hashes.

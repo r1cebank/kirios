@@ -1,6 +1,8 @@
 //! Internal fixed-layout VM executor. Never accepts a command, path or token.
 use crate::install_journal::{self, Stage};
-use crate::install_plan::{MAX_PLAN_BYTES, ReviewSession, collect_review, verified_source};
+use crate::install_plan::{
+    MAX_PLAN_BYTES, ReviewSession, collect_review, parse_plan, verified_source,
+};
 use crate::{BlockDevice, Error, HardwareProbe, hardware_probe, invalid_arguments};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File, OpenOptions};
@@ -486,6 +488,13 @@ fn run_mode(install: bool) -> Result<(), Error> {
             if !m.is_file() || m.uid() != 0 || m.nlink() != 1 || m.mode() & 0o077 != 0 {
                 return Err(permission());
             }
+        }
+        // The media fixes the installed closures. A plan cannot switch them or
+        // silently request a desktop from the accepted console-only image.
+        if !parse_plan(&bytes)?
+            .fixed_media_profile(option_env!("KIRIOS_VM_DESKTOP") == Some("true"))
+        {
+            return Err(unsupported());
         }
         // Full target verification is performed before the timed destructive review.
         if let Some(script) = install_script {

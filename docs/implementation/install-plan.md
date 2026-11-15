@@ -95,7 +95,14 @@ is tracked separately in [the ARM report](../../tests/reports/2026-11-08-m1-07-a
 Enabled Secure Boot is rejected; an
 unprivileged `unknown` observation permits read-only review and does not establish
 Secure Boot compatibility. The ISO itself requires Secure Boot disabled.
-Physical profiles, LUKS and all feature toggles remain rejected. The only locale
+The additive fixed desktop contract under
+[ADR 0023](../adr/0023-fixed-desktop-installation-media.md) accepts exactly
+`vm-desktop` / `x86_64-linux` / `features.desktop=true`. Both console profiles
+require `features.desktop=false`. Each image's root executor rejects a plan for
+the other immutable media profile before credentials or consent; read-only
+syntax validation alone never enables installation. Fresh-ISO desktop runtime
+qualification is tracked in [the integration plan](desktop-iso.md).
+Physical profiles, LUKS, developer and gaming remain rejected. The only locale
 is `en_US.UTF-8`; timezones are `UTC` and `Asia/Tokyo`. Username/hostname rules are
 bounded and reserve system names; M1-05 must also validate the generated target's
 account namespace before provisioning.

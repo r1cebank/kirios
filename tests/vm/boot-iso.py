@@ -120,17 +120,15 @@ def require_native(system):
 
 def boot_command(args, variables):
     _, machine, _, _ = platform_spec(args.system, args.scenario)
-    command = [str(args.qemu), "-machine", machine, "-cpu", "host",
+    command = [str(args.qemu), "-machine", machine + ",dump-guest-core=off", "-cpu", "host",
                "-qmp", "unix:qmp,server=on,wait=off", "-m", "3072", "-smp", "2", "-display", "none", "-monitor", "none",
                "-serial", "unix:serial,server=on,wait=off", "-no-reboot",
                "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={args.firmware}",
                "-drive", f"if=pflash,format=raw,unit=1,file={variables}"]
-    if args.system == "x86_64-linux":
-        command += ["-cdrom", str(args.iso), "-boot", "order=d"]
-    else:
-        command += ["-device", "virtio-scsi-pci,id=cdscsi",
-                    "-drive", f"if=none,id=iso,format=raw,media=cdrom,readonly=on,file={args.iso}",
-                    "-device", "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1"]
+    # Explicit read-only SCSI avoids the pinned AHCI/ATAPI host crash.
+    command += ["-device", "virtio-scsi-pci,id=cdscsi",
+                "-drive", f"if=none,id=iso,format=raw,media=cdrom,readonly=on,file={args.iso}",
+                "-device", "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1"]
     return command + ["-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0"]
 
 

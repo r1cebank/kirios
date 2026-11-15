@@ -398,3 +398,19 @@ fn prebuilt_vm_account_policy_does_not_silently_ignore_other_valid_plans() {
         assert!(!reviewed.fixed_install_account());
     }
 }
+
+#[test]
+fn fixed_media_profiles_cannot_silently_select_different_prebuilt_systems() {
+    let console = parse_plan(&fixture()).unwrap();
+    assert!(console.fixed_media_profile(false));
+    assert!(!console.fixed_media_profile(true));
+    let bytes = include_bytes!("../../../tests/fixtures/install-plan/valid-desktop.json");
+    let desktop = parse_plan(bytes).unwrap();
+    assert!(
+        ReviewSession::begin(bytes, &source(), &hardware())
+            .unwrap()
+            .fixed_install_account()
+    );
+    assert!(desktop.fixed_media_profile(true));
+    assert!(!desktop.fixed_media_profile(false));
+}

@@ -122,7 +122,8 @@ pub fn validate_metadata(metadata: &[u8], lock: &[u8], system: &str) -> Result<M
         || meta.system != system
         || !matches!(
             (system, meta.installer_stage.as_str()),
-            ("x86_64-linux", "M1-06-vm-journal") | ("aarch64-linux", "M1-07-arm-vm-journal")
+            ("x86_64-linux", "M1-06-vm-journal" | "M2-desktop-vm")
+                | ("aarch64-linux", "M1-07-arm-vm-journal")
         )
         || meta.secure_boot_supported
         || meta.live_bootloader != "upstream-grub-efi"
@@ -494,6 +495,40 @@ mod tests {
         assert!(validate_metadata(&encode(&metadata), &lock, "x86_64-linux").is_err());
         metadata["system"] = serde_json::json!("riscv64-linux");
         assert!(validate_metadata(&encode(&metadata), &lock, "riscv64-linux").is_err());
+    }
+
+    #[test]
+    fn desktop_media_stage_is_x86_only_and_does_not_weaken_metadata_validation() {
+        let (bytes, lock) = inputs();
+        let mut metadata: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        metadata["installerStage"] = serde_json::json!("M2-desktop-vm");
+        assert!(
+            validate_metadata(
+                &serde_json::to_vec(&metadata).unwrap(),
+                &lock,
+                "x86_64-linux"
+            )
+            .is_ok()
+        );
+        metadata["system"] = serde_json::json!("aarch64-linux");
+        assert!(
+            validate_metadata(
+                &serde_json::to_vec(&metadata).unwrap(),
+                &lock,
+                "aarch64-linux"
+            )
+            .is_err()
+        );
+        metadata["system"] = serde_json::json!("x86_64-linux");
+        metadata["command"] = serde_json::json!("synthetic-canary");
+        assert!(
+            validate_metadata(
+                &serde_json::to_vec(&metadata).unwrap(),
+                &lock,
+                "x86_64-linux"
+            )
+            .is_err()
+        );
     }
 
     #[test]

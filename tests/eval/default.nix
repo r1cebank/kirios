@@ -43,6 +43,30 @@ let
     && !(builtins.tryEval candidate.system.build.toplevel.drvPath).success;
   results = {
     inherit paths;
+    desktopInstallationBoundary =
+      let
+        current = self.nixosConfigurations.vm-desktop-install.config;
+        recovery = self.nixosConfigurations.vm-desktop-recovery.config;
+        media = self.nixosConfigurations.installer-desktop-x86_64.config;
+      in
+      current.kirios.vmTarget.enable
+      && current.kirios.desktop.enable
+      && current.programs.firefox.policies.DisableTelemetry
+      && !current.services.pipewire.extraConfig.pipewire."90-kirios-x11-bell"."context.properties"."module.x11.bell"
+      && recovery.kirios.desktop.enable
+      && recovery.kirios.vmTarget.recovery
+      && !current.kirios.vmTarget.recovery
+      && current.fileSystems == self.nixosConfigurations.vm-install.config.fileSystems
+      && current.users.mutableUsers
+      && current.users.users.kirios.uid == 1000
+      && media.kirios.installer.installationProfile == "desktop"
+      &&
+        self.nixosConfigurations.installer-x86_64.config.kirios.installer.installationProfile == "console"
+      &&
+        self.nixosConfigurations.installer-aarch64.config.kirios.installer.installationProfile == "console"
+      && !(self.packages.aarch64-linux ? desktop-iso)
+      && builtins.isString (builtins.unsafeDiscardStringContext current.system.build.toplevel.drvPath)
+      && builtins.isString (builtins.unsafeDiscardStringContext recovery.system.build.toplevel.drvPath);
     desktopProfiles =
       lib.all
         (

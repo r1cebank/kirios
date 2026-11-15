@@ -84,6 +84,9 @@ in
       alsa.enable = true;
       pulse.enable = true;
       wireplumber.enable = true;
+      # The pinned optional X11 bell adapter crashes when Xwayland closes.
+      # Its upstream condition keeps PCM/device/session management unchanged.
+      extraConfig.pipewire."90-kirios-x11-bell"."context.properties"."module.x11.bell" = false;
     };
     security.pam.services.hyprlock = { };
     fonts.packages = [ pkgs.dejavu_fonts ];
@@ -91,6 +94,10 @@ in
     # Kiri Welcome owns distribution onboarding. Suppress Firefox's first-run
     # navigation so the browser is immediately usable without network access.
     programs.firefox.policies.OverrideFirstRunPage = "";
+    # The pinned browser's independent data-reporting notice otherwise opens
+    # an unreachable privacy tab on first offline use. Disable its telemetry
+    # through the upstream policy instead of pretending notice was accepted.
+    programs.firefox.policies.DisableTelemetry = true;
     programs.firefox.policies.Preferences."browser.startup.homepage" = {
       Value = "about:blank";
       Status = "default";

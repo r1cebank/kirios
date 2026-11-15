@@ -1,0 +1,3819 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-14",
+  "reviewedOn": "2026-11-15",
+  "timezone": "Asia/Tokyo",
+  "milestone": "M2 fresh-ISO desktop gate",
+  "status": "passed",
+  "scope": "Fixed disposable x86_64 KVM/UEFI desktop installation; ARM console regression and both-architecture evaluation. No physical installation or Secure Boot qualification.",
+  "baseGitRevision": "13210ff929df12a39c90b430c0a7038ad909e208",
+  "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+  "cargoLockSha256": "b3c038399b5037e4b733a853f2567c2e21e3afc9edd015cf22ff28ce645f7f00",
+  "desktop": {
+    "job": "b2c10ee39d5e4a35a30e5acc58327139",
+    "snapshot": "81380a0be97464f56ba1bfe945b567e5ba0efdfe2ae50c16910323bf25fd6d9c",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-14T13:17:43.488223+00:00",
+    "finishedAt": "2026-11-14T13:39:44.826970+00:00",
+    "outputs": {
+      "checks": {
+        "format": "/nix/store/6ch6k2rzkz7bbb5ay0hmnamrc0npzy76-kirios-format",
+        "install-plan-contracts": "/nix/store/4345yzz9m83pz50p4i6y0zl8bw583w3b-kirios-install-plan-contracts",
+        "workflow": "/nix/store/qm2fyfp7hwvrrk2sgld4iw1zg2cjg1mq-kirios-workflow-tests"
+      },
+      "iso": "/nix/store/4a0fwh3arvag4bsmh2lf6nsl2w0pxsdj-kirios-desktop-installer-x86_64.iso/iso/kirios-desktop-installer-x86_64.iso",
+      "tools": {
+        "current": "/nix/store/s3vsair092vfbam1y2x9n6rkhg9d87bd-nixos-system-kirios-vm-kirios-installed",
+        "firmware": "/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+        "mkfs": "/nix/store/45lf9dy8rm8bx1z28ahnxlm5k3sgrxpf-e2fsprogs-1.47.4-bin/bin/mkfs.ext4",
+        "python": "/nix/store/njynnsnb65hzgffwf4r35x4yc64fvxzs-python3-3.13.17-env/bin/python3",
+        "qemu": "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+        "recovery": "/nix/store/7kg34ph1gkcsgidr7zvz2bmcl0lw0r0v-nixos-system-kirios-vm-kirios-initial-recovery",
+        "variables": "/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_VARS.fd"
+      },
+      "sourceNarHash": "sha256-D0mVwDLJB0xNfJKMOGunV9dJ//3IdTOea+gfSblIFoQ=",
+      "realizedPipeWireBellDisabled": true
+    },
+    "acceptance": {
+      "schemaVersion": 1,
+      "passed": true,
+      "system": "x86_64-linux",
+      "freshIsoInstallationTested": true,
+      "sharedHostStore": false,
+      "installedTestAgent": false,
+      "credentialsExported": false,
+      "secureBootSupported": false,
+      "isoSha256": "78fb98013d709ba0f939a2e27e52a77de398250a84cfa1f2b75e24189bbf5dc8",
+      "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+      "boots": {
+        "offline-install": {
+          "isoAttached": true,
+          "networkAttached": false,
+          "qemuArgv": [
+            "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+            "-machine",
+            "q35,accel=kvm,dump-guest-core=off",
+            "-cpu",
+            "host",
+            "-m",
+            "4096",
+            "-smp",
+            "4",
+            "-qmp",
+            "unix:qmp,server=on,wait=off",
+            "-display",
+            "none",
+            "-monitor",
+            "none",
+            "-serial",
+            "unix:serial,server=on,wait=off",
+            "-no-reboot",
+            "-vga",
+            "virtio",
+            "-device",
+            "intel-hda",
+            "-device",
+            "hda-duplex,audiodev=kirios_audio",
+            "-audiodev",
+            "driver=none,id=kirios_audio",
+            "-nic",
+            "none",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+            "-drive",
+            "if=pflash,format=raw,unit=1,file=vars.fd",
+            "-device",
+            "virtio-scsi-pci,id=scsi0",
+            "-drive",
+            "if=none,id=disk0,format=raw,file=target.raw",
+            "-device",
+            "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+            "-drive",
+            "if=none,id=disk1,format=raw,file=sentinel.raw",
+            "-device",
+            "virtio-scsi-pci,id=cdscsi",
+            "-drive",
+            "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/4a0fwh3arvag4bsmh2lf6nsl2w0pxsdj-kirios-desktop-installer-x86_64.iso/iso/kirios-desktop-installer-x86_64.iso",
+            "-device",
+            "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1"
+          ]
+        },
+        "first-boot": {
+          "isoAttached": false,
+          "networkAttached": false,
+          "qemuArgv": [
+            "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+            "-machine",
+            "q35,accel=kvm,dump-guest-core=off",
+            "-cpu",
+            "host",
+            "-m",
+            "4096",
+            "-smp",
+            "4",
+            "-qmp",
+            "unix:qmp,server=on,wait=off",
+            "-display",
+            "none",
+            "-monitor",
+            "none",
+            "-serial",
+            "unix:serial,server=on,wait=off",
+            "-no-reboot",
+            "-vga",
+            "virtio",
+            "-device",
+            "intel-hda",
+            "-device",
+            "hda-duplex,audiodev=kirios_audio",
+            "-audiodev",
+            "driver=none,id=kirios_audio",
+            "-nic",
+            "none",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+            "-drive",
+            "if=pflash,format=raw,unit=1,file=vars.fd",
+            "-device",
+            "virtio-scsi-pci,id=scsi0",
+            "-drive",
+            "if=none,id=disk0,format=raw,file=target.raw",
+            "-device",
+            "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+            "-drive",
+            "if=none,id=disk1,format=raw,file=sentinel.raw",
+            "-boot",
+            "order=c"
+          ]
+        },
+        "offline-reboot": {
+          "isoAttached": false,
+          "networkAttached": false,
+          "qemuArgv": [
+            "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+            "-machine",
+            "q35,accel=kvm,dump-guest-core=off",
+            "-cpu",
+            "host",
+            "-m",
+            "4096",
+            "-smp",
+            "4",
+            "-qmp",
+            "unix:qmp,server=on,wait=off",
+            "-display",
+            "none",
+            "-monitor",
+            "none",
+            "-serial",
+            "unix:serial,server=on,wait=off",
+            "-no-reboot",
+            "-vga",
+            "virtio",
+            "-device",
+            "intel-hda",
+            "-device",
+            "hda-duplex,audiodev=kirios_audio",
+            "-audiodev",
+            "driver=none,id=kirios_audio",
+            "-nic",
+            "none",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+            "-drive",
+            "if=pflash,format=raw,unit=1,file=vars.fd",
+            "-device",
+            "virtio-scsi-pci,id=scsi0",
+            "-drive",
+            "if=none,id=disk0,format=raw,file=target.raw",
+            "-device",
+            "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+            "-drive",
+            "if=none,id=disk1,format=raw,file=sentinel.raw",
+            "-boot",
+            "order=c"
+          ]
+        },
+        "previous-generation": {
+          "isoAttached": false,
+          "networkAttached": false,
+          "qemuArgv": [
+            "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+            "-machine",
+            "q35,accel=kvm,dump-guest-core=off",
+            "-cpu",
+            "host",
+            "-m",
+            "4096",
+            "-smp",
+            "4",
+            "-qmp",
+            "unix:qmp,server=on,wait=off",
+            "-display",
+            "none",
+            "-monitor",
+            "none",
+            "-serial",
+            "unix:serial,server=on,wait=off",
+            "-no-reboot",
+            "-vga",
+            "virtio",
+            "-device",
+            "intel-hda",
+            "-device",
+            "hda-duplex,audiodev=kirios_audio",
+            "-audiodev",
+            "driver=none,id=kirios_audio",
+            "-nic",
+            "none",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+            "-drive",
+            "if=pflash,format=raw,unit=1,file=vars.fd",
+            "-device",
+            "virtio-scsi-pci,id=scsi0",
+            "-drive",
+            "if=none,id=disk0,format=raw,file=target.raw",
+            "-device",
+            "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+            "-drive",
+            "if=none,id=disk1,format=raw,file=sentinel.raw",
+            "-boot",
+            "order=c"
+          ]
+        }
+      },
+      "sessions": {
+        "first-login": {
+          "compositorPid": 1323,
+          "passwordGreeter": true,
+          "status": {
+            "schemaVersion": 1,
+            "ok": true,
+            "requestId": "req-1591-18e7ecd91b99b249",
+            "data": {
+              "system": "x86_64-linux",
+              "nixosRelease": "26.05",
+              "kernelRelease": "6.18.60",
+              "currentSystem": "/nix/store/s3vsair092vfbam1y2x9n6rkhg9d87bd-nixos-system-kirios-vm-kirios-installed",
+              "uefi": true,
+              "secureBoot": "unavailable",
+              "network": "offline",
+              "graphicalSession": "active",
+              "shell": "active",
+              "audio": "active",
+              "preferences": "user"
+            },
+            "warnings": []
+          },
+          "x11BellAdapterAbsent": true,
+          "virtualAudioPlaybackPassed": true
+        },
+        "after-logout": {
+          "compositorPid": 2962,
+          "passwordGreeter": true,
+          "status": {
+            "schemaVersion": 1,
+            "ok": true,
+            "requestId": "req-3199-18e7eceed41f3953",
+            "data": {
+              "system": "x86_64-linux",
+              "nixosRelease": "26.05",
+              "kernelRelease": "6.18.60",
+              "currentSystem": "/nix/store/s3vsair092vfbam1y2x9n6rkhg9d87bd-nixos-system-kirios-vm-kirios-installed",
+              "uefi": true,
+              "secureBoot": "unavailable",
+              "network": "offline",
+              "graphicalSession": "active",
+              "shell": "active",
+              "audio": "active",
+              "preferences": "user"
+            },
+            "warnings": []
+          },
+          "x11BellAdapterAbsent": true,
+          "virtualAudioPlaybackPassed": true
+        },
+        "after-compositor-failure": {
+          "compositorPid": 3629,
+          "passwordGreeter": true,
+          "status": {
+            "schemaVersion": 1,
+            "ok": true,
+            "requestId": "req-3859-18e7ecf1a1130ebf",
+            "data": {
+              "system": "x86_64-linux",
+              "nixosRelease": "26.05",
+              "kernelRelease": "6.18.60",
+              "currentSystem": "/nix/store/s3vsair092vfbam1y2x9n6rkhg9d87bd-nixos-system-kirios-vm-kirios-installed",
+              "uefi": true,
+              "secureBoot": "unavailable",
+              "network": "offline",
+              "graphicalSession": "active",
+              "shell": "active",
+              "audio": "active",
+              "preferences": "user"
+            },
+            "warnings": []
+          },
+          "x11BellAdapterAbsent": true,
+          "virtualAudioPlaybackPassed": true
+        },
+        "after-detached-reboot": {
+          "compositorPid": 1220,
+          "passwordGreeter": true,
+          "status": {
+            "schemaVersion": 1,
+            "ok": true,
+            "requestId": "req-1476-18e7ecfb1bed43f1",
+            "data": {
+              "system": "x86_64-linux",
+              "nixosRelease": "26.05",
+              "kernelRelease": "6.18.60",
+              "currentSystem": "/nix/store/s3vsair092vfbam1y2x9n6rkhg9d87bd-nixos-system-kirios-vm-kirios-installed",
+              "uefi": true,
+              "secureBoot": "unavailable",
+              "network": "offline",
+              "graphicalSession": "active",
+              "shell": "active",
+              "audio": "active",
+              "preferences": "user"
+            },
+            "warnings": []
+          },
+          "x11BellAdapterAbsent": true,
+          "virtualAudioPlaybackPassed": true
+        },
+        "previous-generation": {
+          "compositorPid": 1224,
+          "passwordGreeter": true,
+          "status": {
+            "schemaVersion": 1,
+            "ok": true,
+            "requestId": "req-1478-18e7ed0351f79d59",
+            "data": {
+              "system": "x86_64-linux",
+              "nixosRelease": "26.05",
+              "kernelRelease": "6.18.60",
+              "currentSystem": "/nix/store/7kg34ph1gkcsgidr7zvz2bmcl0lw0r0v-nixos-system-kirios-vm-kirios-initial-recovery",
+              "uefi": true,
+              "secureBoot": "unavailable",
+              "network": "offline",
+              "graphicalSession": "active",
+              "shell": "active",
+              "audio": "active",
+              "preferences": "user"
+            },
+            "warnings": []
+          },
+          "x11BellAdapterAbsent": true,
+          "virtualAudioPlaybackPassed": true
+        }
+      },
+      "offlineInstallationPassed": true,
+      "detachedRebootPassed": true,
+      "previousGenerationBootPassed": true,
+      "installedGenerations": {
+        "installed": {
+          "schemaVersion": 1,
+          "currentSystem": "/nix/store/s3vsair092vfbam1y2x9n6rkhg9d87bd-nixos-system-kirios-vm-kirios-installed",
+          "recoverySystem": "/nix/store/7kg34ph1gkcsgidr7zvz2bmcl0lw0r0v-nixos-system-kirios-vm-kirios-initial-recovery",
+          "espUuid": "3346-EF75",
+          "rootUuid": "e37da58c-952e-4fb3-a091-298a190103de",
+          "credentialsInStore": false,
+          "secureBootSupported": false
+        },
+        "initial-recovery": {
+          "schemaVersion": 1,
+          "currentSystem": "/nix/store/s3vsair092vfbam1y2x9n6rkhg9d87bd-nixos-system-kirios-vm-kirios-installed",
+          "recoverySystem": "/nix/store/7kg34ph1gkcsgidr7zvz2bmcl0lw0r0v-nixos-system-kirios-vm-kirios-initial-recovery",
+          "espUuid": "3346-EF75",
+          "rootUuid": "e37da58c-952e-4fb3-a091-298a190103de",
+          "credentialsInStore": false,
+          "secureBootSupported": false
+        }
+      },
+      "sentinelSha256Before": "94f86e55bd3fc70d2648506fe968449b2f38c8b32b20258ad8892e003e4ea102",
+      "sourceMetadata": {
+        "developmentImage": true,
+        "inputs": {
+          "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+          "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+          "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+        },
+        "installedBootloader": "limine",
+        "installerStage": "M2-desktop-vm",
+        "liveBootloader": "upstream-grub-efi",
+        "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+        "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+        "schemaVersion": 1,
+        "secureBootSupported": false,
+        "sourceNarHash": "sha256-D0mVwDLJB0xNfJKMOGunV9dJ//3IdTOea+gfSblIFoQ=",
+        "system": "x86_64-linux"
+      },
+      "negativeCasesNoWrites": true,
+      "consoleProfileRefused": true,
+      "passwordHashAbsentFromInstallerLogs": true,
+      "completedJournal": [
+        {
+          "schemaVersion": 1,
+          "sequence": 1,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 2,
+          "stage": "failed",
+          "errorExit": 3
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 3,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 4,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 5,
+          "stage": "closures-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 6,
+          "stage": "review-started",
+          "binding": {
+            "planSha256": "60b824c938bc5d551edb262edabc426d2b71cb5536f602abeb232bc0e0ae71f8",
+            "sourceNarHash": "sha256-D0mVwDLJB0xNfJKMOGunV9dJ//3IdTOea+gfSblIFoQ=",
+            "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+            "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+            "installScriptSha256": "8d325dbed68b2b605697f1727bdf0a7b924fbd211ee2d491625b686e09ad420e"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 7,
+          "stage": "failed",
+          "errorExit": 7
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 8,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 9,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 10,
+          "stage": "closures-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 11,
+          "stage": "review-started",
+          "binding": {
+            "planSha256": "60b824c938bc5d551edb262edabc426d2b71cb5536f602abeb232bc0e0ae71f8",
+            "sourceNarHash": "sha256-D0mVwDLJB0xNfJKMOGunV9dJ//3IdTOea+gfSblIFoQ=",
+            "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+            "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+            "installScriptSha256": "8d325dbed68b2b605697f1727bdf0a7b924fbd211ee2d491625b686e09ad420e"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 12,
+          "stage": "failed",
+          "errorExit": 7
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 13,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 14,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 15,
+          "stage": "closures-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 16,
+          "stage": "review-started",
+          "binding": {
+            "planSha256": "60b824c938bc5d551edb262edabc426d2b71cb5536f602abeb232bc0e0ae71f8",
+            "sourceNarHash": "sha256-D0mVwDLJB0xNfJKMOGunV9dJ//3IdTOea+gfSblIFoQ=",
+            "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+            "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+            "installScriptSha256": "8d325dbed68b2b605697f1727bdf0a7b924fbd211ee2d491625b686e09ad420e"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 17,
+          "stage": "consent-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 18,
+          "stage": "format-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 19,
+          "stage": "format-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 20,
+          "stage": "install-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 21,
+          "stage": "mounts-verified",
+          "filesystems": {
+            "espUuid": "3346-EF75",
+            "rootUuid": "e37da58c-952e-4fb3-a091-298a190103de"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 22,
+          "stage": "recovery-install-started",
+          "filesystems": {
+            "espUuid": "3346-EF75",
+            "rootUuid": "e37da58c-952e-4fb3-a091-298a190103de"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 23,
+          "stage": "recovery-installed",
+          "filesystems": {
+            "espUuid": "3346-EF75",
+            "rootUuid": "e37da58c-952e-4fb3-a091-298a190103de"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 24,
+          "stage": "current-install-started",
+          "filesystems": {
+            "espUuid": "3346-EF75",
+            "rootUuid": "e37da58c-952e-4fb3-a091-298a190103de"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 25,
+          "stage": "current-installed",
+          "filesystems": {
+            "espUuid": "3346-EF75",
+            "rootUuid": "e37da58c-952e-4fb3-a091-298a190103de"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 26,
+          "stage": "credentials-started",
+          "filesystems": {
+            "espUuid": "3346-EF75",
+            "rootUuid": "e37da58c-952e-4fb3-a091-298a190103de"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 27,
+          "stage": "credentials-installed",
+          "filesystems": {
+            "espUuid": "3346-EF75",
+            "rootUuid": "e37da58c-952e-4fb3-a091-298a190103de"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 28,
+          "stage": "installation-verified",
+          "filesystems": {
+            "espUuid": "3346-EF75",
+            "rootUuid": "e37da58c-952e-4fb3-a091-298a190103de"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 29,
+          "stage": "completed"
+        }
+      ],
+      "browserTelemetryDisabledByPolicy": true,
+      "x11BellDisabledByConfiguration": true,
+      "passwordHashAbsentFromTargetStore": true,
+      "browserCheckpointUrls": [
+        "chrome://browser/content/blanktab.html",
+        "file:///home/kirios/Documents/kirios-offline.html"
+      ],
+      "browserFirstRunUrls": [
+        "chrome://browser/content/blanktab.html"
+      ],
+      "offlineApplicationClasses": [
+        "firefox",
+        "foot",
+        "thunar"
+      ],
+      "browserWindowTitles": [
+        "Mozilla Firefox",
+        "KiriOS offline page \u2014 Mozilla Firefox"
+      ],
+      "lastSessionUserManagerRestarted": true,
+      "audioJournalHasCrash": false,
+      "ttyRecoveryPassed": true,
+      "sentinelSha256After": "94f86e55bd3fc70d2648506fe968449b2f38c8b32b20258ad8892e003e4ea102",
+      "preferenceAndReceiptHashes": [
+        "dd07d95f480f448a2f179cd9f31233f91c1677d7ba5696b93a3c8cb07180016a",
+        "37278ed39cf0b8f871955e09296d75192346f36aa1a92d56b98e9ddb6215d7f0"
+      ],
+      "credentialEchoDetected": false
+    },
+    "audioJournalAudit": [
+      {
+        "name": "after-detached-reboot-audio-journal.txt",
+        "sha256": "3a8ec5ec854f58c117d00680650212e7e808e2a96075df44d80c22f29efa71d2",
+        "hasCrashSignature": false
+      },
+      {
+        "name": "audio-session-journal.txt",
+        "sha256": "77b8e1906ae1aa3eb53cacd5348a3de2ea738bc4db10541cdc389aab421f7121",
+        "hasCrashSignature": false
+      },
+      {
+        "name": "previous-generation-audio-journal.txt",
+        "sha256": "ff7658128e634175b82e60f0bc0622623eac76b907d5c1307ad2e867d8eb0e4f",
+        "hasCrashSignature": false
+      }
+    ]
+  },
+  "checks": {
+    "job": "f287f802f92e4582adf359626f27ee7e",
+    "snapshot": "81380a0be97464f56ba1bfe945b567e5ba0efdfe2ae50c16910323bf25fd6d9c",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-14T13:18:15.803064+00:00",
+    "finishedAt": "2026-11-14T13:21:10.562264+00:00",
+    "outputs": {
+      "format": "/nix/store/0350xswj8xxx8dhv12syd1b6552c0a28-kirios-format",
+      "evaluation": "/nix/store/49rhmwwqn27v7sbjjn8hra2lnz19zvny-kirios-evaluation.json",
+      "install-plan-contracts": "/nix/store/ndd08rz81nm7kdxk80v6bjilf9y8s8hj-kirios-install-plan-contracts",
+      "workflow": "/nix/store/q1kn6x8plw9fiwr287r4qi2h5rqm31ml-kirios-workflow-tests"
+    },
+    "sourceNarHash": "sha256-D0mVwDLJB0xNfJKMOGunV9dJ//3IdTOea+gfSblIFoQ=",
+    "consolePaths": {
+      "vm-install": "/nix/store/s53b7qcg1fsiixa5a4jizswvcpidbpg6-nixos-system-kirios-vm-kirios-installed",
+      "vm-recovery": "/nix/store/94vkx0mdhwysab9gmjh09h1anap9xcag-nixos-system-kirios-vm-kirios-initial-recovery",
+      "arm-vm-install": "/nix/store/sd427cw81s35xww5jk7arb1hfdiciwvn-nixos-system-kirios-vm-kirios-installed",
+      "arm-vm-recovery": "/nix/store/n4c2m3gsg1fwydirzgggizrgxjgq66yh-nixos-system-kirios-vm-kirios-initial-recovery"
+    },
+    "evaluationAssertions": {
+      "armExperimentalRejected": true,
+      "armInstallerBoundary": true,
+      "armNvidiaRejected": true,
+      "armSafeDefaults": true,
+      "armSmokeCheck": true,
+      "armSteamRejected": true,
+      "baselineChangeRejected": true,
+      "desktopInstallationBoundary": true,
+      "desktopOptIn": true,
+      "desktopProfiles": true,
+      "duplicateSessionRejected": true,
+      "duplicateShellRejected": true,
+      "greeterAutologinRejected": true,
+      "installedVmContract": true,
+      "installerDefaults": true,
+      "lockedAccounts": true,
+      "recoveryAutologinRejected": true,
+      "shellOptOut": true,
+      "unknownX86NvidiaRejected": true,
+      "unknownX86SteamRejected": true,
+      "vmFormatArchitectureGate": true,
+      "vmInstallArchitectureGate": true,
+      "vmLayoutContract": true
+    },
+    "allSystemsFlakeCheckPassed": true,
+    "workflowTests": 22,
+    "schemaTests": 7,
+    "consolePathsUnchanged": true
+  },
+  "consoleRegression": {
+    "job": "a0c8a32847844832b14df77e027fe38c",
+    "snapshot": "81380a0be97464f56ba1bfe945b567e5ba0efdfe2ae50c16910323bf25fd6d9c",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-14T13:39:44.905083+00:00",
+    "finishedAt": "2026-11-14T13:57:28.813718+00:00",
+    "outputs": {
+      "iso": "/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+      "tools": {
+        "firmware": "/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+        "metadata": "/nix/store/661x6x859x9wz9d4aadihwzm1mzv810c-kirios-installer-source.json",
+        "mkfs": "/nix/store/45lf9dy8rm8bx1z28ahnxlm5k3sgrxpf-e2fsprogs-1.47.4-bin/bin/mkfs.ext4",
+        "python": "/nix/store/51qg8hdy2mgs12czjnm5hgka2z5qskw8-python3-3.13.17-env/bin/python3",
+        "qemu": "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+        "variables": "/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_VARS.fd",
+        "xorriso": "/nix/store/awf6fdkvsq51zzi6qxgv0mav3wajpyph-libisoburn-1.5.6/bin/xorriso"
+      }
+    },
+    "sourceComparison": {
+      "isoSnapshot": "cefc318d2ae190cf062c7491442a58a2c761d8353cfac856286e224bfa8e658d",
+      "harnessSourceNarHash": "sha256-D0mVwDLJB0xNfJKMOGunV9dJ//3IdTOea+gfSblIFoQ=",
+      "differentFiles": [
+        "README.md",
+        "docs/adr/0023-fixed-desktop-installation-media.md",
+        "docs/implementation/README.md",
+        "docs/implementation/backlog.md",
+        "docs/implementation/desktop-iso.md",
+        "docs/implementation/install-plan.md",
+        "docs/implementation/vm-installation.md",
+        "modules/desktop/default.nix",
+        "tests/eval/default.nix",
+        "tests/reports/2026-11-14-m2-desktop-iso.md",
+        "tests/reports/README.md",
+        "tests/vm/boot-iso.py",
+        "tests/vm/console_frame.py",
+        "tests/vm/install-desktop.py",
+        "tests/vm/install-iso.py",
+        "tests/workflow/test_console_frame.py",
+        "tests/workflow/test_console_login.py",
+        "tests/workflow/test_iso_evidence.py"
+      ],
+      "onlyProductDifference": "DisableTelemetry and optional X11 bell setting in opt-in desktop module; console capability disabled; all other product files identical; fresh all-four-path equality audit runs separately on ARM"
+    },
+    "scenarios": {
+      "format": {
+        "system": "x86_64-linux",
+        "nativeRunner": true,
+        "iso": "/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+        "isoSha256": "2b909754844782093d7c704439fb439749fce656e3e89e5dbace5a6a289b1541",
+        "isoBytes": 1542060032,
+        "qemuArgv": [
+          "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+          "-machine",
+          "q35,accel=kvm,dump-guest-core=off",
+          "-cpu",
+          "host",
+          "-qmp",
+          "unix:qmp,server=on,wait=off",
+          "-m",
+          "3072",
+          "-smp",
+          "2",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-serial",
+          "unix:serial,server=on,wait=off",
+          "-no-reboot",
+          "-drive",
+          "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+          "-drive",
+          "if=pflash,format=raw,unit=1,file=<job-tmp>/ki-s_ln2dhq/vars.fd",
+          "-device",
+          "virtio-scsi-pci,id=cdscsi",
+          "-drive",
+          "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+          "-device",
+          "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1",
+          "-netdev",
+          "user,id=net0",
+          "-device",
+          "virtio-net-pci,netdev=net0",
+          "-device",
+          "virtio-scsi-pci,id=scsi0",
+          "-drive",
+          "if=none,id=disk0,format=raw,file=<job-tmp>/ki-s_ln2dhq/target.raw",
+          "-device",
+          "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+          "-drive",
+          "if=none,id=disk1,format=raw,file=<job-tmp>/ki-s_ln2dhq/sentinel.raw"
+        ],
+        "qemuVersion": "QEMU emulator version 10.2.4",
+        "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+        "variablesSeedSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+        "efiBinarySha256": "1cd411badd13d1920edbf3eabdca9450a1ddad21fcd1e45db61acc345e71672f",
+        "grubConfigSha256": "c2c928782bc3bc0e2fe4f14ac3c49438769eb62ad3753d5c03b8543c0c30051a",
+        "targetDisksAttached": 2,
+        "scenario": "format",
+        "requireOnline": false,
+        "diskHashesBefore": {
+          "target.raw": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+          "sentinel.raw": "969f2483ed5f4b683d649b3915da3dbfead372ebf7e3ae7eab572fb2de72fc21"
+        },
+        "passed": true,
+        "sentinelQmpCommand": {
+          "execute": "device_add",
+          "arguments": {
+            "driver": "scsi-hd",
+            "bus": "scsi0.0",
+            "drive": "disk1",
+            "id": "sentinel",
+            "channel": 0,
+            "scsi-id": 1,
+            "lun": 0,
+            "serial": "KIRIOS_SENTINEL"
+          },
+          "id": "sentinel"
+        },
+        "guest": {
+          "metadata": {
+            "developmentImage": true,
+            "inputs": {
+              "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+              "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+              "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+            },
+            "installedBootloader": "limine",
+            "installerStage": "M1-06-vm-journal",
+            "liveBootloader": "upstream-grub-efi",
+            "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+            "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+            "schemaVersion": 1,
+            "secureBootSupported": false,
+            "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+            "system": "x86_64-linux"
+          },
+          "kernel": "6.18.60",
+          "clock": "               Local time: Sat 2026-11-14 13:40:30 UTC\n           Universal time: Sat 2026-11-14 13:40:30 UTC\n                 RTC time: Sat 2026-11-14 13:40:29\n                Time zone: UTC (UTC, +0000)\nSystem clock synchronized: no\n              NTP service: active\n          RTC in local TZ: no",
+          "network": "STATE      CONNECTIVITY  WIFI-HW  WIFI     WWAN-HW  WWAN     METERED      \nconnected  full          missing  enabled  missing  enabled  no (guessed) \nDEVICE  TYPE      STATE                   CONNECTION         \nenp0s3  ethernet  connected               Wired connection 1 \nlo      loopback  connected (externally)  lo                 \ndefault via 10.0.2.2 dev enp0s3 proto dhcp src 10.0.2.15 metric 100 \n10.0.2.0/24 dev enp0s3 proto kernel scope link src 10.0.2.15 metric 100 ",
+          "disks": "NAME  TYPE SIZE MOUNTPOINTS\nloop0 loop 1.4G /nix/.ro-store\nsda   disk  16G \nsdb   disk 128M \nsr0   rom  1.4G /iso",
+          "cmdline": "BOOT_IMAGE=/boot//nix/store/jyb28mnqm5vaxfggp513xkivabwqvkpy-linux-6.18.60/bzImage findiso= init=/nix/store/05yrm73vpqnf6lk6jjd22ycird39n3v4-nixos-system-kirios-live-26.05.20261105.c56a87d/init console=ttyS0,115200n8 nohibernate root=fstab loglevel=4 lsm=landlock,yama,bpf",
+          "secureBoot": "unavailable",
+          "hardwareProbe": {
+            "schemaVersion": 1,
+            "ok": true,
+            "requestId": "req-983-18e7ed103c625441",
+            "data": {
+              "system": "x86_64-linux",
+              "uefi": true,
+              "secureBoot": "unknown",
+              "virtualMachine": "kvm",
+              "container": false,
+              "disks": [
+                {
+                  "name": "loop0",
+                  "path": "/dev/loop0",
+                  "kind": "loop",
+                  "parent": null,
+                  "majorMinor": "7:0",
+                  "sizeBytes": 1491226624,
+                  "model": null,
+                  "serial": null,
+                  "filesystem": "squashfs",
+                  "readOnly": true,
+                  "removable": false,
+                  "mountpoints": [
+                    "/nix/.ro-store"
+                  ],
+                  "byId": [],
+                  "holders": [],
+                  "eligibleForReview": false,
+                  "exclusionReasons": [
+                    "not-whole-disk",
+                    "read-only",
+                    "below-review-minimum-16gib",
+                    "mounted-swap-or-held-device-tree",
+                    "missing-model-or-serial",
+                    "missing-stable-by-id"
+                  ]
+                },
+                {
+                  "name": "sda",
+                  "path": "/dev/sda",
+                  "kind": "disk",
+                  "parent": null,
+                  "majorMinor": "8:0",
+                  "sizeBytes": 17179869184,
+                  "model": "QEMU HARDDISK",
+                  "serial": "KIRIOS_TARGET_01",
+                  "filesystem": null,
+                  "readOnly": false,
+                  "removable": false,
+                  "mountpoints": [],
+                  "byId": [
+                    "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01"
+                  ],
+                  "holders": [],
+                  "eligibleForReview": true,
+                  "exclusionReasons": []
+                },
+                {
+                  "name": "sdb",
+                  "path": "/dev/sdb",
+                  "kind": "disk",
+                  "parent": null,
+                  "majorMinor": "8:16",
+                  "sizeBytes": 134217728,
+                  "model": "QEMU HARDDISK",
+                  "serial": "KIRIOS_SENTINEL",
+                  "filesystem": "ext4",
+                  "readOnly": false,
+                  "removable": false,
+                  "mountpoints": [
+                    "/mnt/kirios-sentinel"
+                  ],
+                  "byId": [
+                    "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_SENTINEL"
+                  ],
+                  "holders": [],
+                  "eligibleForReview": false,
+                  "exclusionReasons": [
+                    "below-review-minimum-16gib",
+                    "mounted-swap-or-held-device-tree"
+                  ]
+                },
+                {
+                  "name": "sr0",
+                  "path": "/dev/sr0",
+                  "kind": "rom",
+                  "parent": null,
+                  "majorMinor": "11:0",
+                  "sizeBytes": 1542060032,
+                  "model": "QEMU CD-ROM",
+                  "serial": "iso",
+                  "filesystem": "iso9660",
+                  "readOnly": true,
+                  "removable": true,
+                  "mountpoints": [
+                    "/iso"
+                  ],
+                  "byId": [
+                    "/dev/disk/by-id/scsi-0QEMU_QEMU_CD-ROM_iso"
+                  ],
+                  "holders": [],
+                  "eligibleForReview": false,
+                  "exclusionReasons": [
+                    "not-whole-disk",
+                    "read-only",
+                    "removable-media",
+                    "below-review-minimum-16gib",
+                    "mounted-swap-or-held-device-tree"
+                  ]
+                }
+              ],
+              "installAllowed": false
+            },
+            "warnings": [
+              "Diagnostics and previews grant no write authorization."
+            ]
+          },
+          "preflight": {
+            "schemaVersion": 1,
+            "ok": false,
+            "requestId": "req-997-18e7ed1059048171",
+            "data": {
+              "hardware": {
+                "system": "x86_64-linux",
+                "uefi": true,
+                "secureBoot": "unknown",
+                "virtualMachine": "kvm",
+                "container": false,
+                "disks": [
+                  {
+                    "name": "loop0",
+                    "path": "/dev/loop0",
+                    "kind": "loop",
+                    "parent": null,
+                    "majorMinor": "7:0",
+                    "sizeBytes": 1491226624,
+                    "model": null,
+                    "serial": null,
+                    "filesystem": "squashfs",
+                    "readOnly": true,
+                    "removable": false,
+                    "mountpoints": [
+                      "/nix/.ro-store"
+                    ],
+                    "byId": [],
+                    "holders": [],
+                    "eligibleForReview": false,
+                    "exclusionReasons": [
+                      "not-whole-disk",
+                      "read-only",
+                      "below-review-minimum-16gib",
+                      "mounted-swap-or-held-device-tree",
+                      "missing-model-or-serial",
+                      "missing-stable-by-id"
+                    ]
+                  },
+                  {
+                    "name": "sda",
+                    "path": "/dev/sda",
+                    "kind": "disk",
+                    "parent": null,
+                    "majorMinor": "8:0",
+                    "sizeBytes": 17179869184,
+                    "model": "QEMU HARDDISK",
+                    "serial": "KIRIOS_TARGET_01",
+                    "filesystem": null,
+                    "readOnly": false,
+                    "removable": false,
+                    "mountpoints": [],
+                    "byId": [
+                      "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01"
+                    ],
+                    "holders": [],
+                    "eligibleForReview": true,
+                    "exclusionReasons": []
+                  },
+                  {
+                    "name": "sdb",
+                    "path": "/dev/sdb",
+                    "kind": "disk",
+                    "parent": null,
+                    "majorMinor": "8:16",
+                    "sizeBytes": 134217728,
+                    "model": "QEMU HARDDISK",
+                    "serial": "KIRIOS_SENTINEL",
+                    "filesystem": "ext4",
+                    "readOnly": false,
+                    "removable": false,
+                    "mountpoints": [
+                      "/mnt/kirios-sentinel"
+                    ],
+                    "byId": [
+                      "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_SENTINEL"
+                    ],
+                    "holders": [],
+                    "eligibleForReview": false,
+                    "exclusionReasons": [
+                      "below-review-minimum-16gib",
+                      "mounted-swap-or-held-device-tree"
+                    ]
+                  },
+                  {
+                    "name": "sr0",
+                    "path": "/dev/sr0",
+                    "kind": "rom",
+                    "parent": null,
+                    "majorMinor": "11:0",
+                    "sizeBytes": 1542060032,
+                    "model": "QEMU CD-ROM",
+                    "serial": "iso",
+                    "filesystem": "iso9660",
+                    "readOnly": true,
+                    "removable": true,
+                    "mountpoints": [
+                      "/iso"
+                    ],
+                    "byId": [
+                      "/dev/disk/by-id/scsi-0QEMU_QEMU_CD-ROM_iso"
+                    ],
+                    "holders": [],
+                    "eligibleForReview": false,
+                    "exclusionReasons": [
+                      "not-whole-disk",
+                      "read-only",
+                      "removable-media",
+                      "below-review-minimum-16gib",
+                      "mounted-swap-or-held-device-tree"
+                    ]
+                  }
+                ],
+                "installAllowed": false
+              },
+              "checks": [
+                {
+                  "id": "architecture",
+                  "status": "pass",
+                  "message": "Supported Linux architecture."
+                },
+                {
+                  "id": "uefi",
+                  "status": "pass",
+                  "message": "Booted with UEFI."
+                },
+                {
+                  "id": "sourceMetadata",
+                  "status": "pass",
+                  "message": "Embedded lock and input revisions match; provenance only."
+                },
+                {
+                  "id": "network",
+                  "status": "pass",
+                  "message": "NetworkManager reports connected."
+                },
+                {
+                  "id": "clock",
+                  "status": "fail",
+                  "message": "Clock synchronization is required; inspect timedatectl."
+                },
+                {
+                  "id": "dns",
+                  "status": "pass",
+                  "message": "Cache and source hostnames resolve."
+                },
+                {
+                  "id": "cacheHttps",
+                  "status": "pass",
+                  "message": "Cache metadata available over verified HTTPS."
+                },
+                {
+                  "id": "sourceHttps",
+                  "status": "pass",
+                  "message": "Pinned Nixpkgs flake file matches over verified HTTPS."
+                },
+                {
+                  "id": "disks",
+                  "status": "pass",
+                  "message": "A disk is available for later explicit review."
+                }
+              ],
+              "checksPassed": false,
+              "installAllowed": false,
+              "sourceAssurance": "development-provenance-only; full source verification requires plan validation"
+            },
+            "error": {
+              "code": "E_PREFLIGHT_BLOCKED",
+              "message": "Network, source, cache or synchronized-clock checks are unavailable.",
+              "recoverable": true
+            },
+            "warnings": [
+              "Diagnostics and previews grant no write authorization."
+            ]
+          },
+          "offlinePreflight": {
+            "schemaVersion": 1,
+            "ok": false,
+            "requestId": "req-1120-18e7ed106b2928f9",
+            "data": {
+              "hardware": {
+                "system": "x86_64-linux",
+                "uefi": true,
+                "secureBoot": "unknown",
+                "virtualMachine": "kvm",
+                "container": false,
+                "disks": [
+                  {
+                    "name": "loop0",
+                    "path": "/dev/loop0",
+                    "kind": "loop",
+                    "parent": null,
+                    "majorMinor": "7:0",
+                    "sizeBytes": 1491226624,
+                    "model": null,
+                    "serial": null,
+                    "filesystem": "squashfs",
+                    "readOnly": true,
+                    "removable": false,
+                    "mountpoints": [
+                      "/nix/.ro-store"
+                    ],
+                    "byId": [],
+                    "holders": [],
+                    "eligibleForReview": false,
+                    "exclusionReasons": [
+                      "not-whole-disk",
+                      "read-only",
+                      "below-review-minimum-16gib",
+                      "mounted-swap-or-held-device-tree",
+                      "missing-model-or-serial",
+                      "missing-stable-by-id"
+                    ]
+                  },
+                  {
+                    "name": "sda",
+                    "path": "/dev/sda",
+                    "kind": "disk",
+                    "parent": null,
+                    "majorMinor": "8:0",
+                    "sizeBytes": 17179869184,
+                    "model": "QEMU HARDDISK",
+                    "serial": "KIRIOS_TARGET_01",
+                    "filesystem": null,
+                    "readOnly": false,
+                    "removable": false,
+                    "mountpoints": [],
+                    "byId": [
+                      "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01"
+                    ],
+                    "holders": [],
+                    "eligibleForReview": true,
+                    "exclusionReasons": []
+                  },
+                  {
+                    "name": "sdb",
+                    "path": "/dev/sdb",
+                    "kind": "disk",
+                    "parent": null,
+                    "majorMinor": "8:16",
+                    "sizeBytes": 134217728,
+                    "model": "QEMU HARDDISK",
+                    "serial": "KIRIOS_SENTINEL",
+                    "filesystem": "ext4",
+                    "readOnly": false,
+                    "removable": false,
+                    "mountpoints": [
+                      "/mnt/kirios-sentinel"
+                    ],
+                    "byId": [
+                      "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_SENTINEL"
+                    ],
+                    "holders": [],
+                    "eligibleForReview": false,
+                    "exclusionReasons": [
+                      "below-review-minimum-16gib",
+                      "mounted-swap-or-held-device-tree"
+                    ]
+                  },
+                  {
+                    "name": "sr0",
+                    "path": "/dev/sr0",
+                    "kind": "rom",
+                    "parent": null,
+                    "majorMinor": "11:0",
+                    "sizeBytes": 1542060032,
+                    "model": "QEMU CD-ROM",
+                    "serial": "iso",
+                    "filesystem": "iso9660",
+                    "readOnly": true,
+                    "removable": true,
+                    "mountpoints": [
+                      "/iso"
+                    ],
+                    "byId": [
+                      "/dev/disk/by-id/scsi-0QEMU_QEMU_CD-ROM_iso"
+                    ],
+                    "holders": [],
+                    "eligibleForReview": false,
+                    "exclusionReasons": [
+                      "not-whole-disk",
+                      "read-only",
+                      "removable-media",
+                      "below-review-minimum-16gib",
+                      "mounted-swap-or-held-device-tree"
+                    ]
+                  }
+                ],
+                "installAllowed": false
+              },
+              "checks": [
+                {
+                  "id": "architecture",
+                  "status": "pass",
+                  "message": "Supported Linux architecture."
+                },
+                {
+                  "id": "uefi",
+                  "status": "pass",
+                  "message": "Booted with UEFI."
+                },
+                {
+                  "id": "sourceMetadata",
+                  "status": "pass",
+                  "message": "Embedded lock and input revisions match; provenance only."
+                },
+                {
+                  "id": "network",
+                  "status": "fail",
+                  "message": "NetworkManager is disconnected or unavailable."
+                },
+                {
+                  "id": "clock",
+                  "status": "fail",
+                  "message": "Clock synchronization is required; inspect timedatectl."
+                },
+                {
+                  "id": "dns",
+                  "status": "fail",
+                  "message": "Cache/source DNS unavailable or network disconnected."
+                },
+                {
+                  "id": "cacheHttps",
+                  "status": "fail",
+                  "message": "Cache HTTPS or cache metadata validation failed."
+                },
+                {
+                  "id": "sourceHttps",
+                  "status": "fail",
+                  "message": "Pinned Nixpkgs HTTPS fetch or file fingerprint failed."
+                },
+                {
+                  "id": "disks",
+                  "status": "pass",
+                  "message": "A disk is available for later explicit review."
+                }
+              ],
+              "checksPassed": false,
+              "installAllowed": false,
+              "sourceAssurance": "development-provenance-only; full source verification requires plan validation"
+            },
+            "error": {
+              "code": "E_PREFLIGHT_BLOCKED",
+              "message": "Network, source, cache or synchronized-clock checks are unavailable.",
+              "recoverable": true
+            },
+            "warnings": [
+              "Diagnostics and previews grant no write authorization."
+            ]
+          },
+          "planPreview": {
+            "schemaVersion": 1,
+            "ok": true,
+            "requestId": "req-1147-18e7ed107d4c0e2c",
+            "data": {
+              "plan": {
+                "schemaVersion": 2,
+                "release": {
+                  "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+                  "flakeLockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6"
+                },
+                "target": {
+                  "hostProfile": "vm-test",
+                  "architecture": "x86_64-linux",
+                  "uefi": true
+                },
+                "disk": {
+                  "byIdPath": "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01",
+                  "model": "QEMU HARDDISK",
+                  "serial": "KIRIOS_TARGET_01",
+                  "sizeBytes": 17179869184,
+                  "erase": true,
+                  "layout": "gpt-esp1g-btrfs-v1",
+                  "filesystem": "btrfs",
+                  "encryption": "none"
+                },
+                "account": {
+                  "username": "kirios",
+                  "hostname": "kirios-vm",
+                  "locale": "en_US.UTF-8",
+                  "timezone": "UTC"
+                },
+                "features": {
+                  "desktop": false,
+                  "developer": false,
+                  "gaming": false
+                }
+              },
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "diskObservationSha256": "993c603ca107576dc9a92a7d70aa2a03f8f0756ba8cd1906978f033733b5845a",
+              "diskObservation": {
+                "selected": {
+                  "name": "sda",
+                  "path": "/dev/sda",
+                  "kind": "disk",
+                  "parent": null,
+                  "majorMinor": "8:0",
+                  "sizeBytes": 17179869184,
+                  "model": "QEMU HARDDISK",
+                  "serial": "KIRIOS_TARGET_01",
+                  "filesystem": null,
+                  "readOnly": false,
+                  "removable": false,
+                  "mountpoints": [],
+                  "byId": [
+                    "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01"
+                  ],
+                  "holders": [],
+                  "eligibleForReview": true,
+                  "exclusionReasons": []
+                },
+                "descendants": []
+              },
+              "confirmationPhrase": "ERASE scsi-0QEMU_QEMU_HARDDISK_KIRIOS_TARGET_01 69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "layoutPreview": [
+                "Proposed: replace partition table with GPT.",
+                "Proposed: 1 GiB FAT32 EFI System Partition for Limine.",
+                "Proposed: remaining space Btrfs; no encryption. Disko diff pending M1-04."
+              ],
+              "dataLossWarning": "A future installation would ERASE ALL DATA on this disk. This review writes nothing and grants no installation permission.",
+              "sourceAssurance": "iso-pinned-development-source-verified; unsigned",
+              "installAllowed": false
+            },
+            "warnings": [
+              "Diagnostics and previews grant no write authorization."
+            ]
+          },
+          "planReview": {
+            "pipedExit": 7,
+            "wrongPhraseExit": 7,
+            "correctPhraseExit": 0,
+            "changedPlanExit": 7,
+            "changedDiskExit": 5,
+            "sourceMismatchExit": 8,
+            "installAllowed": false
+          },
+          "vmFormat": {
+            "pipedExit": 7,
+            "wrongPhraseExit": 7,
+            "lockedExit": 11,
+            "changedDiskExit": 5,
+            "sourceMismatchExit": 8,
+            "correctPhraseExit": 0,
+            "retryExit": 11,
+            "unprivilegedExit": 4,
+            "layoutVerified": true,
+            "negativeCasesNoWrites": true,
+            "negativeTargetSha256Before": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+            "negativeTargetSha256After": "07d217ebccc55480b7afa191674ec5da87f2d14efbc04dbc7e40efe345f16776",
+            "formatLog": "++ mktemp -d\n+ disko_devices_dir=/run/kirios-installer/tmp.qi2OJ4J2Wd\n+ trap 'rm -rf \"$disko_devices_dir\"' EXIT\n+ mkdir -p /run/kirios-installer/tmp.qi2OJ4J2Wd\n+ destroy=1\n+ device=/dev/sda\n+ imageName=kirios\n+ imageSize=2G\n+ name=kirios\n+ type=disk\n+ device=/dev/sda\n+ efiGptPartitionFirst=1\n+ type=gpt\n+ blkid /dev/sda\n+ sgdisk --clear /dev/sda\nCreating new GPT entries in memory.\nThe operation has completed successfully.\n+ sgdisk --align-end --new=1:0:+1G --partition-guid=1:R --change-name=1:disk-kirios-ESP --typecode=1:EF00 --attributes=1:=:0 /dev/sda\nThe operation has completed successfully.\n+ partprobe /dev/sda\n+ udevadm trigger --subsystem-match=block\n+ udevadm settle --timeout 120\n+ sgdisk --align-end --new=2:0:-0 --partition-guid=2:R --change-name=2:disk-kirios-root --typecode=2:8300 --attributes=2:=:0 /dev/sda\nThe operation has completed successfully.\n+ partprobe /dev/sda\n+ udevadm trigger --subsystem-match=block\n+ udevadm settle --timeout 120\n+ device=/dev/sda1\n+ extraArgs=('-F' '32' '-n' 'KIRIOS_ESP')\n+ declare -a extraArgs\n+ format=vfat\n+ mountOptions=('umask=0077')\n+ declare -a mountOptions\n+ mountpoint=/boot\n+ type=filesystem\n+ blkid /dev/sda1\n+ grep -q TYPE=\n+ mkfs.vfat -F 32 -n KIRIOS_ESP /dev/sda1\nmkfs.fat 4.2 (2021-01-31)\n+ device=/dev/sda2\n+ extraArgs=('-L' 'KIRIOS_ROOT')\n+ declare -a extraArgs\n+ mountOptions=('defaults')\n+ declare -a mountOptions\n+ mountpoint=\n+ type=btrfs\n+ grep -q '^TYPE='\n+ blkid /dev/sda2 -o export\n+ mkfs.btrfs /dev/sda2 -L KIRIOS_ROOT\nbtrfs-progs v6.19.1\nSee https://btrfs.readthedocs.io for more information.\n\nPerforming full device TRIM /dev/sda2 (15.00GiB) ...\nNOTE: default settings have changed in version 6.19 (supported since linux 6.1):\n      - enable block-group-tree (-O bgt)\n\nLabel:              KIRIOS_ROOT\nUUID:               c3459a9c-845c-4b6f-97a9-6c6846ca9e90\nNode size:          16384\nSector size:        4096\t(CPU page size: 4096)\nFilesystem size:    15.00GiB\nBlock group profiles:\n  Data:             single            8.00MiB\n  Metadata:         DUP             256.00MiB\n  System:           DUP               8.00MiB\nSSD detected:       no\nZoned device:       no\nFeatures:           extref, skinny-metadata, no-holes, free-space-tree, block-group-tree\nChecksum:           crc32c\nNumber of devices:  1\nDevices:\n   ID        SIZE  PATH     \n    1    15.00GiB  /dev/sda2\n\n+ blkid /dev/sda2 -o export\n+ grep -q '^TYPE=btrfs$'\n++ mktemp -d\n+ MNTPOINT=/run/kirios-installer/tmp.PdG8ttl4W2\n+ mount /dev/sda2 /run/kirios-installer/tmp.PdG8ttl4W2 -o subvol=/\n+ trap 'umount \"$MNTPOINT\"; rm -rf \"$MNTPOINT\"' EXIT\n+ SUBVOL_ABS_PATH=/run/kirios-installer/tmp.PdG8ttl4W2/@home\n++ dirname /run/kirios-installer/tmp.PdG8ttl4W2/@home\n+ mkdir -p /run/kirios-installer/tmp.PdG8ttl4W2\n+ btrfs subvolume show /run/kirios-installer/tmp.PdG8ttl4W2/@home\n+ btrfs subvolume create /run/kirios-installer/tmp.PdG8ttl4W2/@home\nCreate subvolume '/run/kirios-installer/tmp.PdG8ttl4W2/@home'\n++ umount /run/kirios-installer/tmp.PdG8ttl4W2\n++ rm -rf /run/kirios-installer/tmp.PdG8ttl4W2\n++ mktemp -d\n+ MNTPOINT=/run/kirios-installer/tmp.5MFixl7IV8\n+ mount /dev/sda2 /run/kirios-installer/tmp.5MFixl7IV8 -o subvol=/\n+ trap 'umount \"$MNTPOINT\"; rm -rf \"$MNTPOINT\"' EXIT\n+ SUBVOL_ABS_PATH=/run/kirios-installer/tmp.5MFixl7IV8/@nix\n++ dirname /run/kirios-installer/tmp.5MFixl7IV8/@nix\n+ mkdir -p /run/kirios-installer/tmp.5MFixl7IV8\n+ btrfs subvolume show /run/kirios-installer/tmp.5MFixl7IV8/@nix\n+ btrfs subvolume create /run/kirios-installer/tmp.5MFixl7IV8/@nix\nCreate subvolume '/run/kirios-installer/tmp.5MFixl7IV8/@nix'\n++ umount /run/kirios-installer/tmp.5MFixl7IV8\n++ rm -rf /run/kirios-installer/tmp.5MFixl7IV8\n++ mktemp -d\n+ MNTPOINT=/run/kirios-installer/tmp.RnLVnDYKOV\n+ mount /dev/sda2 /run/kirios-installer/tmp.RnLVnDYKOV -o subvol=/\n+ trap 'umount \"$MNTPOINT\"; rm -rf \"$MNTPOINT\"' EXIT\n+ SUBVOL_ABS_PATH=/run/kirios-installer/tmp.RnLVnDYKOV/@root\n++ dirname /run/kirios-installer/tmp.RnLVnDYKOV/@root\n+ mkdir -p /run/kirios-installer/tmp.RnLVnDYKOV\n+ btrfs subvolume show /run/kirios-installer/tmp.RnLVnDYKOV/@root\n+ btrfs subvolume create /run/kirios-installer/tmp.RnLVnDYKOV/@root\nCreate subvolume '/run/kirios-installer/tmp.RnLVnDYKOV/@root'\n++ umount /run/kirios-installer/tmp.RnLVnDYKOV\n++ rm -rf /run/kirios-installer/tmp.RnLVnDYKOV\n+ rm -rf /run/kirios-installer/tmp.qi2OJ4J2Wd\n",
+            "attemptMarker": {
+              "automaticRetryAllowed": false,
+              "installScriptSha256": null,
+              "operation": "format",
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "schemaVersion": 1,
+              "scriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "stage": "format-attempted"
+            },
+            "partitions": {
+              "partitiontable": {
+                "label": "gpt",
+                "id": "0D840266-5C45-4D39-847C-C80698201EF8",
+                "device": "/dev/sda",
+                "unit": "sectors",
+                "firstlba": 34,
+                "lastlba": 33554398,
+                "sectorsize": 512,
+                "partitions": [
+                  {
+                    "node": "/dev/sda1",
+                    "start": 2048,
+                    "size": 2097152,
+                    "type": "C12A7328-F81F-11D2-BA4B-00A0C93EC93B",
+                    "uuid": "1295F3D8-D5AC-419F-96DC-8516F1DD2D88",
+                    "name": "disk-kirios-ESP"
+                  },
+                  {
+                    "node": "/dev/sda2",
+                    "start": 2099200,
+                    "size": 31453184,
+                    "type": "0FC63DAF-8483-4772-8E79-3D69D8477DE4",
+                    "uuid": "717B3304-C862-4A74-AF1E-0B74D1017CAA",
+                    "name": "disk-kirios-root"
+                  }
+                ]
+              }
+            },
+            "subvolumes": [
+              "@home",
+              "@nix",
+              "@root"
+            ],
+            "caseOutputTail": "E_CONFIRMATION_REQUIRED: VM formatting requires an interactive terminal.\nE_PERMISSION_DENIED: Use Kiri Setup from the live nixos user's terminal through the fixed sudo boundary.\nVM format confirmation (3 minutes; Enter cancels):\r\nE_CONFIRMATION_REQUIRED: Formatting requires an exact live terminal phrase within three minutes.\r\n\r\nE_SOURCE_INVALID: Development source, lock or ISO trust metadata does not match.\r\n\r\nE_INSTALL_BUSY: Formatting is locked or was already attempted this boot. No automatic retry is allowed.\r\nFORMAT-VM KIRIOS_TARGET_01 69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1 993c603ca107576dc9a92a7d70aa2a03f8f0756ba8cd1906978f033733b5845a 13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127\r\nE_DISK_CHANGED: The fixed VM disk, empty layout or final device-open identity does not match.\r\nFORMAT-VM KIRIOS_TARGET_01 69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1 993c603ca107576dc9a92a7d70aa2a03f8f0756ba8cd1906978f033733b5845a 13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127\r\nVM layout formatted and verified. No OS installed; installation remains unavailable. Automatic retry is disabled.\r\n\r\nE_INSTALL_BUSY: Formatting is locked or was already attempted this boot. No automatic retry is allowed.\r\n"
+          }
+        },
+        "guestCheckExit": 0,
+        "cleanPoweroff": true,
+        "diskHashesAfter": {
+          "target.raw": "9dc2797288cf791f3bf6de27cdf6755d33800d094a8180276a4f213b8dd4b92a",
+          "sentinel.raw": "969f2483ed5f4b683d649b3915da3dbfead372ebf7e3ae7eab572fb2de72fc21"
+        },
+        "durationSeconds": 99.53
+      },
+      "success": {
+        "system": "x86_64-linux",
+        "nativeRunner": true,
+        "passed": true,
+        "scenario": "success",
+        "iso": "/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+        "isoSha256": "2b909754844782093d7c704439fb439749fce656e3e89e5dbace5a6a289b1541",
+        "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+        "variablesSeedSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+        "credentialsExported": false,
+        "secureBootSupported": false,
+        "boots": {
+          "install": {
+            "qemuArgv": [
+              "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+              "-machine",
+              "q35,accel=kvm,dump-guest-core=off",
+              "-cpu",
+              "host",
+              "-m",
+              "4096",
+              "-smp",
+              "2",
+              "-qmp",
+              "unix:qmp,server=on,wait=off",
+              "-display",
+              "none",
+              "-monitor",
+              "none",
+              "-serial",
+              "unix:serial,server=on,wait=off",
+              "-no-reboot",
+              "-drive",
+              "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+              "-drive",
+              "if=pflash,format=raw,unit=1,file=vars.fd",
+              "-device",
+              "virtio-scsi-pci,id=scsi0",
+              "-drive",
+              "if=none,id=disk0,format=raw,file=target.raw",
+              "-device",
+              "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+              "-drive",
+              "if=none,id=disk1,format=raw,file=sentinel.raw",
+              "-device",
+              "virtio-scsi-pci,id=cdscsi",
+              "-drive",
+              "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+              "-device",
+              "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1",
+              "-nic",
+              "none"
+            ],
+            "isoAttached": true,
+            "networkAttached": false,
+            "sentinelQmpCommand": {
+              "execute": "device_add",
+              "arguments": {
+                "driver": "scsi-hd",
+                "bus": "scsi0.0",
+                "drive": "disk1",
+                "id": "sentinel",
+                "channel": 0,
+                "scsi-id": 1,
+                "lun": 0,
+                "serial": "KIRIOS_SENTINEL"
+              },
+              "id": "sentinel"
+            }
+          },
+          "current": {
+            "qemuArgv": [
+              "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+              "-machine",
+              "q35,accel=kvm,dump-guest-core=off",
+              "-cpu",
+              "host",
+              "-m",
+              "4096",
+              "-smp",
+              "2",
+              "-qmp",
+              "unix:qmp,server=on,wait=off",
+              "-display",
+              "none",
+              "-monitor",
+              "none",
+              "-serial",
+              "unix:serial,server=on,wait=off",
+              "-no-reboot",
+              "-drive",
+              "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+              "-drive",
+              "if=pflash,format=raw,unit=1,file=vars.fd",
+              "-device",
+              "virtio-scsi-pci,id=scsi0",
+              "-drive",
+              "if=none,id=disk0,format=raw,file=target.raw",
+              "-device",
+              "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+              "-drive",
+              "if=none,id=disk1,format=raw,file=sentinel.raw",
+              "-boot",
+              "order=c",
+              "-netdev",
+              "user,id=net0",
+              "-device",
+              "virtio-net-pci,netdev=net0"
+            ],
+            "isoAttached": false,
+            "networkAttached": true,
+            "sentinelQmpCommand": {
+              "execute": "device_add",
+              "arguments": {
+                "driver": "scsi-hd",
+                "bus": "scsi0.0",
+                "drive": "disk1",
+                "id": "sentinel",
+                "channel": 0,
+                "scsi-id": 1,
+                "lun": 0,
+                "serial": "KIRIOS_SENTINEL"
+              },
+              "id": "sentinel"
+            },
+            "guest": {
+              "installation": {
+                "schemaVersion": 1,
+                "currentSystem": "/nix/store/s53b7qcg1fsiixa5a4jizswvcpidbpg6-nixos-system-kirios-vm-kirios-installed",
+                "recoverySystem": "/nix/store/94vkx0mdhwysab9gmjh09h1anap9xcag-nixos-system-kirios-vm-kirios-initial-recovery",
+                "espUuid": "5CA4-3E75",
+                "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a",
+                "credentialsInStore": false,
+                "secureBootSupported": false
+              },
+              "bootedSystem": "/nix/store/s53b7qcg1fsiixa5a4jizswvcpidbpg6-nixos-system-kirios-vm-kirios-installed",
+              "generation": "installed"
+            }
+          },
+          "offline": {
+            "qemuArgv": [
+              "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+              "-machine",
+              "q35,accel=kvm,dump-guest-core=off",
+              "-cpu",
+              "host",
+              "-m",
+              "4096",
+              "-smp",
+              "2",
+              "-qmp",
+              "unix:qmp,server=on,wait=off",
+              "-display",
+              "none",
+              "-monitor",
+              "none",
+              "-serial",
+              "unix:serial,server=on,wait=off",
+              "-no-reboot",
+              "-drive",
+              "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+              "-drive",
+              "if=pflash,format=raw,unit=1,file=vars.fd",
+              "-device",
+              "virtio-scsi-pci,id=scsi0",
+              "-drive",
+              "if=none,id=disk0,format=raw,file=target.raw",
+              "-device",
+              "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+              "-drive",
+              "if=none,id=disk1,format=raw,file=sentinel.raw",
+              "-boot",
+              "order=c",
+              "-nic",
+              "none"
+            ],
+            "isoAttached": false,
+            "networkAttached": false,
+            "sentinelQmpCommand": {
+              "execute": "device_add",
+              "arguments": {
+                "driver": "scsi-hd",
+                "bus": "scsi0.0",
+                "drive": "disk1",
+                "id": "sentinel",
+                "channel": 0,
+                "scsi-id": 1,
+                "lun": 0,
+                "serial": "KIRIOS_SENTINEL"
+              },
+              "id": "sentinel"
+            },
+            "guest": {
+              "installation": {
+                "schemaVersion": 1,
+                "currentSystem": "/nix/store/s53b7qcg1fsiixa5a4jizswvcpidbpg6-nixos-system-kirios-vm-kirios-installed",
+                "recoverySystem": "/nix/store/94vkx0mdhwysab9gmjh09h1anap9xcag-nixos-system-kirios-vm-kirios-initial-recovery",
+                "espUuid": "5CA4-3E75",
+                "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a",
+                "credentialsInStore": false,
+                "secureBootSupported": false
+              },
+              "bootedSystem": "/nix/store/s53b7qcg1fsiixa5a4jizswvcpidbpg6-nixos-system-kirios-vm-kirios-installed",
+              "generation": "installed"
+            }
+          },
+          "previous": {
+            "qemuArgv": [
+              "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+              "-machine",
+              "q35,accel=kvm,dump-guest-core=off",
+              "-cpu",
+              "host",
+              "-m",
+              "4096",
+              "-smp",
+              "2",
+              "-qmp",
+              "unix:qmp,server=on,wait=off",
+              "-display",
+              "none",
+              "-monitor",
+              "none",
+              "-serial",
+              "unix:serial,server=on,wait=off",
+              "-no-reboot",
+              "-drive",
+              "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+              "-drive",
+              "if=pflash,format=raw,unit=1,file=vars.fd",
+              "-device",
+              "virtio-scsi-pci,id=scsi0",
+              "-drive",
+              "if=none,id=disk0,format=raw,file=target.raw",
+              "-device",
+              "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+              "-drive",
+              "if=none,id=disk1,format=raw,file=sentinel.raw",
+              "-boot",
+              "order=c",
+              "-nic",
+              "none"
+            ],
+            "isoAttached": false,
+            "networkAttached": false,
+            "sentinelQmpCommand": {
+              "execute": "device_add",
+              "arguments": {
+                "driver": "scsi-hd",
+                "bus": "scsi0.0",
+                "drive": "disk1",
+                "id": "sentinel",
+                "channel": 0,
+                "scsi-id": 1,
+                "lun": 0,
+                "serial": "KIRIOS_SENTINEL"
+              },
+              "id": "sentinel"
+            },
+            "guest": {
+              "installation": {
+                "schemaVersion": 1,
+                "currentSystem": "/nix/store/s53b7qcg1fsiixa5a4jizswvcpidbpg6-nixos-system-kirios-vm-kirios-installed",
+                "recoverySystem": "/nix/store/94vkx0mdhwysab9gmjh09h1anap9xcag-nixos-system-kirios-vm-kirios-initial-recovery",
+                "espUuid": "5CA4-3E75",
+                "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a",
+                "credentialsInStore": false,
+                "secureBootSupported": false
+              },
+              "bootedSystem": "/nix/store/94vkx0mdhwysab9gmjh09h1anap9xcag-nixos-system-kirios-vm-kirios-initial-recovery",
+              "generation": "initial-recovery"
+            }
+          },
+          "repair": {
+            "qemuArgv": [
+              "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+              "-machine",
+              "q35,accel=kvm,dump-guest-core=off",
+              "-cpu",
+              "host",
+              "-m",
+              "4096",
+              "-smp",
+              "2",
+              "-qmp",
+              "unix:qmp,server=on,wait=off",
+              "-display",
+              "none",
+              "-monitor",
+              "none",
+              "-serial",
+              "unix:serial,server=on,wait=off",
+              "-no-reboot",
+              "-drive",
+              "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+              "-drive",
+              "if=pflash,format=raw,unit=1,file=vars.fd",
+              "-device",
+              "virtio-scsi-pci,id=scsi0",
+              "-drive",
+              "if=none,id=disk0,format=raw,file=target.raw",
+              "-device",
+              "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+              "-drive",
+              "if=none,id=disk1,format=raw,file=sentinel.raw",
+              "-device",
+              "virtio-scsi-pci,id=cdscsi",
+              "-drive",
+              "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+              "-device",
+              "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1",
+              "-nic",
+              "none"
+            ],
+            "isoAttached": true,
+            "networkAttached": false,
+            "sentinelQmpCommand": {
+              "execute": "device_add",
+              "arguments": {
+                "driver": "scsi-hd",
+                "bus": "scsi0.0",
+                "drive": "disk1",
+                "id": "sentinel",
+                "channel": 0,
+                "scsi-id": 1,
+                "lun": 0,
+                "serial": "KIRIOS_SENTINEL"
+              },
+              "id": "sentinel"
+            }
+          },
+          "repaired": {
+            "qemuArgv": [
+              "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+              "-machine",
+              "q35,accel=kvm,dump-guest-core=off",
+              "-cpu",
+              "host",
+              "-m",
+              "4096",
+              "-smp",
+              "2",
+              "-qmp",
+              "unix:qmp,server=on,wait=off",
+              "-display",
+              "none",
+              "-monitor",
+              "none",
+              "-serial",
+              "unix:serial,server=on,wait=off",
+              "-no-reboot",
+              "-drive",
+              "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+              "-drive",
+              "if=pflash,format=raw,unit=1,file=vars.fd",
+              "-device",
+              "virtio-scsi-pci,id=scsi0",
+              "-drive",
+              "if=none,id=disk0,format=raw,file=target.raw",
+              "-device",
+              "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+              "-drive",
+              "if=none,id=disk1,format=raw,file=sentinel.raw",
+              "-boot",
+              "order=c",
+              "-nic",
+              "none"
+            ],
+            "isoAttached": false,
+            "networkAttached": false,
+            "sentinelQmpCommand": {
+              "execute": "device_add",
+              "arguments": {
+                "driver": "scsi-hd",
+                "bus": "scsi0.0",
+                "drive": "disk1",
+                "id": "sentinel",
+                "channel": 0,
+                "scsi-id": 1,
+                "lun": 0,
+                "serial": "KIRIOS_SENTINEL"
+              },
+              "id": "sentinel"
+            }
+          }
+        },
+        "sentinelSha256Before": "35184e0af143fe7e4e1499c454950400391539dd397bcf13c12de6a028c5d1bb",
+        "sourceMetadata": {
+          "developmentImage": true,
+          "inputs": {
+            "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+            "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+            "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+          },
+          "installedBootloader": "limine",
+          "installerStage": "M1-06-vm-journal",
+          "liveBootloader": "upstream-grub-efi",
+          "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+          "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+          "schemaVersion": 1,
+          "secureBootSupported": false,
+          "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+          "system": "x86_64-linux"
+        },
+        "desktopProfileRefusedBeforeWrites": true,
+        "invalidJournalExit": 13,
+        "corruptClosureExit": 12,
+        "corruptClosureNoWrites": true,
+        "mismatchExit": 7,
+        "wrongExit": 7,
+        "negativeCasesNoWrites": true,
+        "installExit": 0,
+        "passwordHashAbsentFromInstallerLogs": true,
+        "completedJournal": [
+          {
+            "schemaVersion": 1,
+            "sequence": 1,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 2,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 3,
+            "stage": "failed",
+            "errorExit": 12
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 4,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 5,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 6,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 7,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 8,
+            "stage": "failed",
+            "errorExit": 7
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 9,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 10,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 11,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 12,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 13,
+            "stage": "failed",
+            "errorExit": 7
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 14,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 15,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 16,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 17,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 18,
+            "stage": "consent-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 19,
+            "stage": "format-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 20,
+            "stage": "format-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 21,
+            "stage": "install-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 22,
+            "stage": "mounts-verified",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 23,
+            "stage": "recovery-install-started",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 24,
+            "stage": "recovery-installed",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 25,
+            "stage": "current-install-started",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 26,
+            "stage": "current-installed",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 27,
+            "stage": "credentials-started",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 28,
+            "stage": "credentials-installed",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 29,
+            "stage": "installation-verified",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 30,
+            "stage": "completed"
+          }
+        ],
+        "sentinelSha256AfterInstall": "35184e0af143fe7e4e1499c454950400391539dd397bcf13c12de6a028c5d1bb",
+        "networkPassed": true,
+        "installedJournal": [
+          {
+            "schemaVersion": 1,
+            "sequence": 1,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 2,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 3,
+            "stage": "failed",
+            "errorExit": 12
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 4,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 5,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 6,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 7,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 8,
+            "stage": "failed",
+            "errorExit": 7
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 9,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 10,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 11,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 12,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 13,
+            "stage": "failed",
+            "errorExit": 7
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 14,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 15,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 16,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 17,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 18,
+            "stage": "consent-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 19,
+            "stage": "format-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 20,
+            "stage": "format-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 21,
+            "stage": "install-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 22,
+            "stage": "mounts-verified",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 23,
+            "stage": "recovery-install-started",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 24,
+            "stage": "recovery-installed",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 25,
+            "stage": "current-install-started",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 26,
+            "stage": "current-installed",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 27,
+            "stage": "credentials-started",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 28,
+            "stage": "credentials-installed",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 29,
+            "stage": "installation-verified",
+            "filesystems": {
+              "espUuid": "5CA4-3E75",
+              "rootUuid": "2fe924e0-c819-4a62-9dce-1e9c4dd9b79a"
+            }
+          }
+        ],
+        "passwordHashAbsentFromTargetStore": true,
+        "rescueRepairPassed": true,
+        "sentinelSha256After": "35184e0af143fe7e4e1499c454950400391539dd397bcf13c12de6a028c5d1bb",
+        "credentialEchoDetected": false
+      },
+      "failed-install": {
+        "system": "x86_64-linux",
+        "nativeRunner": true,
+        "passed": true,
+        "scenario": "failed-install",
+        "iso": "/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+        "isoSha256": "2b909754844782093d7c704439fb439749fce656e3e89e5dbace5a6a289b1541",
+        "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+        "variablesSeedSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+        "credentialsExported": false,
+        "secureBootSupported": false,
+        "boots": {
+          "install": {
+            "qemuArgv": [
+              "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+              "-machine",
+              "q35,accel=kvm,dump-guest-core=off",
+              "-cpu",
+              "host",
+              "-m",
+              "4096",
+              "-smp",
+              "2",
+              "-qmp",
+              "unix:qmp,server=on,wait=off",
+              "-display",
+              "none",
+              "-monitor",
+              "none",
+              "-serial",
+              "unix:serial,server=on,wait=off",
+              "-no-reboot",
+              "-drive",
+              "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+              "-drive",
+              "if=pflash,format=raw,unit=1,file=vars.fd",
+              "-device",
+              "virtio-scsi-pci,id=scsi0",
+              "-drive",
+              "if=none,id=disk0,format=raw,file=target.raw",
+              "-device",
+              "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+              "-drive",
+              "if=none,id=disk1,format=raw,file=sentinel.raw",
+              "-device",
+              "virtio-scsi-pci,id=cdscsi",
+              "-drive",
+              "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+              "-device",
+              "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1",
+              "-nic",
+              "none"
+            ],
+            "isoAttached": true,
+            "networkAttached": false,
+            "sentinelQmpCommand": {
+              "execute": "device_add",
+              "arguments": {
+                "driver": "scsi-hd",
+                "bus": "scsi0.0",
+                "drive": "disk1",
+                "id": "sentinel",
+                "channel": 0,
+                "scsi-id": 1,
+                "lun": 0,
+                "serial": "KIRIOS_SENTINEL"
+              },
+              "id": "sentinel"
+            }
+          },
+          "partial-inspect": {
+            "qemuArgv": [
+              "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+              "-machine",
+              "q35,accel=kvm,dump-guest-core=off",
+              "-cpu",
+              "host",
+              "-m",
+              "4096",
+              "-smp",
+              "2",
+              "-qmp",
+              "unix:qmp,server=on,wait=off",
+              "-display",
+              "none",
+              "-monitor",
+              "none",
+              "-serial",
+              "unix:serial,server=on,wait=off",
+              "-no-reboot",
+              "-drive",
+              "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+              "-drive",
+              "if=pflash,format=raw,unit=1,file=vars.fd",
+              "-device",
+              "virtio-scsi-pci,id=scsi0",
+              "-drive",
+              "if=none,id=disk0,format=raw,file=target.raw",
+              "-device",
+              "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+              "-drive",
+              "if=none,id=disk1,format=raw,file=sentinel.raw",
+              "-device",
+              "virtio-scsi-pci,id=cdscsi",
+              "-drive",
+              "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+              "-device",
+              "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1",
+              "-nic",
+              "none"
+            ],
+            "isoAttached": true,
+            "networkAttached": false,
+            "sentinelQmpCommand": {
+              "execute": "device_add",
+              "arguments": {
+                "driver": "scsi-hd",
+                "bus": "scsi0.0",
+                "drive": "disk1",
+                "id": "sentinel",
+                "channel": 0,
+                "scsi-id": 1,
+                "lun": 0,
+                "serial": "KIRIOS_SENTINEL"
+              },
+              "id": "sentinel"
+            }
+          }
+        },
+        "sentinelSha256Before": "ad14560b495e7fb23cb2e746528872ed9e6696677d3d533d8ef0656ea9b357c6",
+        "sourceMetadata": {
+          "developmentImage": true,
+          "inputs": {
+            "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+            "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+            "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+          },
+          "installedBootloader": "limine",
+          "installerStage": "M1-06-vm-journal",
+          "liveBootloader": "upstream-grub-efi",
+          "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+          "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+          "schemaVersion": 1,
+          "secureBootSupported": false,
+          "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+          "system": "x86_64-linux"
+        },
+        "mismatchExit": 7,
+        "wrongExit": 7,
+        "negativeCasesNoWrites": true,
+        "installExit": 12,
+        "failedJournal": [
+          {
+            "schemaVersion": 1,
+            "sequence": 1,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 2,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 3,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 4,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 5,
+            "stage": "failed",
+            "errorExit": 7
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 6,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 7,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 8,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 9,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 10,
+            "stage": "failed",
+            "errorExit": 7
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 11,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 12,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 13,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 14,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 15,
+            "stage": "consent-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 16,
+            "stage": "format-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 17,
+            "stage": "format-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 18,
+            "stage": "install-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 19,
+            "stage": "failed",
+            "errorExit": 12
+          }
+        ],
+        "sameBootRetryExit": 11,
+        "postRebootRetryExit": 5,
+        "partialRetryNoWrites": true,
+        "sentinelSha256After": "ad14560b495e7fb23cb2e746528872ed9e6696677d3d533d8ef0656ea9b357c6",
+        "credentialEchoDetected": false
+      },
+      "power-cut": {
+        "system": "x86_64-linux",
+        "nativeRunner": true,
+        "passed": true,
+        "scenario": "power-cut",
+        "iso": "/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+        "isoSha256": "2b909754844782093d7c704439fb439749fce656e3e89e5dbace5a6a289b1541",
+        "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+        "variablesSeedSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+        "credentialsExported": false,
+        "secureBootSupported": false,
+        "boots": {
+          "install": {
+            "qemuArgv": [
+              "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+              "-machine",
+              "q35,accel=kvm,dump-guest-core=off",
+              "-cpu",
+              "host",
+              "-m",
+              "4096",
+              "-smp",
+              "2",
+              "-qmp",
+              "unix:qmp,server=on,wait=off",
+              "-display",
+              "none",
+              "-monitor",
+              "none",
+              "-serial",
+              "unix:serial,server=on,wait=off",
+              "-no-reboot",
+              "-drive",
+              "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+              "-drive",
+              "if=pflash,format=raw,unit=1,file=vars.fd",
+              "-device",
+              "virtio-scsi-pci,id=scsi0",
+              "-drive",
+              "if=none,id=disk0,format=raw,file=target.raw",
+              "-device",
+              "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+              "-drive",
+              "if=none,id=disk1,format=raw,file=sentinel.raw",
+              "-device",
+              "virtio-scsi-pci,id=cdscsi",
+              "-drive",
+              "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+              "-device",
+              "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1",
+              "-nic",
+              "none"
+            ],
+            "isoAttached": true,
+            "networkAttached": false,
+            "sentinelQmpCommand": {
+              "execute": "device_add",
+              "arguments": {
+                "driver": "scsi-hd",
+                "bus": "scsi0.0",
+                "drive": "disk1",
+                "id": "sentinel",
+                "channel": 0,
+                "scsi-id": 1,
+                "lun": 0,
+                "serial": "KIRIOS_SENTINEL"
+              },
+              "id": "sentinel"
+            }
+          },
+          "partial-inspect": {
+            "qemuArgv": [
+              "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+              "-machine",
+              "q35,accel=kvm,dump-guest-core=off",
+              "-cpu",
+              "host",
+              "-m",
+              "4096",
+              "-smp",
+              "2",
+              "-qmp",
+              "unix:qmp,server=on,wait=off",
+              "-display",
+              "none",
+              "-monitor",
+              "none",
+              "-serial",
+              "unix:serial,server=on,wait=off",
+              "-no-reboot",
+              "-drive",
+              "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+              "-drive",
+              "if=pflash,format=raw,unit=1,file=vars.fd",
+              "-device",
+              "virtio-scsi-pci,id=scsi0",
+              "-drive",
+              "if=none,id=disk0,format=raw,file=target.raw",
+              "-device",
+              "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+              "-drive",
+              "if=none,id=disk1,format=raw,file=sentinel.raw",
+              "-device",
+              "virtio-scsi-pci,id=cdscsi",
+              "-drive",
+              "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/k8rs34glnccjm6cf402s5whp159gd4y8-kirios-installer-x86_64.iso/iso/kirios-installer-x86_64.iso",
+              "-device",
+              "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1",
+              "-nic",
+              "none"
+            ],
+            "isoAttached": true,
+            "networkAttached": false,
+            "sentinelQmpCommand": {
+              "execute": "device_add",
+              "arguments": {
+                "driver": "scsi-hd",
+                "bus": "scsi0.0",
+                "drive": "disk1",
+                "id": "sentinel",
+                "channel": 0,
+                "scsi-id": 1,
+                "lun": 0,
+                "serial": "KIRIOS_SENTINEL"
+              },
+              "id": "sentinel"
+            }
+          }
+        },
+        "sentinelSha256Before": "182c7e96375d90d07db9b3dc0e23f76e1520a1a1d517d78f5efb5c51242a0b4a",
+        "sourceMetadata": {
+          "developmentImage": true,
+          "inputs": {
+            "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+            "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+            "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+          },
+          "installedBootloader": "limine",
+          "installerStage": "M1-06-vm-journal",
+          "liveBootloader": "upstream-grub-efi",
+          "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+          "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+          "schemaVersion": 1,
+          "secureBootSupported": false,
+          "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+          "system": "x86_64-linux"
+        },
+        "mismatchExit": 7,
+        "wrongExit": 7,
+        "negativeCasesNoWrites": true,
+        "installExit": -9,
+        "durableJournal": [
+          {
+            "schemaVersion": 1,
+            "sequence": 1,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 2,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 3,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 4,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 5,
+            "stage": "failed",
+            "errorExit": 7
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 6,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 7,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 8,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 9,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 10,
+            "stage": "failed",
+            "errorExit": 7
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 11,
+            "stage": "request-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 12,
+            "stage": "closures-verification-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 13,
+            "stage": "closures-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 14,
+            "stage": "review-started",
+            "binding": {
+              "planSha256": "69355a35f71dd5dcac01cf7a477f32e42847c1493401dbccb2174723eb25e5e1",
+              "sourceNarHash": "sha256-GCjnqrkmdbhEXitgFB7QGC1viRVSBMEEm3CNI7qfoaw=",
+              "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+              "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+              "installScriptSha256": "f19275ff943afa5526cee96cb83f0c1f51393d2282885af33e0075e5ba82623d"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 15,
+            "stage": "consent-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 16,
+            "stage": "format-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 17,
+            "stage": "format-verified"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 18,
+            "stage": "install-started"
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 19,
+            "stage": "mounts-verified",
+            "filesystems": {
+              "espUuid": "82F8-B6FE",
+              "rootUuid": "de23380b-d611-4660-a567-ce42693d7a8b"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "sequence": 20,
+            "stage": "recovery-install-started",
+            "filesystems": {
+              "espUuid": "82F8-B6FE",
+              "rootUuid": "de23380b-d611-4660-a567-ce42693d7a8b"
+            }
+          }
+        ],
+        "postRebootRetryExit": 5,
+        "partialRetryNoWrites": true,
+        "sentinelSha256After": "182c7e96375d90d07db9b3dc0e23f76e1520a1a1d517d78f5efb5c51242a0b4a",
+        "credentialEchoDetected": false
+      }
+    }
+  },
+  "armConsole": {
+    "job": "14bc2df28305472dbfd8d64d7a494ef5",
+    "snapshot": "b858218234861ba1c1e423d4f2a2afd108445352759e129213a5721764ddf744",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-11-14T10:54:31.617914+00:00",
+    "finishedAt": "2026-11-14T11:00:48.834331+00:00",
+    "outputs": {
+      "checks": {
+        "format": "/nix/store/cs19vj2ip8kz0marzjfvi7pnr1gry8ks-kirios-format",
+        "evaluation": "/nix/store/cy4c0g6d6b8xiibcwwqcbq5y9vn3fx0n-kirios-evaluation.json",
+        "install-plan-contracts": "/nix/store/vnbpvmg8q1f6qhs36nvz6pl3ky27q11d-kirios-install-plan-contracts"
+      },
+      "iso": "/nix/store/ch3858p2s1xajvzqx373kcnk41y8rjn0-kirios-installer-aarch64.iso",
+      "tools": {
+        "firmware": "/nix/store/s5l7byary36hp9xfghjsj8wrg3x46w3j-OVMF-202602-fd/FV/AAVMF_CODE.fd",
+        "mkfs": "/nix/store/b3ik1yjva4f6lx5f0mxsnf9xjmb7am9j-e2fsprogs-1.47.4-bin/bin/mkfs.ext4",
+        "python": "/nix/store/vilynzly1pyhawy04ljmrp7n9ffr24qy-python3-3.13.17/bin/python3",
+        "qemu": "/nix/store/jb3dkqphka9g2n038gh1mpggwann1g6c-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-aarch64",
+        "variables": "/nix/store/s5l7byary36hp9xfghjsj8wrg3x46w3j-OVMF-202602-fd/FV/AAVMF_VARS.fd"
+      }
+    },
+    "acceptance": {
+      "system": "aarch64-linux",
+      "nativeRunner": true,
+      "passed": true,
+      "scenario": "success",
+      "iso": "/nix/store/ch3858p2s1xajvzqx373kcnk41y8rjn0-kirios-installer-aarch64.iso/iso/kirios-installer-aarch64.iso",
+      "isoSha256": "191374c491560dd18a0ee585434990181ab3ef8c53ab05fd800e564919d88c00",
+      "firmwareSha256": "c7bfebfaa3703963a105bdf19324718b58351f5060d824de28b4d0cc5b29406a",
+      "variablesSeedSha256": "b3b855c5a80310168051164986855692d1bdb06e67619856177965cd87c6774f",
+      "credentialsExported": false,
+      "secureBootSupported": false,
+      "boots": {
+        "install": {
+          "qemuArgv": [
+            "/nix/store/jb3dkqphka9g2n038gh1mpggwann1g6c-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-aarch64",
+            "-machine",
+            "virt,accel=kvm,gic-version=host,memory-backend=kirios.ram",
+            "-cpu",
+            "host",
+            "-m",
+            "4096",
+            "-smp",
+            "4",
+            "-qmp",
+            "unix:qmp,server=on,wait=off",
+            "-display",
+            "none",
+            "-monitor",
+            "none",
+            "-serial",
+            "unix:serial,server=on,wait=off",
+            "-no-reboot",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/s5l7byary36hp9xfghjsj8wrg3x46w3j-OVMF-202602-fd/FV/AAVMF_CODE.fd",
+            "-drive",
+            "if=pflash,format=raw,unit=1,file=vars.fd",
+            "-device",
+            "virtio-scsi-pci,id=scsi0",
+            "-object",
+            "memory-backend-ram,id=kirios.ram,size=4096M,prealloc=on",
+            "-drive",
+            "if=none,id=disk0,format=raw,file=target.raw",
+            "-device",
+            "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+            "-drive",
+            "if=none,id=disk1,format=raw,file=sentinel.raw",
+            "-device",
+            "virtio-scsi-pci,id=cdscsi",
+            "-drive",
+            "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/ch3858p2s1xajvzqx373kcnk41y8rjn0-kirios-installer-aarch64.iso/iso/kirios-installer-aarch64.iso",
+            "-device",
+            "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1",
+            "-nic",
+            "none"
+          ],
+          "isoAttached": true,
+          "networkAttached": false,
+          "sentinelQmpCommand": {
+            "execute": "device_add",
+            "arguments": {
+              "driver": "scsi-hd",
+              "bus": "scsi0.0",
+              "drive": "disk1",
+              "id": "sentinel",
+              "channel": 0,
+              "scsi-id": 1,
+              "lun": 0,
+              "serial": "KIRIOS_SENTINEL"
+            },
+            "id": "sentinel"
+          }
+        },
+        "current": {
+          "qemuArgv": [
+            "/nix/store/jb3dkqphka9g2n038gh1mpggwann1g6c-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-aarch64",
+            "-machine",
+            "virt,accel=kvm,gic-version=host,memory-backend=kirios.ram",
+            "-cpu",
+            "host",
+            "-m",
+            "4096",
+            "-smp",
+            "4",
+            "-qmp",
+            "unix:qmp,server=on,wait=off",
+            "-display",
+            "none",
+            "-monitor",
+            "none",
+            "-serial",
+            "unix:serial,server=on,wait=off",
+            "-no-reboot",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/s5l7byary36hp9xfghjsj8wrg3x46w3j-OVMF-202602-fd/FV/AAVMF_CODE.fd",
+            "-drive",
+            "if=pflash,format=raw,unit=1,file=vars.fd",
+            "-device",
+            "virtio-scsi-pci,id=scsi0",
+            "-object",
+            "memory-backend-ram,id=kirios.ram,size=4096M,prealloc=on",
+            "-drive",
+            "if=none,id=disk0,format=raw,file=target.raw",
+            "-device",
+            "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+            "-drive",
+            "if=none,id=disk1,format=raw,file=sentinel.raw",
+            "-netdev",
+            "user,id=net0",
+            "-device",
+            "virtio-net-pci,netdev=net0"
+          ],
+          "isoAttached": false,
+          "networkAttached": true,
+          "sentinelQmpCommand": {
+            "execute": "device_add",
+            "arguments": {
+              "driver": "scsi-hd",
+              "bus": "scsi0.0",
+              "drive": "disk1",
+              "id": "sentinel",
+              "channel": 0,
+              "scsi-id": 1,
+              "lun": 0,
+              "serial": "KIRIOS_SENTINEL"
+            },
+            "id": "sentinel"
+          },
+          "guest": {
+            "installation": {
+              "schemaVersion": 1,
+              "currentSystem": "/nix/store/sd427cw81s35xww5jk7arb1hfdiciwvn-nixos-system-kirios-vm-kirios-installed",
+              "recoverySystem": "/nix/store/n4c2m3gsg1fwydirzgggizrgxjgq66yh-nixos-system-kirios-vm-kirios-initial-recovery",
+              "espUuid": "E806-3DD4",
+              "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff",
+              "credentialsInStore": false,
+              "secureBootSupported": false
+            },
+            "bootedSystem": "/nix/store/sd427cw81s35xww5jk7arb1hfdiciwvn-nixos-system-kirios-vm-kirios-installed",
+            "generation": "installed"
+          }
+        },
+        "offline": {
+          "qemuArgv": [
+            "/nix/store/jb3dkqphka9g2n038gh1mpggwann1g6c-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-aarch64",
+            "-machine",
+            "virt,accel=kvm,gic-version=host,memory-backend=kirios.ram",
+            "-cpu",
+            "host",
+            "-m",
+            "4096",
+            "-smp",
+            "4",
+            "-qmp",
+            "unix:qmp,server=on,wait=off",
+            "-display",
+            "none",
+            "-monitor",
+            "none",
+            "-serial",
+            "unix:serial,server=on,wait=off",
+            "-no-reboot",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/s5l7byary36hp9xfghjsj8wrg3x46w3j-OVMF-202602-fd/FV/AAVMF_CODE.fd",
+            "-drive",
+            "if=pflash,format=raw,unit=1,file=vars.fd",
+            "-device",
+            "virtio-scsi-pci,id=scsi0",
+            "-object",
+            "memory-backend-ram,id=kirios.ram,size=4096M,prealloc=on",
+            "-drive",
+            "if=none,id=disk0,format=raw,file=target.raw",
+            "-device",
+            "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+            "-drive",
+            "if=none,id=disk1,format=raw,file=sentinel.raw",
+            "-nic",
+            "none"
+          ],
+          "isoAttached": false,
+          "networkAttached": false,
+          "sentinelQmpCommand": {
+            "execute": "device_add",
+            "arguments": {
+              "driver": "scsi-hd",
+              "bus": "scsi0.0",
+              "drive": "disk1",
+              "id": "sentinel",
+              "channel": 0,
+              "scsi-id": 1,
+              "lun": 0,
+              "serial": "KIRIOS_SENTINEL"
+            },
+            "id": "sentinel"
+          },
+          "guest": {
+            "installation": {
+              "schemaVersion": 1,
+              "currentSystem": "/nix/store/sd427cw81s35xww5jk7arb1hfdiciwvn-nixos-system-kirios-vm-kirios-installed",
+              "recoverySystem": "/nix/store/n4c2m3gsg1fwydirzgggizrgxjgq66yh-nixos-system-kirios-vm-kirios-initial-recovery",
+              "espUuid": "E806-3DD4",
+              "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff",
+              "credentialsInStore": false,
+              "secureBootSupported": false
+            },
+            "bootedSystem": "/nix/store/sd427cw81s35xww5jk7arb1hfdiciwvn-nixos-system-kirios-vm-kirios-installed",
+            "generation": "installed"
+          }
+        },
+        "previous": {
+          "qemuArgv": [
+            "/nix/store/jb3dkqphka9g2n038gh1mpggwann1g6c-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-aarch64",
+            "-machine",
+            "virt,accel=kvm,gic-version=host,memory-backend=kirios.ram",
+            "-cpu",
+            "host",
+            "-m",
+            "4096",
+            "-smp",
+            "4",
+            "-qmp",
+            "unix:qmp,server=on,wait=off",
+            "-display",
+            "none",
+            "-monitor",
+            "none",
+            "-serial",
+            "unix:serial,server=on,wait=off",
+            "-no-reboot",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/s5l7byary36hp9xfghjsj8wrg3x46w3j-OVMF-202602-fd/FV/AAVMF_CODE.fd",
+            "-drive",
+            "if=pflash,format=raw,unit=1,file=vars.fd",
+            "-device",
+            "virtio-scsi-pci,id=scsi0",
+            "-object",
+            "memory-backend-ram,id=kirios.ram,size=4096M,prealloc=on",
+            "-drive",
+            "if=none,id=disk0,format=raw,file=target.raw",
+            "-device",
+            "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+            "-drive",
+            "if=none,id=disk1,format=raw,file=sentinel.raw",
+            "-nic",
+            "none"
+          ],
+          "isoAttached": false,
+          "networkAttached": false,
+          "sentinelQmpCommand": {
+            "execute": "device_add",
+            "arguments": {
+              "driver": "scsi-hd",
+              "bus": "scsi0.0",
+              "drive": "disk1",
+              "id": "sentinel",
+              "channel": 0,
+              "scsi-id": 1,
+              "lun": 0,
+              "serial": "KIRIOS_SENTINEL"
+            },
+            "id": "sentinel"
+          },
+          "guest": {
+            "installation": {
+              "schemaVersion": 1,
+              "currentSystem": "/nix/store/sd427cw81s35xww5jk7arb1hfdiciwvn-nixos-system-kirios-vm-kirios-installed",
+              "recoverySystem": "/nix/store/n4c2m3gsg1fwydirzgggizrgxjgq66yh-nixos-system-kirios-vm-kirios-initial-recovery",
+              "espUuid": "E806-3DD4",
+              "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff",
+              "credentialsInStore": false,
+              "secureBootSupported": false
+            },
+            "bootedSystem": "/nix/store/n4c2m3gsg1fwydirzgggizrgxjgq66yh-nixos-system-kirios-vm-kirios-initial-recovery",
+            "generation": "initial-recovery"
+          }
+        },
+        "repair": {
+          "qemuArgv": [
+            "/nix/store/jb3dkqphka9g2n038gh1mpggwann1g6c-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-aarch64",
+            "-machine",
+            "virt,accel=kvm,gic-version=host,memory-backend=kirios.ram",
+            "-cpu",
+            "host",
+            "-m",
+            "4096",
+            "-smp",
+            "4",
+            "-qmp",
+            "unix:qmp,server=on,wait=off",
+            "-display",
+            "none",
+            "-monitor",
+            "none",
+            "-serial",
+            "unix:serial,server=on,wait=off",
+            "-no-reboot",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/s5l7byary36hp9xfghjsj8wrg3x46w3j-OVMF-202602-fd/FV/AAVMF_CODE.fd",
+            "-drive",
+            "if=pflash,format=raw,unit=1,file=vars.fd",
+            "-device",
+            "virtio-scsi-pci,id=scsi0",
+            "-object",
+            "memory-backend-ram,id=kirios.ram,size=4096M,prealloc=on",
+            "-drive",
+            "if=none,id=disk0,format=raw,file=target.raw",
+            "-device",
+            "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+            "-drive",
+            "if=none,id=disk1,format=raw,file=sentinel.raw",
+            "-device",
+            "virtio-scsi-pci,id=cdscsi",
+            "-drive",
+            "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/ch3858p2s1xajvzqx373kcnk41y8rjn0-kirios-installer-aarch64.iso/iso/kirios-installer-aarch64.iso",
+            "-device",
+            "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1",
+            "-nic",
+            "none"
+          ],
+          "isoAttached": true,
+          "networkAttached": false,
+          "sentinelQmpCommand": {
+            "execute": "device_add",
+            "arguments": {
+              "driver": "scsi-hd",
+              "bus": "scsi0.0",
+              "drive": "disk1",
+              "id": "sentinel",
+              "channel": 0,
+              "scsi-id": 1,
+              "lun": 0,
+              "serial": "KIRIOS_SENTINEL"
+            },
+            "id": "sentinel"
+          }
+        },
+        "repaired": {
+          "qemuArgv": [
+            "/nix/store/jb3dkqphka9g2n038gh1mpggwann1g6c-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-aarch64",
+            "-machine",
+            "virt,accel=kvm,gic-version=host,memory-backend=kirios.ram",
+            "-cpu",
+            "host",
+            "-m",
+            "4096",
+            "-smp",
+            "4",
+            "-qmp",
+            "unix:qmp,server=on,wait=off",
+            "-display",
+            "none",
+            "-monitor",
+            "none",
+            "-serial",
+            "unix:serial,server=on,wait=off",
+            "-no-reboot",
+            "-drive",
+            "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/s5l7byary36hp9xfghjsj8wrg3x46w3j-OVMF-202602-fd/FV/AAVMF_CODE.fd",
+            "-drive",
+            "if=pflash,format=raw,unit=1,file=vars.fd",
+            "-device",
+            "virtio-scsi-pci,id=scsi0",
+            "-object",
+            "memory-backend-ram,id=kirios.ram,size=4096M,prealloc=on",
+            "-drive",
+            "if=none,id=disk0,format=raw,file=target.raw",
+            "-device",
+            "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+            "-drive",
+            "if=none,id=disk1,format=raw,file=sentinel.raw",
+            "-nic",
+            "none"
+          ],
+          "isoAttached": false,
+          "networkAttached": false,
+          "sentinelQmpCommand": {
+            "execute": "device_add",
+            "arguments": {
+              "driver": "scsi-hd",
+              "bus": "scsi0.0",
+              "drive": "disk1",
+              "id": "sentinel",
+              "channel": 0,
+              "scsi-id": 1,
+              "lun": 0,
+              "serial": "KIRIOS_SENTINEL"
+            },
+            "id": "sentinel"
+          }
+        }
+      },
+      "sentinelSha256Before": "d16d1a5a66da6a0d61405a473ade7f895f56f5c1800b04c79aa04fe0ef9d5131",
+      "sourceMetadata": {
+        "developmentImage": true,
+        "inputs": {
+          "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+          "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+          "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+        },
+        "installedBootloader": "limine",
+        "installerStage": "M1-07-arm-vm-journal",
+        "liveBootloader": "upstream-grub-efi",
+        "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+        "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+        "schemaVersion": 1,
+        "secureBootSupported": false,
+        "sourceNarHash": "sha256-9b3yngRQWSIB/0dsNaLvb5Y/DsYsf7koVk4K1RF3vdk=",
+        "system": "aarch64-linux"
+      },
+      "invalidJournalExit": 13,
+      "corruptClosureExit": 12,
+      "corruptClosureNoWrites": true,
+      "mismatchExit": 7,
+      "wrongExit": 7,
+      "negativeCasesNoWrites": true,
+      "installExit": 0,
+      "passwordHashAbsentFromInstallerLogs": true,
+      "completedJournal": [
+        {
+          "schemaVersion": 1,
+          "sequence": 1,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 2,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 3,
+          "stage": "failed",
+          "errorExit": 12
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 4,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 5,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 6,
+          "stage": "closures-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 7,
+          "stage": "review-started",
+          "binding": {
+            "planSha256": "dad1dc3b7a341a37078db44a83846153d9ca92ee66014edfc2908158223b898f",
+            "sourceNarHash": "sha256-9b3yngRQWSIB/0dsNaLvb5Y/DsYsf7koVk4K1RF3vdk=",
+            "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+            "formatScriptSha256": "caf2e2840326e4d9bb0ba02361a0ee116f9229631e441eb08596dc5efa512e83",
+            "installScriptSha256": "8eeb5a29432a9e68668e2746281309b49ebc8e1b1a554569de8695efdf30341b"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 8,
+          "stage": "failed",
+          "errorExit": 7
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 9,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 10,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 11,
+          "stage": "closures-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 12,
+          "stage": "review-started",
+          "binding": {
+            "planSha256": "dad1dc3b7a341a37078db44a83846153d9ca92ee66014edfc2908158223b898f",
+            "sourceNarHash": "sha256-9b3yngRQWSIB/0dsNaLvb5Y/DsYsf7koVk4K1RF3vdk=",
+            "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+            "formatScriptSha256": "caf2e2840326e4d9bb0ba02361a0ee116f9229631e441eb08596dc5efa512e83",
+            "installScriptSha256": "8eeb5a29432a9e68668e2746281309b49ebc8e1b1a554569de8695efdf30341b"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 13,
+          "stage": "failed",
+          "errorExit": 7
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 14,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 15,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 16,
+          "stage": "closures-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 17,
+          "stage": "review-started",
+          "binding": {
+            "planSha256": "dad1dc3b7a341a37078db44a83846153d9ca92ee66014edfc2908158223b898f",
+            "sourceNarHash": "sha256-9b3yngRQWSIB/0dsNaLvb5Y/DsYsf7koVk4K1RF3vdk=",
+            "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+            "formatScriptSha256": "caf2e2840326e4d9bb0ba02361a0ee116f9229631e441eb08596dc5efa512e83",
+            "installScriptSha256": "8eeb5a29432a9e68668e2746281309b49ebc8e1b1a554569de8695efdf30341b"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 18,
+          "stage": "consent-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 19,
+          "stage": "format-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 20,
+          "stage": "format-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 21,
+          "stage": "install-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 22,
+          "stage": "mounts-verified",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 23,
+          "stage": "recovery-install-started",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 24,
+          "stage": "recovery-installed",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 25,
+          "stage": "current-install-started",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 26,
+          "stage": "current-installed",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 27,
+          "stage": "credentials-started",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 28,
+          "stage": "credentials-installed",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 29,
+          "stage": "installation-verified",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 30,
+          "stage": "completed"
+        }
+      ],
+      "sentinelSha256AfterInstall": "d16d1a5a66da6a0d61405a473ade7f895f56f5c1800b04c79aa04fe0ef9d5131",
+      "networkPassed": true,
+      "installedJournal": [
+        {
+          "schemaVersion": 1,
+          "sequence": 1,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 2,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 3,
+          "stage": "failed",
+          "errorExit": 12
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 4,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 5,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 6,
+          "stage": "closures-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 7,
+          "stage": "review-started",
+          "binding": {
+            "planSha256": "dad1dc3b7a341a37078db44a83846153d9ca92ee66014edfc2908158223b898f",
+            "sourceNarHash": "sha256-9b3yngRQWSIB/0dsNaLvb5Y/DsYsf7koVk4K1RF3vdk=",
+            "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+            "formatScriptSha256": "caf2e2840326e4d9bb0ba02361a0ee116f9229631e441eb08596dc5efa512e83",
+            "installScriptSha256": "8eeb5a29432a9e68668e2746281309b49ebc8e1b1a554569de8695efdf30341b"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 8,
+          "stage": "failed",
+          "errorExit": 7
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 9,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 10,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 11,
+          "stage": "closures-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 12,
+          "stage": "review-started",
+          "binding": {
+            "planSha256": "dad1dc3b7a341a37078db44a83846153d9ca92ee66014edfc2908158223b898f",
+            "sourceNarHash": "sha256-9b3yngRQWSIB/0dsNaLvb5Y/DsYsf7koVk4K1RF3vdk=",
+            "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+            "formatScriptSha256": "caf2e2840326e4d9bb0ba02361a0ee116f9229631e441eb08596dc5efa512e83",
+            "installScriptSha256": "8eeb5a29432a9e68668e2746281309b49ebc8e1b1a554569de8695efdf30341b"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 13,
+          "stage": "failed",
+          "errorExit": 7
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 14,
+          "stage": "request-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 15,
+          "stage": "closures-verification-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 16,
+          "stage": "closures-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 17,
+          "stage": "review-started",
+          "binding": {
+            "planSha256": "dad1dc3b7a341a37078db44a83846153d9ca92ee66014edfc2908158223b898f",
+            "sourceNarHash": "sha256-9b3yngRQWSIB/0dsNaLvb5Y/DsYsf7koVk4K1RF3vdk=",
+            "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+            "formatScriptSha256": "caf2e2840326e4d9bb0ba02361a0ee116f9229631e441eb08596dc5efa512e83",
+            "installScriptSha256": "8eeb5a29432a9e68668e2746281309b49ebc8e1b1a554569de8695efdf30341b"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 18,
+          "stage": "consent-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 19,
+          "stage": "format-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 20,
+          "stage": "format-verified"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 21,
+          "stage": "install-started"
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 22,
+          "stage": "mounts-verified",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 23,
+          "stage": "recovery-install-started",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 24,
+          "stage": "recovery-installed",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 25,
+          "stage": "current-install-started",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 26,
+          "stage": "current-installed",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 27,
+          "stage": "credentials-started",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 28,
+          "stage": "credentials-installed",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        },
+        {
+          "schemaVersion": 1,
+          "sequence": 29,
+          "stage": "installation-verified",
+          "filesystems": {
+            "espUuid": "E806-3DD4",
+            "rootUuid": "6f3b5280-1f59-4cfe-888f-c233e07177ff"
+          }
+        }
+      ],
+      "passwordHashAbsentFromTargetStore": true,
+      "rescueRepairPassed": true,
+      "sentinelSha256After": "d16d1a5a66da6a0d61405a473ade7f895f56f5c1800b04c79aa04fe0ef9d5131",
+      "credentialEchoDetected": false
+    },
+    "sandboxKvmQualified": false,
+    "armGraphicsQualified": false
+  },
+  "nativeRust": {
+    "job": "a697567f11144f31973c1623eb8688a6",
+    "snapshot": "39db81bb7b8af3f93c3cb087684b3d8b1b5759e7665b93b6083dac83bfc4ca07",
+    "libraryTests": 37,
+    "cliTests": 11,
+    "clippyPassed": true,
+    "overallJobStatus": "failed",
+    "overallFailure": "Desktop driver assumed guest jq; corrected host JSON parsing in subsequent full acceptance. Rust product files unchanged."
+  },
+  "screenshots": [
+    {
+      "path": "screenshots/2026-11-14/m2-desktop-iso/01-password-greeter.png",
+      "sha256": "d8b96f3204832857a7aee2311f2cffc9845f23ff1e836dec48fef30d476cad2f",
+      "width": 1280,
+      "height": 800,
+      "personallyReviewed": true
+    },
+    {
+      "path": "screenshots/2026-11-14/m2-desktop-iso/02-offline-welcome.png",
+      "sha256": "7518ba94001f442ab325788d4e27a85ebbd93326d2b7c5913651e7c624803167",
+      "width": 1280,
+      "height": 800,
+      "personallyReviewed": true
+    },
+    {
+      "path": "screenshots/2026-11-14/m2-desktop-iso/03-offline-applications.png",
+      "sha256": "b8e30979f2c92ef026bb5e5ff5d10eb02fd47e615572b8c5d4f34bf35a8b6603",
+      "width": 1280,
+      "height": 800,
+      "personallyReviewed": true
+    },
+    {
+      "path": "screenshots/2026-11-14/m2-desktop-iso/04-recovered-desktop.png",
+      "sha256": "2eeb57aa0826586d7ff4c7fd85073f37f135f16b097fee99c3ce420351002e99",
+      "width": 1280,
+      "height": 800,
+      "personallyReviewed": true
+    },
+    {
+      "path": "screenshots/2026-11-14/m2-desktop-iso/05-after-detached-reboot.png",
+      "sha256": "af51633af0d2ec6803292269378a4e3f305a63194fdf487001cc40db0f700181",
+      "width": 1280,
+      "height": 800,
+      "personallyReviewed": true
+    },
+    {
+      "path": "screenshots/2026-11-14/m2-desktop-iso/06-previous-generation.png",
+      "sha256": "8e329e4c8512102e797fabef38f0bb71bc563a92a201b930cbbaf3a03cd1d7ae",
+      "width": 1280,
+      "height": 800,
+      "personallyReviewed": true
+    }
+  ],
+  "knownUiPolish": [
+    "Foot reports deprecated [colors]; migrate to upstream [colors-dark] in a separately tested change.",
+    "The upstream Hyprland update notice appears in recovered-desktop capture.",
+    "Development styling; visual direction and complex animated widget prototype are pending."
+  ],
+  "notQualified": [
+    "Physical disk installation",
+    "Audible physical audio",
+    "ARM graphics",
+    "Secure Boot",
+    "Encryption",
+    "Cross-release/kernel rollback"
+  ],
+  "finalSourceComparison": {
+    "testedSnapshot": "81380a0be97464f56ba1bfe945b567e5ba0efdfe2ae50c16910323bf25fd6d9c",
+    "productAndTestFilesIdentical": true,
+    "documentationDifferencesAllowed": [
+      "docs/",
+      "tests/reports/",
+      "README.md"
+    ]
+  },
+  "publicSanitization": "Runner-specific temporary directory prefixes in emulator arguments are replaced with <job-tmp>/; observed values otherwise preserved."
+}

@@ -2,7 +2,7 @@
 
 Date: 2026-11-08. Status: fixed disposable x86_64 VM acceptance passed.
 See the [native and actual-ISO report](../../tests/reports/2026-11-08-m1-05-acceptance.md).
-General installation and the desktop remain incomplete; the native ARM extension is tracked independently under M1-07.
+General installation remains incomplete. The native ARM extension is tracked independently under M1-07; the separate fixed x86 desktop path now passes [fresh-ISO acceptance](../../tests/reports/2026-11-14-m2-desktop-iso.md).
 
 ## Scope and configuration
 
@@ -18,6 +18,13 @@ with release hashes replaced by those of the running ISO:
 
 A general wizard and physical installations remain
 unavailable. Existing layouts and automatic retry remain rejected.
+
+The separate [desktop installation path](desktop-iso.md) is accepted for the fixed x86 KVM/UEFI fixture
+using `desktop-iso`, `valid-desktop.json` and
+`vm-desktop-install` / `vm-desktop-recovery`. Console media cannot execute the
+desktop plan, and desktop media cannot execute console plans. These checks run
+before password input; the timed source/disk review begins after closure
+verification. Do not substitute desktop plans into the accepted console image.
 
 ```text
 kirios-setup --install-vm-plan FILE
@@ -93,7 +100,7 @@ commands on another disk. No physical repair or arbitrary resume is qualified.
 The same fixed installation boundary is enabled for native ARM under
 [ADR 0016](../adr/0016-native-arm-fixed-vm-installer.md); consult
 [ARM acceptance](../../tests/reports/2026-11-08-m1-07-acceptance.md) for its independent
-results and runner boundary. Secure Boot is unsupported. Encryption, desktop,
+results and runner boundary. Secure Boot is unsupported. Encryption, ARM graphics,
 broader account choices and general post-format resume remain pending. Durable
 checkpoints and strict no-log-replay diagnostic retrieval are now accepted by
 [M1-06](../../tests/reports/2026-11-08-m1-06-acceptance.md); follow the

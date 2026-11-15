@@ -3,6 +3,7 @@
   src,
   formatScript ? null,
   installScript ? null,
+  desktopInstall ? false,
 }:
 pkgs.rustPlatform.buildRustPackage {
   pname = "kirios-tools";
@@ -26,6 +27,9 @@ pkgs.rustPlatform.buildRustPackage {
     }
     // pkgs.lib.optionalAttrs (installScript != null) {
       KIRIOS_VM_INSTALL = "${installScript}/bin/kirios-install-fixed-vm";
+    }
+    // pkgs.lib.optionalAttrs desktopInstall {
+      KIRIOS_VM_DESKTOP = "true";
     };
   postInstall = ''
     mkdir -p "$out/libexec"

@@ -128,10 +128,15 @@ class Console:
 
     def login_installed(self, password):
         self.wait(b"kirios-vm login:", 240)
+        self.clear()
         self.send("kirios")
         self.wait(b"Password:", 30)
+        self.clear()
         self.send(password)
         self.wait(re.compile(rb"\[kirios@kirios-vm.*\$ "), 60)
+        self.clear()
+        # A repeated login can redraw the prompt before readline accepts input.
+        time.sleep(0.1)
         self.send("stty -echo; printf '\\nKIRIOS_READY\\n'")
         self.wait(b"\r\nKIRIOS_READY\r\n", 30)
         self.command("test $(id -u) = 1000; ! sudo -n true", root=False)
@@ -255,7 +260,7 @@ def main():
             print(json.dumps({"stage": stage, "isoAttached": live, "networkAttached": online}), flush=True)
             (folder / "serial").unlink(missing_ok=True)
             (folder / "qmp").unlink(missing_ok=True)
-            command = [str(args.qemu), "-machine", ("virt,accel=kvm,gic-version=host,memory-backend=kirios.ram" if arm else "q35,accel=kvm"), "-cpu", "host", "-m", "4096", "-smp", ("4" if arm else "2"),
+            command = [str(args.qemu), "-machine", ("virt,accel=kvm,gic-version=host,memory-backend=kirios.ram,dump-guest-core=off" if arm else "q35,accel=kvm,dump-guest-core=off"), "-cpu", "host", "-m", "4096", "-smp", ("4" if arm else "2"),
                        "-qmp", "unix:qmp,server=on,wait=off", "-display", "none", "-monitor", "none", "-serial", "unix:serial,server=on,wait=off", "-no-reboot",
                        "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={args.firmware}",
                        "-drive", "if=pflash,format=raw,unit=1,file=vars.fd", "-device", "virtio-scsi-pci,id=scsi0"]
@@ -269,12 +274,12 @@ def main():
                 command += ["-drive", f"if=none,id=disk{i},format=raw,file={name}"]
                 if i == 0:
                     command += ["-device", f"scsi-hd,bus=scsi0.0,drive=disk{i},scsi-id=0,serial={serial}"]
-            if live and arm:
+            if live:
+                # Use the same read-only optical transport on both runners.
+                # QEMU 10.2.4 ahci_pio_transfer crashed with legacy -cdrom.
                 command += ["-device", "virtio-scsi-pci,id=cdscsi",
                             "-drive", f"if=none,id=iso,format=raw,media=cdrom,readonly=on,file={args.iso}",
                             "-device", "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1"]
-            elif live:
-                command += ["-cdrom", str(args.iso), "-boot", "order=d"]
             elif not arm:
                 command += ["-boot", "order=c"]
             if online:
@@ -352,6 +357,13 @@ def main():
             exported = re.search(rb"KIRIOS_SOURCE_JSON=([^\r\n]+)", initial)
             evidence["sourceMetadata"] = json.loads(base64.b64decode(exported.group(1)))
             if args.scenario == "success":
+                # A valid desktop plan must never select a different prebuilt
+                # system from these accepted console installation images.
+                if not arm:
+                    console.command("jq '.target.hostProfile = \"vm-desktop\" | .features.desktop = true' /tmp/kirios-install-plan.json > /tmp/kirios-desktop-plan.json")
+                    console.command("kirios-setup --install-vm-plan /tmp/kirios-desktop-plan.json </dev/tty && exit 1 || test $? = 3", root=False)
+                    console.command(r'''test ! -e /run/kirios-installer/format-attempted.json; test "$(@TARGET_HASH@ | cut -d' ' -f1)" = "$(cat /run/kirios-installer/target-before.sha256)"''')
+                    evidence["desktopProfileRefusedBeforeWrites"] = True
                 console.command(r'''
 printf '%s\n' '{}' > /run/kirios-installer/install-journal.jsonl
 chmod 0600 /run/kirios-installer/install-journal.jsonl
