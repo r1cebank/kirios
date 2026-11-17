@@ -18,7 +18,7 @@ Button {
         verticalAlignment: Text.AlignVCenter
     }
     background: Rectangle {
-        radius: 8
+        radius: Theme.controlRadius
         color: control.down ? Theme.accent : control.hovered ? Theme.highlight : Theme.surface
         border.width: control.activeFocus ? 2 : 1
         border.color: control.activeFocus ? Theme.accent : Theme.border

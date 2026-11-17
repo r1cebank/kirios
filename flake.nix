@@ -277,6 +277,9 @@
           desktop-welcome-vm = pkgs.testers.runNixOSTest (
             import ./tests/vm/desktop-welcome.nix { inherit self; }
           );
+          desktop-experience-vm = pkgs.testers.runNixOSTest (
+            import ./tests/vm/desktop-experience.nix { inherit self; }
+          );
 
         }
       );

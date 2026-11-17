@@ -6,6 +6,17 @@ searchable application launcher to the opt-in desktop.
 passed, including real mouse/keyboard launch, lock/PAM unlock and session/service
 cleanup. This does not enable the desktop on the fixed M1 installer targets.
 
+## Session experiences
+
+`quickshell --config kirios ipc call experience set quiet|studio|classic`, or the
+Experience row in the controls, selects a session experience. `classic` is the
+default and the unchanged development style. `experience state` reports the
+name, reduced-motion flag, motion budget and whether the controls overlay is
+mapped; `dock state` reports pinned, running and focused desktop IDs. Selection
+is not saved. The shell changes Hyprland gaps, borders, rounding and animation
+with a fixed `hyprctl --batch` argument and restores classic with
+`hyprctl reload`. See the [slice report](../../tests/reports/2026-11-16-desktop-experience.md).
+
 ## Ownership and recovery
 
 The QML lives in `desktop/quickshell/ui/`; `package.nix` exposes it through

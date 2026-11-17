@@ -4,11 +4,34 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 ShellRoot {
     id: root
     property bool launcherOpen: false
     property bool appearanceOpen: false
+    // The overlay stays mapped while its closing transition runs; "revealed"
+    // drives the transition one event-loop turn after the surface is shown.
+    property bool appearanceShown: false
+    property bool appearanceRevealed: false
+    onAppearanceOpenChanged: {
+        if (appearanceOpen) {
+            appearanceHide.stop();
+            appearanceShown = true;
+            Qt.callLater(() => { root.appearanceRevealed = root.appearanceOpen; });
+        } else {
+            appearanceRevealed = false;
+            if (Theme.motionMs > 0)
+                appearanceHide.restart();
+            else
+                appearanceShown = false;
+        }
+    }
+    Timer {
+        id: appearanceHide
+        interval: Theme.motionMs + 40
+        onTriggered: root.appearanceShown = root.appearanceOpen
+    }
     Welcome {
         id: welcome
         onAppearanceRequested: { root.launcherOpen = false; root.appearanceOpen = true; }
@@ -26,6 +49,63 @@ ShellRoot {
         const name = entry.name.toLowerCase();
         return name.startsWith(term) ? 0 : name.includes(term) ? 1 : 2;
     }
+
+    function toggleAppearance() {
+        welcome.opened = false;
+        launcherOpen = false;
+        appearanceOpen = !appearanceOpen;
+    }
+
+    // Changing experience plays the target's transition unless motion is
+    // reduced or the target is the unanimated classic style.
+    function switchExperience(name) {
+        if (Experience.names.indexOf(name) < 0)
+            return false;
+        if (name === Experience.name)
+            return true;
+        if (name === "classic" || Experience.reducedMotion)
+            Experience.set(name);
+        else
+            wipe.play(name);
+        return true;
+    }
+
+    // Window gaps, borders, rounding and animation follow the experience.
+    // The argument vector is fixed text built here, never user input.
+    // Classic reloads the declarative configuration unchanged.
+    function compositorBatch() {
+        // Read the session state directly: dependent Theme bindings may not
+        // have been re-evaluated yet when a change handler runs.
+        const motion = !Experience.reducedMotion;
+        if (Experience.name === "quiet")
+            return ["keyword general:gaps_in 4", "keyword general:gaps_out 8", "keyword general:border_size 2",
+                "keyword general:col.active_border rgba(141c24ff)", "keyword general:col.inactive_border rgba(141c2433)",
+                "keyword decoration:rounding 0", "keyword bezier kiriquiet,0.2,0,0,1",
+                "keyword animation windows,1,1.4,kiriquiet,slide", "keyword animation workspaces,1,1.6,kiriquiet,slide",
+                "keyword animation fade,1,1.4,kiriquiet", "keyword animations:enabled " + (motion ? "true" : "false")].join(" ; ");
+        return ["keyword general:gaps_in 6", "keyword general:gaps_out 12", "keyword general:border_size 2",
+            "keyword general:col.active_border rgba(39c5bbff) rgba(ee4f8bff) 45deg", "keyword general:col.inactive_border rgba(2b4047ff)",
+            "keyword decoration:rounding 14", "keyword bezier kiristudio,0.2,0.9,0.25,1.12",
+            "keyword animation windows,1,3.8,kiristudio,popin 82%", "keyword animation workspaces,1,3.8,kiristudio,slide",
+            "keyword animation fade,1,3,kiristudio", "keyword animation border,1,3,kiristudio",
+            "keyword animations:enabled " + (motion ? "true" : "false")].join(" ; ");
+    }
+    function applyCompositor() {
+        if (Experience.name === "classic")
+            Quickshell.execDetached(["hyprctl", "reload"]);
+        else
+            Quickshell.execDetached(["hyprctl", "--batch", compositorBatch()]);
+    }
+    Connections {
+        target: Experience
+        function onNameChanged() { root.applyCompositor(); }
+        function onReducedMotionChanged() { if (Experience.name !== "classic") root.applyCompositor(); }
+    }
+
+    ExperienceBar { shell: root }
+    ExperienceDock { id: experienceDock; shell: root }
+    ControlsPanel { shell: root }
+    ModeWipe { id: wipe }
 
     function toggleLauncher() {
         welcome.opened = false;
@@ -54,6 +134,16 @@ ShellRoot {
         function state(): string { return JSON.stringify({ preferences: Preferences.value, source: Preferences.source, accent: String(Theme.accent), open: root.appearanceOpen }); }
     }
     IpcHandler {
+        target: "experience"
+        function set(name: string): bool { return root.switchExperience(name); }
+        function setReducedMotion(value: bool): void { Experience.reducedMotion = value; }
+        function state(): string { return JSON.stringify({ name: Experience.name, reducedMotion: Experience.reducedMotion, motionMs: Theme.motionMs, appearanceMapped: root.appearanceShown }); }
+    }
+    IpcHandler {
+        target: "dock"
+        function state(): string { return JSON.stringify(experienceDock.state()); }
+    }
+    IpcHandler {
         target: "welcome"
         function state(): string { return JSON.stringify({ open: welcome.opened, source: welcome.stateSource, diagnostic: welcome.diagnostic, failed: welcome.diagnosticFailed }); }
     }
@@ -74,8 +164,30 @@ ShellRoot {
             Image {
                 anchors.fill: parent
                 source: "assets/background.svg"
-                visible: Preferences.value.wallpaper === "geometry"
+                visible: Theme.classic && Preferences.value.wallpaper === "geometry"
                 fillMode: Image.PreserveAspectCrop
+            }
+            Image {
+                anchors.fill: parent
+                source: "assets/studio.svg"
+                visible: Theme.studio && Preferences.value.wallpaper === "geometry"
+                fillMode: Image.PreserveAspectCrop
+            }
+            // Quiet draws its 40-unit grid once per size change; nothing animates.
+            Canvas {
+                anchors.fill: parent
+                visible: Theme.quiet && Preferences.value.wallpaper === "geometry"
+                onVisibleChanged: requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.reset();
+                    ctx.strokeStyle = Qt.rgba(0.08, 0.11, 0.14, 0.12);
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    for (let x = 0.5; x < width; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, height); }
+                    for (let y = 0.5; y < height; y += 40) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
+                    ctx.stroke();
+                }
             }
             Column {
                 visible: Preferences.value.desktopLabelVisible
@@ -93,16 +205,24 @@ ShellRoot {
             required property var modelData
             screen: modelData
             anchors { top: Preferences.value.panelPosition === "top"; bottom: Preferences.value.panelPosition === "bottom"; left: true; right: true }
+            visible: Theme.classic
             implicitHeight: 60
             exclusiveZone: 60
             WlrLayershell.namespace: "kirios-panel"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             color: "transparent"
             Rectangle {
-                anchors { fill: parent; margins: 8 }
-                radius: Theme.radius
+                anchors { fill: parent; margins: Theme.quiet ? 0 : 8 }
+                radius: Theme.studio ? 22 : Theme.radius
                 color: Theme.panel
                 border.color: Theme.border
+                border.width: Theme.quiet ? 0 : 1
+                Rectangle {
+                    visible: Theme.quiet
+                    height: 1
+                    color: Theme.border
+                    anchors { left: parent.left; right: parent.right; bottom: Preferences.value.panelPosition === "top" ? parent.bottom : undefined; top: Preferences.value.panelPosition === "top" ? undefined : parent.top }
+                }
                 RowLayout {
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     spacing: Theme.spacing
@@ -126,20 +246,31 @@ ShellRoot {
     }
 
     PanelWindow {
-        visible: root.appearanceOpen
+        visible: root.appearanceShown && Theme.classic
         anchors.top: true
         margins.top: 100
         implicitWidth: Math.min(580, screen.width - 32)
-        implicitHeight: 520
+        implicitHeight: 640
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "kirios-appearance"
-        WlrLayershell.keyboardFocus: root.appearanceOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.appearanceOpen && Theme.classic ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         color: "transparent"
         Rectangle {
             anchors.fill: parent
             color: Theme.panel; radius: Theme.radius
             border.color: Theme.accent; border.width: 2
+            // Quiet: a short fade and 8-unit drop. Studio: a longer drop with
+            // overshoot and rows that arrive in sequence. Classic: immediate.
+            opacity: root.appearanceRevealed ? 1 : 0
+            scale: root.appearanceRevealed || !Theme.studio ? 1 : 0.94
+            transformOrigin: Item.Top
+            transform: Translate {
+                y: root.appearanceRevealed ? 0 : (Theme.studio ? -28 : -8)
+                Behavior on y { NumberAnimation { duration: Theme.motionMs; easing.type: Theme.studio ? Easing.OutBack : Easing.OutCubic } }
+            }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionMs; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Theme.motionMs; easing.type: Easing.OutBack } }
             focus: root.appearanceOpen
             Keys.onEscapePressed: root.appearanceOpen = false
             ColumnLayout {
@@ -161,13 +292,21 @@ ShellRoot {
                         { label: "Desktop label", field: "desktopLabelVisible", values: [true, false] }
                     ]
                     delegate: RowLayout {
+                        id: row
                         required property var modelData
+                        required property int index
                         Layout.fillWidth: true
+                        opacity: root.appearanceRevealed || !Theme.studio ? 1 : 0
+                        transform: Translate {
+                            x: root.appearanceRevealed || !Theme.studio ? 0 : 34
+                            Behavior on x { NumberAnimation { duration: Theme.motionMs > 0 ? Theme.motionMs + row.index * 60 : 0; easing.type: Easing.OutCubic } }
+                        }
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionMs > 0 ? Theme.motionMs + row.index * 60 : 0 } }
                         Text { text: modelData.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
                         Item { Layout.fillWidth: true }
                         ShellButton {
                             text: String(Preferences.value[modelData.field])
-                            enabled: !Preferences.busy
+                            enabled: !Preferences.busy && !(modelData.field === "accent" && Theme.accentFixed)
                             onClicked: {
                                 const options = modelData.values;
                                 const index = options.indexOf(Preferences.value[modelData.field]);
@@ -175,6 +314,25 @@ ShellRoot {
                             }
                         }
                     }
+                }
+                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Experience"; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+                    Item { Layout.fillWidth: true }
+                    ShellButton { text: Experience.name; Accessible.name: "Experience: " + Experience.name; onClicked: root.switchExperience(Experience.names[(Experience.names.indexOf(Experience.name) + 1) % Experience.names.length]) }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Reduced motion"; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+                    Item { Layout.fillWidth: true }
+                    ShellButton { text: String(Experience.reducedMotion); Accessible.name: "Reduced motion: " + Experience.reducedMotion; onClicked: Experience.reducedMotion = !Experience.reducedMotion }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: "Experience and motion apply to this session only." + (Theme.accentFixed ? " Studio uses one fixed accent." : "")
+                    wrapMode: Text.WordWrap
+                    color: Theme.muted; font.family: Theme.font; font.pixelSize: 12
                 }
                 Text {
                     Layout.fillWidth: true
@@ -213,7 +371,7 @@ ShellRoot {
             anchors.fill: parent
             Keys.onEscapePressed: root.launcherOpen = false
             color: Theme.panel
-            radius: 16
+            radius: Theme.classic ? 16 : Theme.radius
             border.color: Theme.accent
             border.width: 2
             ColumnLayout {
@@ -235,7 +393,7 @@ ShellRoot {
                     color: Theme.text
                     placeholderTextColor: Theme.muted
                     leftPadding: 12
-                    background: Rectangle { color: Theme.surface; radius: 8; border.color: search.activeFocus ? Theme.accent : Theme.border }
+                    background: Rectangle { color: Theme.surface; radius: Theme.controlRadius; border.color: search.activeFocus ? Theme.accent : Theme.border }
                     onTextChanged: { root.query = text; results.currentIndex = 0; }
                     Keys.onEscapePressed: root.launcherOpen = false
                     Keys.onDownPressed: results.currentIndex = Math.min(results.count - 1, results.currentIndex + 1)
@@ -261,7 +419,7 @@ ShellRoot {
                         highlighted: results.currentIndex === index
                         Accessible.name: modelData.name
                         onClicked: root.launch(modelData)
-                        background: Rectangle { radius: 8; color: entryDelegate.highlighted || entryDelegate.hovered ? Theme.highlight : "transparent" }
+                        background: Rectangle { radius: Theme.controlRadius; color: entryDelegate.highlighted || entryDelegate.hovered ? Theme.highlight : "transparent" }
                         contentItem: Column {
                             spacing: 5
                             Text { width: parent.width; text: entryDelegate.modelData.name; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; elide: Text.ElideRight }

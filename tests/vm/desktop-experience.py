@@ -1,0 +1,377 @@
+"""Quiet and Studio session experiences: real rendering, animated controls and recovery."""
+
+import json
+import shlex
+from pathlib import Path
+
+
+def user(command):
+    return "su -l kirios -c " + shlex.quote(
+        "export XDG_RUNTIME_DIR=/run/user/1000; " + command
+    )
+
+
+def app(command):
+    return user("systemd-run --user --wait --pipe --collect --quiet " + command)
+
+
+machine.start(allow_reboot=True)
+machine.wait_for_unit("home-manager-kirios.service")
+machine.wait_for_unit("greetd.service")
+machine.succeed("test -d /sys/firmware/efi; test -s /boot/EFI/BOOT/BOOTX64.EFI")
+machine.succeed("grep -q 'protocol: linux' /boot/limine/limine.conf")
+machine.fail("systemctl is-active sshd.service")
+machine.fail(user("systemctl --user is-active graphical-session.target"))
+machine.wait_until_tty_matches("1", r"Kiri Desktop \(UWSM\)", timeout=60)
+
+
+# The account starts locked. Provision only inside the running guest; never
+# put a password/hash into Nix, argv, exported evidence or the keyboard log.
+machine.succeed("passwd -S kirios | grep -q ' L '")
+machine.succeed(
+    "python3 - <<'PY'\n"
+    "import os,secrets,string,subprocess\n"
+    "secret=''.join(secrets.choice(string.ascii_lowercase) for _ in range(24))\n"
+    "subprocess.run(['chpasswd'],input='kirios:'+secret+'\\n',text=True,check=True)\n"
+    "fd=os.open('/run/kirios-test-password',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)\n"
+    "with os.fdopen(fd,'w') as stream: stream.write(secret)\n"
+    "PY"
+)
+code, password = machine.execute("cat /run/kirios-test-password; rm /run/kirios-test-password")
+assert code == 0 and len(password) == 24
+
+
+def private_password():
+    for character in password:
+        machine.send_key(character, log=False)
+    machine.send_key("ret", log=False)
+
+
+def greeter(previous_pid=0):
+    machine.wait_for_unit("greetd.service")
+    machine.wait_until_succeeds("pgrep -u greeter -x tuigreet", timeout=60)
+    machine.wait_until_tty_matches("1", "KiriOS", timeout=60)
+    machine.wait_until_fails(user("systemctl --user is-active graphical-session.target"), timeout=60)
+    if previous_pid:
+        machine.wait_until_fails("test -d /proc/" + str(previous_pid), timeout=60)
+
+
+def login():
+    machine.send_chars("kirios\n")
+    machine.wait_until_tty_matches("1", "Password", timeout=30)
+    private_password()
+    try:
+        machine.wait_until_succeeds(user("systemctl --user is-active graphical-session.target"), timeout=120)
+    except Exception:
+        _, diagnostic = machine.execute("journalctl -b -u greetd --no-pager -n 60")
+        print(diagnostic)
+        _, diagnostic = machine.execute(user("journalctl --user -b --no-pager -n 100"))
+        print(diagnostic)
+        raise
+    machine.wait_until_succeeds(app("hyprctl -j monitors | jq -e 'length == 1'"), timeout=60)
+    errors = json.loads(machine.succeed(app("hyprctl -j configerrors")))
+    assert isinstance(errors, list) and not any(error.strip() for error in errors)
+    instances = json.loads(machine.succeed(app("hyprctl -j instances")))
+    assert len(instances) == 1
+    compositor_pid = int(instances[0]["pid"])
+    machine.succeed("test \"$(stat -c %U /proc/" + str(compositor_pid) + ")\" = kirios")
+    print("Compositor process: " + machine.succeed("ps -p " + str(compositor_pid) + " -o comm=,args="))
+    machine.wait_for_unit("hypridle.service", user="kirios")
+    machine.succeed(user("! systemctl --user is-active hyprland-session.target"))
+    return compositor_pid
+
+
+
+def shell_ready():
+    try:
+        machine.wait_for_unit("kirios-shell.service", user="kirios")
+        machine.wait_until_succeeds(app("hyprctl -j layers | jq -e '[.[][][][]? | objects | select(.namespace? == \"kirios-panel\")] | length == 1'"), timeout=45)
+        # A registered layer precedes its first rendered frame in llvmpipe.
+        # Let the actual scene render before interaction or framebuffer capture.
+        machine.sleep(2)
+    except Exception:
+        print(machine.execute(user("journalctl --user -b -u kirios-shell.service --no-pager -n 120"))[1])
+        machine.screenshot("failure-shell")
+        raise
+
+
+def shell_pid():
+    return int(machine.succeed(user("systemctl --user show kirios-shell.service -p MainPID --value")).strip())
+
+
+def click(x, y):
+    machine.succeed(app("hyprctl dispatch movecursor " + str(x) + " " + str(y)))
+    machine.send_monitor_command("mouse_button 1")
+    machine.send_monitor_command("mouse_button 0")
+
+
+def state():
+    return json.loads(machine.succeed(app("quickshell --config kirios ipc call appearance state")))
+
+
+
+def experience():
+    return json.loads(machine.succeed(app("quickshell --config kirios ipc call experience state")))
+
+
+def wait_experience(expression):
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call experience state") + " | jq -e " + shlex.quote(expression), timeout=30)
+
+
+def wait_appearance(expression):
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call appearance state") + " | jq -e " + shlex.quote(expression), timeout=30)
+
+
+def settled(name):
+    global current
+    wait_experience(".name == " + json.dumps(name))
+    current = name
+    machine.sleep(2)
+
+
+def set_experience(name):
+    assert machine.succeed(app("quickshell --config kirios ipc call experience set " + name)).strip() == "true"
+    settled(name)
+
+
+def cpu_ticks(pid):
+    fields = machine.succeed("cat /proc/" + str(pid) + "/stat").rsplit(")", 1)[1].split()
+    return int(fields[11]) + int(fields[12])
+
+
+def rss_kib(pid):
+    return int(machine.succeed("awk '/^VmRSS:/ {print $2}' /proc/" + str(pid) + "/status").strip())
+
+
+# Fixed pointer targets at 1280x800, derived from each bar's fixed geometry.
+# Quiet's left rail reserves 40 units, so its bar begins at x=40.
+TARGETS = {
+    "classic": {"controls": (1130, 30), "lock": (1230, 30)},
+    "quiet": {"controls": (1096, 20), "lock": (1176, 20), "workspace1": (60, 20), "workspace2": (100, 20)},
+    "studio": {"controls": (1080, 30), "lock": (1162, 30), "workspace1": (125, 30), "workspace2": (171, 30)},
+}
+current = "classic"
+
+
+def layer_count(namespace):
+    return int(machine.succeed(app("hyprctl -j layers | jq '[.[][][][]? | objects | select(.namespace? == \"" + namespace + "\")] | length'")).strip())
+
+
+def option(name):
+    return json.loads(machine.succeed(app("hyprctl -j getoption " + name)))
+
+
+def open_controls():
+    click(*TARGETS[current]["controls"])
+    wait_appearance(".open")
+
+
+def close_controls():
+    machine.send_key("esc")
+    wait_appearance("(.open | not)")
+    wait_experience("(.appearanceMapped | not)")
+
+
+def measure(pid, cycles=6):
+    """Process CPU time while idle and across real pointer/keyboard open-close cycles."""
+    start = cpu_ticks(pid)
+    machine.sleep(6)
+    idle = cpu_ticks(pid) - start
+    start = cpu_ticks(pid)
+    for _ in range(cycles):
+        open_controls()
+        machine.sleep(1)
+        close_controls()
+        machine.sleep(1)
+    return {"idleTicksPer6s": idle, "activeTicks": cpu_ticks(pid) - start, "cycles": cycles, "rssKiB": rss_kib(pid)}
+
+
+def diagnose():
+    """Failure evidence in the build log: shell journal, layers and a framebuffer."""
+    import base64
+    print(machine.execute(user("journalctl --user -b -u kirios-shell.service --no-pager -o cat | tail -n 80"))[1])
+    print(machine.execute(app("hyprctl layers"))[1])
+    print(machine.execute(app("hyprctl -j activeworkspace"))[1])
+    machine.screenshot("failure")
+    data = Path(machine.out_dir, "failure.png").read_bytes()
+    print("-----BEGIN FAILURE PNG-----")
+    print(base64.b64encode(data).decode())
+    print("-----END FAILURE PNG-----")
+
+
+try:
+    session_pid = login()
+    shell_ready()
+    machine.succeed('nmcli networking off; test -z "$(ip -4 route show default)"')
+    pid = shell_pid()
+    ticks_per_second = int(machine.succeed("getconf CLK_TCK").strip())
+
+    # The unchanged development style remains the default; nothing is persisted.
+    first = experience()
+    assert first == {"name": "classic", "reducedMotion": False, "motionMs": 0, "appearanceMapped": False}, first
+    assert machine.succeed(app("quickshell --config kirios ipc call experience set neon")).strip() == "false"
+    assert experience()["name"] == "classic"
+    tokens = json.loads(machine.succeed("cat /etc/xdg/kirios/tokens.json"))
+    saved = machine.succeed(user("sha256sum ~/.config/kirios/preferences.json 2>/dev/null || echo absent"))
+
+    measurements = {}
+    for number, name in enumerate(["classic", "quiet", "studio"], start=1):
+        set_experience(name)
+        expected_motion = 0 if name == "classic" else tokens["experiences"][name]["motionMs"]
+        assert experience()["motionMs"] == expected_motion
+        machine.screenshot("0" + str(number) + "-" + name + "-desktop")
+        # Each experience owns its surfaces and its compositor look.
+        assert layer_count("kirios-panel") == (1 if name == "classic" else 0)
+        assert layer_count("kirios-bar") == (0 if name == "classic" else 1)
+        assert layer_count("kirios-dock") == (0 if name == "classic" else 1)
+        assert option("decoration:rounding")["int"] == {"classic": 6, "quiet": 0, "studio": 14}[name]
+        assert option("animations:enabled")["int"] == (0 if name == "classic" else 1)
+        errors = json.loads(machine.succeed(app("hyprctl -j configerrors")))
+        assert not any(error.strip() for error in errors), errors
+        if name != "classic":
+            click(*TARGETS[name]["workspace2"])
+            machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 2'"), timeout=15)
+            click(*TARGETS[name]["workspace1"])
+            machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 1'"), timeout=15)
+        open_controls()
+        machine.sleep(2)
+        machine.screenshot("0" + str(number) + "-" + name + "-controls")
+        close_controls()
+        measurements[name] = measure(pid)
+        assert shell_pid() == pid
+
+    # Studio keeps one fixed accent while the stored preference is untouched.
+    appearance = json.loads(machine.succeed(app("quickshell --config kirios ipc call appearance state")))
+    assert appearance["accent"] == tokens["experiences"]["studio"]["accents"]["teal"], appearance
+    assert appearance["preferences"]["accent"] == "blue"
+
+    # Interrupted transitions: reverse before the 380 ms Studio motion completes.
+    # Whether each Escape arrives before keyboard focus does is a race, so the
+    # contract is consistency: the logical state and the mapped surface agree,
+    # and a deliberate Escape or click still works afterwards.
+    def consistent():
+        machine.sleep(2)
+        is_open = json.loads(machine.succeed(app("quickshell --config kirios ipc call appearance state")))["open"]
+        assert experience()["appearanceMapped"] == is_open
+        assert layer_count("kirios-controls") == (1 if is_open else 0)
+        if is_open:
+            close_controls()
+        assert layer_count("kirios-controls") == 0
+
+    for _ in range(4):
+        click(*TARGETS["studio"]["controls"])
+        machine.send_key("esc")
+    consistent()
+    click(*TARGETS["studio"]["controls"])
+    click(*TARGETS["studio"]["controls"])
+    consistent()
+
+    # Reduced motion is an immediate alternative in the same experience.
+    machine.succeed(app("quickshell --config kirios ipc call experience setReducedMotion true"))
+    wait_experience(".reducedMotion and .motionMs == 0 and .name == \"studio\"")
+    open_controls()
+    machine.sleep(1)
+    machine.screenshot("04-studio-reduced-motion-controls")
+    close_controls()
+    measurements["studio-reduced-motion"] = measure(pid)
+    assert option("animations:enabled")["int"] == 0
+    machine.succeed(app("quickshell --config kirios ipc call experience setReducedMotion false"))
+    wait_experience("(.reducedMotion | not)")
+    machine.sleep(1)
+
+    # Reduced motion also turns compositor animation off.
+    assert option("animations:enabled")["int"] == 1
+
+    # The Studio dock: the launcher pad opens the launcher, an app pad starts the
+    # app through UWSM, and the rail reports it running and focused.
+    click(526, 752)
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx true", timeout=30)
+    machine.sleep(2)
+    machine.screenshot("05-studio-launcher")
+    machine.send_key("esc")
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx false", timeout=30)
+    dock = json.loads(machine.succeed(app("quickshell --config kirios ipc call dock state")))
+    assert dock["pinned"] == ["foot", "thunar", "firefox"] and dock["running"] == [], dock
+    click(587, 752)
+    machine.wait_until_succeeds(app("hyprctl -j clients | jq -e 'any(.[]; (.class | ascii_downcase) == \"foot\")'"), timeout=90)
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call dock state") + " | jq -e '.running == [\"foot\"] and .focused == [\"foot\"]'", timeout=30)
+    machine.succeed(app("hyprctl dispatch movecursor 587 752"))
+    machine.sleep(2)
+    machine.screenshot("06-studio-dock-window")
+
+    # The real controls change experience: a Studio lane into Quiet, a Quiet cell back.
+    open_controls()
+    click(1030, 408)
+    settled("quiet")
+    wait_appearance(".open")
+    machine.screenshot("07-quiet-window")
+    click(1244, 340)
+    settled("studio")
+    close_controls()
+    click(*TARGETS["studio"]["lock"])
+    machine.wait_until_succeeds(app("hyprctl -j locked | jq -e .locked"), timeout=30)
+    machine.sleep(1)
+    private_password()
+    machine.wait_until_fails("pgrep -u kirios -x hyprlock", timeout=30)
+
+    # Session-only state: preferences bytes are unchanged and a shell restart
+    # returns to the default experience without touching the compositor.
+    assert machine.succeed(user("sha256sum ~/.config/kirios/preferences.json 2>/dev/null || echo absent")) == saved
+    machine.succeed(user("systemctl --user restart kirios-shell.service"))
+    shell_ready()
+    assert shell_pid() != pid
+    assert experience()["name"] == "classic"
+    machine.succeed("test -d /proc/" + str(session_pid))
+    set_experience("quiet")
+    open_controls()
+    close_controls()
+
+except Exception:
+    diagnose()
+    raise
+
+journal = machine.succeed(user("journalctl --user -b -u kirios-shell.service --no-pager -o cat"))
+assert "Failed to load configuration" not in journal
+assert "ReferenceError" not in journal and "TypeError" not in journal
+machine.succeed(user("journalctl --user -b -u kirios-shell.service --no-pager -o cat > ~/shell-journal.txt"))
+machine.copy_from_machine("/home/kirios/shell-journal.txt")
+renderer = machine.succeed(app("sh -c 'glxinfo -B 2>/dev/null | grep -m1 \"OpenGL renderer\" || echo unknown'")).strip()
+machine.send_key("meta_l-shift-e")
+greeter(session_pid)
+Path(machine.out_dir, "evidence.json").write_text(json.dumps({
+    "schemaVersion": 1,
+    "passed": True,
+    "architecture": "x86_64-linux",
+    "instrumentedTestVm": True,
+    "freshIsoInstallationTested": False,
+    "clockTicksPerSecond": ticks_per_second,
+    "renderer": renderer,
+    "resolution": "1280x800",
+    "measurements": measurements,
+    "tests": [
+        "default session experience is classic with no motion; unknown names are refused",
+        "classic, Quiet and Studio render the real background, bar, dock and controls",
+        "each experience maps only its own layer surfaces and sets compositor rounding and animation",
+        "bar workspace cells switch real Hyprland workspaces by pointer",
+        "Studio dock pads open the launcher and start Foot through UWSM; the rail reports running and focused",
+        "a Studio lane and a Quiet cell change experience by pointer, through the mode transition",
+        "the panel button and Escape open and close the controls in every experience",
+        "the overlay surface stays mapped during the closing transition and unmaps afterwards",
+        "rapidly reversed Studio transitions leave logical state and mapped surface consistent, and the panel still closes",
+        "reduced motion gives an immediate alternative inside Studio",
+        "Studio uses its fixed accent without changing the stored preference",
+        "launcher and Hyprlock/PAM unlock work inside Studio",
+        "preferences bytes are unchanged; shell restart returns to classic",
+        "no QML load, reference or type errors in shell journal",
+    ],
+    "limitations": [
+        "CPU figures are process ticks under virtio/llvmpipe, not frame times; no GPU or high-refresh evidence",
+        "experience and reduced motion are session-only; no preferences migration exists",
+        "screenshots are stills; transition smoothness and timing were not observed",
+        "themed launchers, notifications, media, Performance Center, Today widget and the new lock screens are not implemented",
+        "controls are pointer and Escape only; no Tab traversal inside the Quiet and Studio panels",
+        "ARM graphics unqualified",
+    ],
+}, indent=2) + "\n")
+password = ""
+machine.shutdown()

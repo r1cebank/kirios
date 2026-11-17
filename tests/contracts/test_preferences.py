@@ -39,10 +39,12 @@ class PreferencesContracts(unittest.TestCase):
             linear = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in values]
             return sum(v * w for v, w in zip(linear, (.2126, .7152, .0722)))
 
-        for foreground in [tokens['text'], tokens['muted'], *tokens['accents'].values()]:
-            for background in [tokens['background'], tokens['panel'], tokens['surface'], tokens['highlight']]:
-                hi, lo = sorted([luminance(foreground), luminance(background)], reverse=True)
-                self.assertGreaterEqual((hi + .05) / (lo + .05), 4.5, (foreground, background))
+        for palette in [tokens, *tokens['experiences'].values()]:
+            self.assertEqual(set(palette['accents']), set(tokens['accents']))
+            for foreground in [palette['text'], palette['muted'], *palette['accents'].values()]:
+                for background in [palette['background'], palette['panel'], palette['surface'], palette['highlight']]:
+                    hi, lo = sorted([luminance(foreground), luminance(background)], reverse=True)
+                    self.assertGreaterEqual((hi + .05) / (lo + .05), 4.5, (foreground, background))
 
 
 if __name__ == '__main__':

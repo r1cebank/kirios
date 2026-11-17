@@ -1,4 +1,10 @@
 singleton Theme 1.0 Theme.qml
 singleton Preferences 1.0 Preferences.qml
+singleton Experience 1.0 Experience.qml
 ShellButton 1.0 ShellButton.qml
 Welcome 1.0 Welcome.qml
+Glyph 1.0 Glyph.qml
+ExperienceBar 1.0 ExperienceBar.qml
+ExperienceDock 1.0 ExperienceDock.qml
+ControlsPanel 1.0 ControlsPanel.qml
+ModeWipe 1.0 ModeWipe.qml
