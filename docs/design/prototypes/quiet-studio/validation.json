@@ -1,0 +1,201 @@
+{
+  "date": "2026-11-15",
+  "scope": "Browser-only interactive concept; no production shell changes",
+  "environment": {
+    "host": "macOS arm64",
+    "browser": "HeadlessChrome/158.0.8127.18",
+    "driver": "Ad hoc Node.js CDP driver against an isolated disposable browser",
+    "preview": "Visualization standalone renderer; sandboxed iframe",
+    "viewportWidths": [
+      1024,
+      736,
+      520,
+      375,
+      320
+    ]
+  },
+  "sourceSha256": "d76bbc49a8c50054cb0356ffaae04adf1c1fd8357a800be44ecd56354e94d061",
+  "staticChecks": {
+    "literalImports": "passed",
+    "javascriptSyntax": "passed",
+    "staticDomDereferences": "passed"
+  },
+  "checks": [
+    {
+      "name": "settings opens",
+      "passed": true
+    },
+    {
+      "name": "volume updates",
+      "passed": true
+    },
+    {
+      "name": "mode preserves volume",
+      "passed": true
+    },
+    {
+      "name": "reduced motion applies",
+      "passed": true
+    },
+    {
+      "name": "notification empty state",
+      "passed": true
+    },
+    {
+      "name": "notification preview repopulates",
+      "passed": true
+    },
+    {
+      "name": "Escape dismisses panel",
+      "passed": true
+    },
+    {
+      "name": "playback toggles",
+      "passed": true
+    },
+    {
+      "name": "next track changes",
+      "passed": true
+    },
+    {
+      "name": "launcher empty results",
+      "passed": true
+    },
+    {
+      "name": "1024 studio settings fits",
+      "passed": true
+    },
+    {
+      "name": "1024 studio notifications fits",
+      "passed": true
+    },
+    {
+      "name": "1024 studio launcher fits",
+      "passed": true
+    },
+    {
+      "name": "1024 quiet settings fits",
+      "passed": true
+    },
+    {
+      "name": "1024 quiet notifications fits",
+      "passed": true
+    },
+    {
+      "name": "1024 quiet launcher fits",
+      "passed": true
+    },
+    {
+      "name": "736 studio settings fits",
+      "passed": true
+    },
+    {
+      "name": "736 studio notifications fits",
+      "passed": true
+    },
+    {
+      "name": "736 studio launcher fits",
+      "passed": true
+    },
+    {
+      "name": "736 quiet settings fits",
+      "passed": true
+    },
+    {
+      "name": "736 quiet notifications fits",
+      "passed": true
+    },
+    {
+      "name": "736 quiet launcher fits",
+      "passed": true
+    },
+    {
+      "name": "520 studio settings fits",
+      "passed": true
+    },
+    {
+      "name": "520 studio notifications fits",
+      "passed": true
+    },
+    {
+      "name": "520 studio launcher fits",
+      "passed": true
+    },
+    {
+      "name": "520 quiet settings fits",
+      "passed": true
+    },
+    {
+      "name": "520 quiet notifications fits",
+      "passed": true
+    },
+    {
+      "name": "520 quiet launcher fits",
+      "passed": true
+    },
+    {
+      "name": "375 studio settings fits",
+      "passed": true
+    },
+    {
+      "name": "375 studio notifications fits",
+      "passed": true
+    },
+    {
+      "name": "375 studio launcher fits",
+      "passed": true
+    },
+    {
+      "name": "375 quiet settings fits",
+      "passed": true
+    },
+    {
+      "name": "375 quiet notifications fits",
+      "passed": true
+    },
+    {
+      "name": "375 quiet launcher fits",
+      "passed": true
+    },
+    {
+      "name": "320 studio settings fits",
+      "passed": true
+    },
+    {
+      "name": "320 studio notifications fits",
+      "passed": true
+    },
+    {
+      "name": "320 studio launcher fits",
+      "passed": true
+    },
+    {
+      "name": "320 quiet settings fits",
+      "passed": true
+    },
+    {
+      "name": "320 quiet notifications fits",
+      "passed": true
+    },
+    {
+      "name": "320 quiet launcher fits",
+      "passed": true
+    },
+    {
+      "name": "no JavaScript runtime exceptions",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "DOM-driven interactions, not full manual keyboard or screen-reader qualification",
+    "Outer preview padding reduces effective content width",
+    "No real audio, system controls, Quickshell, NixOS or GPU performance acceptance",
+    "The preview browser blocked programmatic focus without user activation during DOM-driven tests; focus-return intent still needs trusted keyboard/pointer testing."
+  ],
+  "observedAndResolved": [
+    "Studio settings overlapped dock; increased desktop stage spacing",
+    "Quiet launcher translated outside narrow layouts; reset centered transform at narrow widths",
+    "Studio opacity/clip reveal painted incompletely in preview browser; used transform-based motion instead"
+  ]
+}

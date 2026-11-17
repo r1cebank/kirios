@@ -1,21 +1,29 @@
 # Kiri Desktop visual and motion design plan
 
-Date: 2026-11-10. Status: planned; visual direction is not yet approved.
+Updated: 2026-11-15. Status: Quiet and Studio selected as two experiences;
+interactive concept available for review. Production styling remains unchanged.
 
 Begin visual design after [M2-04 acceptance](../../tests/reports/2026-11-10-m2-04-acceptance.md), alongside M2-05 Welcome/diagnostics. Begin complex widget implementation after the fresh-ISO desktop gate. This keeps design moving while preserving the [ordered backlog](backlog.md).
 
 The current Kiri Shell is a working foundation and development style. Its screenshots demonstrate behavior, not an approved final palette, typography, logo or animation language. Follow [the naming contract](../19-brand-and-naming.md).
 
-[Written direction drafts](../design/desktop-directions.md) now compare Quiet
-and Studio across the desktop, shell surfaces and motion. They are proposals;
-static mockups, direction selection and measured prototypes remain pending.
+[Experience directions](../design/desktop-directions.md) describe Quiet and
+Studio across the desktop, shell surfaces and motion. The
+[interactive concept](../design/prototypes/quiet-studio/README.md) lets the user
+switch modes and try settings, notifications, the dock and simulated media.
+This is design evidence; measured Quickshell prototypes remain pending.
+
+A [first shell slice](../../tests/reports/2026-11-16-desktop-experience.md)
+(2026-11-16) implements Quiet and Studio as session experiences with their bar,
+dock, controls, mode transition and compositor look, and passes an instrumented
+VM test. Classic remains the default; nothing is persisted or approved.
 
 ## Sequence and deliverables
 
 | Stage | When | Deliverable and completion evidence |
 |---|---|---|
-| Visual direction | During M2-05 | Two coherent desktop concepts covering wallpaper, panel, launcher, quick settings and Welcome; compare palette, typography, density and focus treatment. Record the chosen direction before treating it as the product default. |
-| Design system | After direction selection | Semantic color, type, spacing, radius, elevation and motion specifications; component/state inventory; keyboard and reduced-motion behavior. Extend the existing token source instead of creating a parallel theme store. |
+| Visual direction | Interactive review now; M2 fresh-ISO gate passed | Two selectable experiences: Quiet uses a sharp minimal grid; Studio uses Miku colors/motifs and VOCALOID-editor-inspired settings/notifications. Review the interactive concept, then extend coverage to Welcome and errors. Record feedback before changing product defaults. |
+| Design system | After interactive concept review | Semantic color, type, spacing, radius, elevation and motion specifications for both modes; component/state inventory; keyboard and reduced-motion behavior. Extend the existing token source instead of creating a parallel theme store. |
 | One animated prototype | After the M2 fresh-ISO gate | Implement one panel-to-quick-settings interaction in the real Quickshell session. Capture video and measure idle versus active CPU, frame times and memory. Keep a static fallback. |
 | Useful widget slices | After prototype acceptance | Add notifications, media, network/Bluetooth and calendar one at a time, with explicit empty, unavailable, offline and error states. Each widget needs a functioning backend and VM evidence before the next is expanded. |
 | Performance Center | M5 | Bind the richer animated performance widget to M5 capability, telemetry and authorized control contracts. Clearly label mock data in earlier design artifacts. |
