@@ -134,6 +134,32 @@ def set_experience(name):
     settled(name)
 
 
+def notify(source, summary, body):
+    """A real D-Bus notification from the user session, as any application sends it."""
+    arguments = [source, "0", "dialog-information", summary, body, "[]", "{}", "5000"]
+    machine.succeed(app("gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify " + " ".join(shlex.quote(a) for a in arguments)))
+
+
+def notifications():
+    return json.loads(machine.succeed(app("quickshell --config kirios ipc call notifications state")))
+
+
+def wait_notifications(expression):
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call notifications state") + " | jq -e " + shlex.quote(expression), timeout=30)
+
+
+def media():
+    return json.loads(machine.succeed(app("quickshell --config kirios ipc call media state")))
+
+
+def wait_media(expression):
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call media state") + " | jq -e " + shlex.quote(expression), timeout=45)
+
+
+def launcher_selected():
+    return machine.succeed(app("quickshell --config kirios ipc call launcher selected")).strip()
+
+
 def cpu_ticks(pid):
     fields = machine.succeed("cat /proc/" + str(pid) + "/stat").rsplit(")", 1)[1].split()
     return int(fields[11]) + int(fields[12])
@@ -288,6 +314,19 @@ try:
     machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx true", timeout=30)
     machine.sleep(2)
     machine.screenshot("05-studio-launcher")
+    # The arrangement launcher: pinned track first, two-dimensional arrows,
+    # and typed text that only filters.
+    assert launcher_selected() == "Foot", launcher_selected()
+    machine.send_key("right")
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher selected") + " | grep -qx 'Thunar File Manager'", timeout=15)
+    machine.send_key("down")
+    machine.sleep(1)
+    below = launcher_selected()
+    assert below and below != "Thunar File Manager", below
+    machine.send_chars("fire")
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher selected") + " | grep -qx Firefox", timeout=15)
+    machine.sleep(1)
+    machine.screenshot("05b-studio-launcher-search")
     machine.send_key("esc")
     machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx false", timeout=30)
     dock = json.loads(machine.succeed(app("quickshell --config kirios ipc call dock state")))
@@ -298,6 +337,47 @@ try:
     machine.succeed(app("hyprctl dispatch movecursor 587 752"))
     machine.sleep(2)
     machine.screenshot("06-studio-dock-window")
+
+    # Notifications arrive over the standard D-Bus service the shell now owns.
+    assert notifications()["count"] == 0
+    notify("Kiri Sync", "Profile pulled", "Applied 3 changes with no conflicts.")
+    wait_notifications(".count == 1 and .toast")
+    machine.sleep(1)
+    machine.screenshot("08-studio-toast")
+    notify("Mail", "Weekly digest", "12 new messages in 4 threads.")
+    wait_notifications(".count == 2 and .items[0].summary == \"Weekly digest\"")
+    click(990, 30)
+    wait_notifications(".open and (.toast | not)")
+    machine.sleep(2)
+    machine.screenshot("09-studio-timeline")
+    machine.send_key("delete")
+    wait_notifications(".count == 1 and .items[0].summary == \"Profile pulled\"")
+    machine.send_key("esc")
+    wait_notifications("(.open | not)")
+
+    # The media widget follows a real MPRIS player: mpv with its MPRIS plugin
+    # playing two minutes of generated silence to a null audio output.
+    assert media()["players"] == 0
+    click(217, 30)
+    machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 3'"), timeout=15)
+    machine.sleep(1)
+    machine.screenshot("12-studio-no-player")
+    machine.succeed(user("python3 -c \"import wave; w = wave.open('/tmp/kirios-tone.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(bytes(2 * 8000 * 120)); w.close()\""))
+    machine.succeed(user("systemd-run --user --collect --unit=kirios-test-mpv mpv --no-video --ao=null --no-terminal --loop-file=inf --force-media-title='Glass Signal' /tmp/kirios-tone.wav"))
+    wait_media(".players == 1 and .title == \"Glass Signal\" and .playing and .length > 100")
+    wait_media(".position > 2")
+    machine.screenshot("13-studio-media")
+    if media()["canSeek"]:
+        click(1110, 264)
+        wait_media(".position > 60")
+    click(1020, 362)
+    wait_media("(.playing | not)")
+    click(1020, 362)
+    wait_media(".playing")
+    machine.sleep(1)
+    machine.screenshot("14-studio-media-seeked")
+    click(125, 30)
+    machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 1'"), timeout=15)
 
     # The real controls change experience: a Studio lane into Quiet, a Quiet cell back.
     open_controls()
@@ -313,6 +393,41 @@ try:
     machine.sleep(1)
     private_password()
     machine.wait_until_fails("pgrep -u kirios -x hyprlock", timeout=30)
+
+    # Quiet's index launcher starts a real application, and its notification
+    # list clears by pointer.
+    set_experience("quiet")
+    machine.send_key("meta_l-spc")
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx true", timeout=30)
+    machine.sleep(2)
+    machine.screenshot("10-quiet-launcher")
+    machine.send_chars("thunar")
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher selected") + " | grep -qx 'Thunar File Manager'", timeout=15)
+    machine.send_key("ret")
+    machine.wait_until_succeeds(app("hyprctl -j clients | jq -e 'any(.[]; (.class | ascii_downcase) == \"thunar\")'"), timeout=90)
+    machine.succeed(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx false")
+    notify("Chat", "Rin: rehearsal moved", "Thursday 19:00 instead of 18:00.")
+    wait_notifications(".count == 2")
+    click(1012, 20)
+    wait_notifications(".open")
+    machine.sleep(2)
+    machine.screenshot("11-quiet-notifications")
+    click(1100, 780)
+    wait_notifications(".count == 0")
+    machine.send_key("esc")
+    wait_notifications("(.open | not)")
+    # Quiet's media card pauses the same player; stopping the player empties it.
+    click(140, 20)
+    machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 3'"), timeout=15)
+    machine.sleep(1)
+    machine.screenshot("15-quiet-media")
+    click(1000, 284)
+    wait_media("(.playing | not)")
+    machine.succeed(user("systemctl --user stop kirios-test-mpv.service"))
+    wait_media(".players == 0 and .title == \"\"")
+    click(60, 20)
+    machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 1'"), timeout=15)
+    set_experience("studio")
 
     # Session-only state: preferences bytes are unchanged and a shell restart
     # returns to the default experience without touching the compositor.
@@ -355,6 +470,13 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "bar workspace cells switch real Hyprland workspaces by pointer",
         "Studio dock pads open the launcher and start Foot through UWSM; the rail reports running and focused",
         "a Studio lane and a Quiet cell change experience by pointer, through the mode transition",
+        "Studio arrangement launcher: pinned track, two-dimensional arrow keys, typed filter",
+        "Quiet index launcher starts Thunar through UWSM from a typed query",
+        "D-Bus notifications are received, shown as a toast and kept as history in both experiences",
+        "Delete dismisses the selected Studio note; Quiet's Clear all empties the list by pointer",
+        "media widget reads title, length and position from a real MPRIS player (mpv)",
+        "Studio's piano roll seeks and its round button pauses and resumes by pointer; Quiet's card pauses",
+        "stopping the player returns the widget to its no-player state",
         "the panel button and Escape open and close the controls in every experience",
         "the overlay surface stays mapped during the closing transition and unmaps afterwards",
         "rapidly reversed Studio transitions leave logical state and mapped surface consistent, and the panel still closes",
@@ -368,7 +490,9 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "CPU figures are process ticks under virtio/llvmpipe, not frame times; no GPU or high-refresh evidence",
         "experience and reduced motion are session-only; no preferences migration exists",
         "screenshots are stills; transition smoothness and timing were not observed",
-        "themed launchers, notifications, media, Performance Center, Today widget and the new lock screens are not implemented",
+        "Performance Center, Today widget and the new lock screens are not implemented",
+        "media was exercised with one player; next, previous, several players and album art are not covered",
+        "notification actions, images and urgency are not handled; history is lost when the shell restarts",
         "controls are pointer and Escape only; no Tab traversal inside the Quiet and Studio panels",
         "ARM graphics unqualified",
     ],

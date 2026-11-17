@@ -10,27 +10,27 @@
   "measurements": {
     "classic": {
       "idleTicksPer6s": 0,
-      "activeTicks": 196,
+      "activeTicks": 190,
       "cycles": 6,
-      "rssKiB": 302456
+      "rssKiB": 299316
     },
     "quiet": {
-      "idleTicksPer6s": 2,
-      "activeTicks": 420,
+      "idleTicksPer6s": 0,
+      "activeTicks": 416,
       "cycles": 6,
-      "rssKiB": 322244
+      "rssKiB": 360660
     },
     "studio": {
-      "idleTicksPer6s": 0,
-      "activeTicks": 815,
+      "idleTicksPer6s": 2,
+      "activeTicks": 821,
       "cycles": 6,
-      "rssKiB": 326932
+      "rssKiB": 352964
     },
     "studio-reduced-motion": {
-      "idleTicksPer6s": 0,
-      "activeTicks": 191,
+      "idleTicksPer6s": 2,
+      "activeTicks": 187,
       "cycles": 6,
-      "rssKiB": 337516
+      "rssKiB": 361840
     }
   },
   "tests": [
@@ -40,6 +40,13 @@
     "bar workspace cells switch real Hyprland workspaces by pointer",
     "Studio dock pads open the launcher and start Foot through UWSM; the rail reports running and focused",
     "a Studio lane and a Quiet cell change experience by pointer, through the mode transition",
+    "Studio arrangement launcher: pinned track, two-dimensional arrow keys, typed filter",
+    "Quiet index launcher starts Thunar through UWSM from a typed query",
+    "D-Bus notifications are received, shown as a toast and kept as history in both experiences",
+    "Delete dismisses the selected Studio note; Quiet's Clear all empties the list by pointer",
+    "media widget reads title, length and position from a real MPRIS player (mpv)",
+    "Studio's piano roll seeks and its round button pauses and resumes by pointer; Quiet's card pauses",
+    "stopping the player returns the widget to its no-player state",
     "the panel button and Escape open and close the controls in every experience",
     "the overlay surface stays mapped during the closing transition and unmaps afterwards",
     "rapidly reversed Studio transitions leave logical state and mapped surface consistent, and the panel still closes",
@@ -53,7 +60,9 @@
     "CPU figures are process ticks under virtio/llvmpipe, not frame times; no GPU or high-refresh evidence",
     "experience and reduced motion are session-only; no preferences migration exists",
     "screenshots are stills; transition smoothness and timing were not observed",
-    "themed launchers, notifications, media, Performance Center, Today widget and the new lock screens are not implemented",
+    "Performance Center, Today widget and the new lock screens are not implemented",
+    "media was exercised with one player; next, previous, several players and album art are not covered",
+    "notification actions, images and urgency are not handled; history is lost when the shell restarts",
     "controls are pointer and Escape only; no Tab traversal inside the Quiet and Studio panels",
     "ARM graphics unqualified"
   ]

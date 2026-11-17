@@ -64,6 +64,7 @@ Scope {
                     anchors.right: parent.right
                     Repeater {
                         model: [
+                            { label: "Alerts", width: 72, action: "alerts" },
                             { label: "Controls", width: 96, action: "controls" },
                             { label: "Lock", width: 64, action: "lock" },
                             { label: "", width: 72, action: "" }
@@ -71,14 +72,14 @@ Scope {
                         delegate: Rectangle {
                             id: item
                             required property var modelData
-                            readonly property bool on: modelData.action === "controls" && bar.shell.appearanceOpen
+                            readonly property bool on: (modelData.action === "controls" && bar.shell.appearanceOpen) || (modelData.action === "alerts" && bar.shell.notificationsOpen)
                             readonly property bool hot: itemArea.containsMouse && modelData.action !== ""
                             width: modelData.width; height: 40
                             color: on || hot ? Theme.text : "transparent"
                             Rectangle { width: 1; height: parent.height; color: Theme.border; opacity: 0.15 }
                             Text {
                                 anchors.centerIn: parent
-                                text: item.modelData.action === "" ? Qt.formatDateTime(clock.date, "hh:mm") : item.modelData.label
+                                text: item.modelData.action === "" ? Qt.formatDateTime(clock.date, "hh:mm") : item.modelData.action === "alerts" ? "Alerts " + bar.shell.notificationCount : item.modelData.label
                                 color: item.on || item.hot ? Theme.panel : Theme.text
                                 font.family: item.modelData.action === "" ? bar.mono : Theme.font; font.pixelSize: 13
                             }
@@ -87,6 +88,7 @@ Scope {
                                 anchors.fill: parent; hoverEnabled: true
                                 onClicked: {
                                     if (item.modelData.action === "controls") bar.shell.toggleAppearance();
+                                    else if (item.modelData.action === "alerts") bar.shell.toggleNotifications();
                                     else if (item.modelData.action === "lock") bar.lock();
                                 }
                             }
@@ -142,6 +144,7 @@ Scope {
                     spacing: 6
                     Repeater {
                         model: [
+                            { label: "Alerts", width: 72, action: "alerts" },
                             { label: "Controls", width: 96, action: "controls" },
                             { label: "Lock", width: 56, action: "lock" },
                             { label: "", width: 64, action: "" }
@@ -149,7 +152,7 @@ Scope {
                         delegate: Rectangle {
                             id: chip
                             required property var modelData
-                            readonly property bool on: modelData.action === "controls" && bar.shell.appearanceOpen
+                            readonly property bool on: (modelData.action === "controls" && bar.shell.appearanceOpen) || (modelData.action === "alerts" && bar.shell.notificationsOpen)
                             width: modelData.width; height: 28; radius: 14
                             color: modelData.action === "" ? "transparent" : on ? Theme.accent : Theme.surface
                             scale: chipArea.containsMouse && modelData.action !== "" ? 1.06 : 1
@@ -157,7 +160,7 @@ Scope {
                             Behavior on color { ColorAnimation { duration: Theme.motionMs } }
                             Text {
                                 anchors.centerIn: parent
-                                text: chip.modelData.action === "" ? Qt.formatDateTime(clock.date, "hh:mm") : chip.modelData.label
+                                text: chip.modelData.action === "" ? Qt.formatDateTime(clock.date, "hh:mm") : chip.modelData.action === "alerts" ? "Alerts " + bar.shell.notificationCount : chip.modelData.label
                                 color: chip.on ? Theme.background : Theme.text
                                 font.family: Theme.font; font.pixelSize: chip.modelData.action === "" ? 14 : 12; font.bold: true
                             }
@@ -166,6 +169,7 @@ Scope {
                                 anchors.fill: parent; hoverEnabled: true
                                 onClicked: {
                                     if (chip.modelData.action === "controls") bar.shell.toggleAppearance();
+                                    else if (chip.modelData.action === "alerts") bar.shell.toggleNotifications();
                                     else if (chip.modelData.action === "lock") bar.lock();
                                 }
                             }

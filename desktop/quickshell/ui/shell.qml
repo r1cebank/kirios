@@ -10,6 +10,8 @@ ShellRoot {
     id: root
     property bool launcherOpen: false
     property bool appearanceOpen: false
+    property bool notificationsOpen: false
+    readonly property int notificationCount: notifications.count
     // The overlay stays mapped while its closing transition runs; "revealed"
     // drives the transition one event-loop turn after the surface is shown.
     property bool appearanceShown: false
@@ -50,9 +52,16 @@ ShellRoot {
         return name.startsWith(term) ? 0 : name.includes(term) ? 1 : 2;
     }
 
+    function toggleNotifications() {
+        welcome.opened = false;
+        launcherOpen = false;
+        appearanceOpen = false;
+        notificationsOpen = !notificationsOpen;
+    }
     function toggleAppearance() {
         welcome.opened = false;
         launcherOpen = false;
+        notificationsOpen = false;
         appearanceOpen = !appearanceOpen;
     }
 
@@ -105,12 +114,16 @@ ShellRoot {
     ExperienceBar { shell: root }
     ExperienceDock { id: experienceDock; shell: root }
     ControlsPanel { shell: root }
+    ThemedLauncher { id: themedLauncher; shell: root }
+    Notifications { id: notifications; shell: root }
+    MediaWidget { id: mediaWidget; shell: root }
     ModeWipe { id: wipe }
 
     function toggleLauncher() {
         welcome.opened = false;
         query = "";
         appearanceOpen = false;
+        notificationsOpen = false;
         launcherOpen = !launcherOpen;
     }
 
@@ -127,6 +140,7 @@ ShellRoot {
         target: "launcher"
         function toggle(): void { root.toggleLauncher(); }
         function isOpen(): bool { return root.launcherOpen; }
+        function selected(): string { return Theme.classic ? "" : themedLauncher.selectedName; }
     }
 
     IpcHandler {
@@ -138,6 +152,15 @@ ShellRoot {
         function set(name: string): bool { return root.switchExperience(name); }
         function setReducedMotion(value: bool): void { Experience.reducedMotion = value; }
         function state(): string { return JSON.stringify({ name: Experience.name, reducedMotion: Experience.reducedMotion, motionMs: Theme.motionMs, appearanceMapped: root.appearanceShown }); }
+    }
+    IpcHandler {
+        target: "notifications"
+        function toggle(): void { root.toggleNotifications(); }
+        function state(): string { return JSON.stringify(notifications.state()); }
+    }
+    IpcHandler {
+        target: "media"
+        function state(): string { return JSON.stringify(mediaWidget.state()); }
     }
     IpcHandler {
         target: "dock"
@@ -348,7 +371,7 @@ ShellRoot {
 
     PanelWindow {
         id: launcher
-        visible: root.launcherOpen
+        visible: root.launcherOpen && Theme.classic
         anchors.top: true
         margins.top: 100
         implicitWidth: Math.min(580, screen.width - 32)
@@ -356,7 +379,7 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "kirios-launcher"
-        WlrLayershell.keyboardFocus: root.launcherOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.launcherOpen && Theme.classic ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         color: "transparent"
 
         onVisibleChanged: {

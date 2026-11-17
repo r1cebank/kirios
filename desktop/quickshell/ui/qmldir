@@ -8,3 +8,6 @@ ExperienceBar 1.0 ExperienceBar.qml
 ExperienceDock 1.0 ExperienceDock.qml
 ControlsPanel 1.0 ControlsPanel.qml
 ModeWipe 1.0 ModeWipe.qml
+ThemedLauncher 1.0 ThemedLauncher.qml
+Notifications 1.0 Notifications.qml
+MediaWidget 1.0 MediaWidget.qml
