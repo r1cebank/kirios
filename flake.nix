@@ -231,6 +231,8 @@
                 shfmt -d ${./tests/vm/format-check.sh}
                 shellcheck ${./desktop/session/stop.sh}
                 shfmt -d ${./desktop/session/stop.sh}
+                shellcheck ${./desktop/session/lock.sh}
+                shfmt -d ${./desktop/session/lock.sh}
                 touch "$out"
               '';
           workflow =

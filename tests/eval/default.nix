@@ -95,6 +95,7 @@ let
           && !(h.home.file ? ".local/state/kirios/welcome.json")
           && c.environment.etc."xdg/kirios/defaults.json".source == ../../desktop/theme/defaults.json
           && c.security.pam.services ? hyprlock
+          && c.security.pam.services ? kirios-lock
           && c.services.pipewire.enable
           && c.services.pipewire.pulse.enable
           && c.services.pipewire.wireplumber.enable

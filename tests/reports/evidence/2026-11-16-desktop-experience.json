@@ -10,27 +10,27 @@
   "measurements": {
     "classic": {
       "idleTicksPer6s": 0,
-      "activeTicks": 190,
+      "activeTicks": 192,
       "cycles": 6,
-      "rssKiB": 299316
+      "rssKiB": 304512
     },
     "quiet": {
       "idleTicksPer6s": 0,
-      "activeTicks": 416,
+      "activeTicks": 401,
       "cycles": 6,
-      "rssKiB": 360660
+      "rssKiB": 366908
     },
     "studio": {
-      "idleTicksPer6s": 2,
-      "activeTicks": 821,
+      "idleTicksPer6s": 0,
+      "activeTicks": 775,
       "cycles": 6,
-      "rssKiB": 352964
+      "rssKiB": 358184
     },
     "studio-reduced-motion": {
-      "idleTicksPer6s": 2,
-      "activeTicks": 187,
+      "idleTicksPer6s": 0,
+      "activeTicks": 189,
       "cycles": 6,
-      "rssKiB": 361840
+      "rssKiB": 367472
     }
   },
   "tests": [
@@ -52,7 +52,10 @@
     "rapidly reversed Studio transitions leave logical state and mapped surface consistent, and the panel still closes",
     "reduced motion gives an immediate alternative inside Studio",
     "Studio uses its fixed accent without changing the stored preference",
-    "launcher and Hyprlock/PAM unlock work inside Studio",
+    "Studio and Quiet lock through the shell-drawn session lock; Hyprlock does not run",
+    "a wrong password keeps the lock and reports failure; the correct one unlocks through PAM",
+    "SIGKILL of the shell while locked leaves the compositor locked; the restarted shell takes the lock back",
+    "classic declines the lock and Hyprlock draws; the lock marker is removed on unlock",
     "preferences bytes are unchanged; shell restart returns to classic",
     "no QML load, reference or type errors in shell journal"
   ],
@@ -60,7 +63,8 @@
     "CPU figures are process ticks under virtio/llvmpipe, not frame times; no GPU or high-refresh evidence",
     "experience and reduced motion are session-only; no preferences migration exists",
     "screenshots are stills; transition smoothness and timing were not observed",
-    "Performance Center, Today widget and the new lock screens are not implemented",
+    "Performance Center and Today widget are not implemented",
+    "lock: suspend, several monitors, display hot-plug and the shell restart rate limit are not covered",
     "media was exercised with one player; next, previous, several players and album art are not covered",
     "notification actions, images and urgency are not handled; history is lost when the shell restarts",
     "controls are pointer and Escape only; no Tab traversal inside the Quiet and Studio panels",

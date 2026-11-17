@@ -89,6 +89,8 @@ in
       extraConfig.pipewire."90-kirios-x11-bell"."context.properties"."module.x11.bell" = false;
     };
     security.pam.services.hyprlock = { };
+    # Kiri Shell's lock for Quiet and Studio; same default policy (ADR 0024).
+    security.pam.services.kirios-lock = { };
     fonts.packages = [ pkgs.dejavu_fonts ];
     programs.firefox.enable = true;
     # Kiri Welcome owns distribution onboarding. Suppress Firefox's first-run

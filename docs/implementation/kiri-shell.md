@@ -37,8 +37,16 @@ selected desktop entry is passed as one argument to `uwsm app`, so UWSM owns
 its application unit independently of the shell. User-installed desktop files
 have the ordinary same-user application trust; nothing here runs as root.
 
-The Lock button uses the existing logind/Hypridle/Hyprlock path. The launcher
-overlay itself provides no authentication or session-lock security.
+Locking goes through logind and Hypridle to one helper, `kirios-session-lock`
+([ADR 0024](../adr/0024-shell-drawn-session-lock.md)). In Quiet and Studio the
+shell draws the lock and authenticates with PAM service `kirios-lock`; in
+classic, or when the shell does not answer, Hyprlock draws it. The compositor
+holds the lock, so a shell crash does not unlock the session; the restarted
+shell takes the lock back from `$XDG_RUNTIME_DIR/kirios-session-locked`. If the
+shell reaches its restart limit while locked, log in on Ctrl+Alt+F2 and run
+`systemctl --user reset-failed kirios-shell.service` then start it.
+`lock state` over shell IPC reports engaged, secure, checking and failed. The
+launcher overlay itself provides no authentication or session-lock security.
 
 During a running desktop, the account can diagnose and restart the shell:
 

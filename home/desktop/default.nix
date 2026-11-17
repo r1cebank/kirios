@@ -25,6 +25,16 @@ let
     ];
     text = builtins.readFile ../../desktop/session/stop.sh;
   };
+  lockSession = pkgs.writeShellApplication {
+    name = "kirios-session-lock";
+    runtimeInputs = [
+      pkgs.procps
+      pkgs.coreutils
+      pkgs.quickshell
+      pkgs.hyprlock
+    ];
+    text = builtins.readFile ../../desktop/session/lock.sh;
+  };
 in
 {
   options.kirios.desktop.enable = lib.mkEnableOption "Kiri Desktop user defaults";
@@ -113,6 +123,8 @@ in
           # UWSM instead ends the session and returns to password login.
           # Suppress only this advisory; the upstream warning remains in logs.
           disable_watchdog_warning = true;
+          # A restarted Kiri Shell takes a held session lock back (ADR 0024).
+          allow_session_lock_restore = cfg.shell.enable;
         };
         bind =
           lib.optional cfg.shell.enable "SUPER, Space, exec, ${lib.getExe pkgs.quickshell} --config kirios ipc call launcher toggle"
@@ -142,7 +154,11 @@ in
       systemdTarget = "graphical-session.target";
       settings = {
         general = {
-          lock_cmd = "${pkgs.procps}/bin/pidof hyprlock || ${lib.getExe pkgs.hyprlock}";
+          lock_cmd =
+            if cfg.shell.enable then
+              lib.getExe lockSession
+            else
+              "${pkgs.procps}/bin/pidof hyprlock || ${lib.getExe pkgs.hyprlock}";
           before_sleep_cmd = "loginctl lock-session";
           after_sleep_cmd = "hyprctl dispatch dpms on";
         };

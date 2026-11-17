@@ -156,6 +156,14 @@ def wait_media(expression):
     machine.wait_until_succeeds(app("quickshell --config kirios ipc call media state") + " | jq -e " + shlex.quote(expression), timeout=45)
 
 
+def lock_state():
+    return json.loads(machine.succeed(app("quickshell --config kirios ipc call lock state")))
+
+
+def wait_lock(expression):
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call lock state") + " | jq -e " + shlex.quote(expression), timeout=45)
+
+
 def launcher_selected():
     return machine.succeed(app("quickshell --config kirios ipc call launcher selected")).strip()
 
@@ -388,11 +396,64 @@ try:
     click(1244, 340)
     settled("studio")
     close_controls()
+    # The shell-drawn lock (ADR 0024). Studio's bar button goes through logind,
+    # the idle daemon and the lock helper; the shell draws, Hyprlock does not run.
+    marker = "/run/user/1000/kirios-session-locked"
+    assert lock_state() == {"engaged": False, "secure": False, "checking": False, "failed": False}
     click(*TARGETS["studio"]["lock"])
     machine.wait_until_succeeds(app("hyprctl -j locked | jq -e .locked"), timeout=30)
+    wait_lock(".engaged and .secure and (.failed | not)")
+    machine.fail("pgrep -u kirios -x hyprlock")
+    machine.succeed("grep -qx locked " + marker)
+    machine.sleep(3)
+    machine.screenshot("16-studio-lock")
+
+    # A wrong password keeps the session locked and shows the failure.
+    machine.send_chars("not-the-password\n")
+    wait_lock(".engaged and .secure and .failed and (.checking | not)")
+    machine.succeed(app("hyprctl -j locked | jq -e .locked"))
+    machine.sleep(1)
+    machine.screenshot("17-studio-lock-failed")
+
+    # Killing the shell while locked must not unlock. The compositor keeps the
+    # lock, the service restarts, and the shell takes the lock back from the marker.
+    locked_pid = shell_pid()
+    machine.succeed("kill -KILL " + str(locked_pid))
+    machine.succeed(app("hyprctl -j locked | jq -e .locked"))
+    machine.wait_until_succeeds(user("test \"$(systemctl --user show kirios-shell.service -p MainPID --value)\" != " + str(locked_pid) + " && systemctl --user is-active kirios-shell.service"), timeout=30)
+    wait_lock(".engaged and .secure")
+    machine.succeed(app("hyprctl -j locked | jq -e .locked"))
+    assert experience()["name"] == "classic"
+    machine.sleep(3)
+    machine.screenshot("18-lock-restored-after-crash")
+    private_password()
+    machine.wait_until_succeeds(app("hyprctl -j locked | jq -e '(.locked | not)'"), timeout=30)
+    wait_lock("(.engaged | not)")
+    machine.wait_until_fails("test -e " + marker, timeout=15)
+    machine.succeed("test -d /proc/" + str(session_pid))
+
+    # Classic declines the lock, so the accepted Hyprlock path still draws.
+    # The driver's root channel has no login session of its own; lock them all.
+    machine.succeed("loginctl lock-sessions")
+    machine.wait_until_succeeds("pgrep -u kirios -x hyprlock", timeout=30)
+    machine.wait_until_succeeds(app("hyprctl -j locked | jq -e .locked"), timeout=30)
+    assert not lock_state()["engaged"]
+    machine.fail("test -e " + marker)
     machine.sleep(1)
     private_password()
     machine.wait_until_fails("pgrep -u kirios -x hyprlock", timeout=30)
+
+    # Quiet locks from logind directly, as the keybinding and idle timer do.
+    set_experience("quiet")
+    # The driver's root channel has no login session of its own; lock them all.
+    machine.succeed("loginctl lock-sessions")
+    wait_lock(".engaged and .secure")
+    machine.fail("pgrep -u kirios -x hyprlock")
+    machine.sleep(3)
+    machine.screenshot("19-quiet-lock")
+    private_password()
+    machine.wait_until_succeeds(app("hyprctl -j locked | jq -e '(.locked | not)'"), timeout=30)
+    wait_lock("(.engaged | not)")
 
     # Quiet's index launcher starts a real application, and its notification
     # list clears by pointer.
@@ -406,8 +467,9 @@ try:
     machine.send_key("ret")
     machine.wait_until_succeeds(app("hyprctl -j clients | jq -e 'any(.[]; (.class | ascii_downcase) == \"thunar\")'"), timeout=90)
     machine.succeed(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx false")
+    # The crash test above restarted the shell, so earlier history is gone.
     notify("Chat", "Rin: rehearsal moved", "Thursday 19:00 instead of 18:00.")
-    wait_notifications(".count == 2")
+    wait_notifications(".count == 1")
     click(1012, 20)
     wait_notifications(".open")
     machine.sleep(2)
@@ -482,7 +544,10 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "rapidly reversed Studio transitions leave logical state and mapped surface consistent, and the panel still closes",
         "reduced motion gives an immediate alternative inside Studio",
         "Studio uses its fixed accent without changing the stored preference",
-        "launcher and Hyprlock/PAM unlock work inside Studio",
+        "Studio and Quiet lock through the shell-drawn session lock; Hyprlock does not run",
+        "a wrong password keeps the lock and reports failure; the correct one unlocks through PAM",
+        "SIGKILL of the shell while locked leaves the compositor locked; the restarted shell takes the lock back",
+        "classic declines the lock and Hyprlock draws; the lock marker is removed on unlock",
         "preferences bytes are unchanged; shell restart returns to classic",
         "no QML load, reference or type errors in shell journal",
     ],
@@ -490,7 +555,8 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "CPU figures are process ticks under virtio/llvmpipe, not frame times; no GPU or high-refresh evidence",
         "experience and reduced motion are session-only; no preferences migration exists",
         "screenshots are stills; transition smoothness and timing were not observed",
-        "Performance Center, Today widget and the new lock screens are not implemented",
+        "Performance Center and Today widget are not implemented",
+        "lock: suspend, several monitors, display hot-plug and the shell restart rate limit are not covered",
         "media was exercised with one player; next, previous, several players and album art are not covered",
         "notification actions, images and urgency are not handled; history is lost when the shell restarts",
         "controls are pointer and Escape only; no Tab traversal inside the Quiet and Studio panels",

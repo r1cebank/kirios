@@ -117,6 +117,8 @@ ShellRoot {
     ThemedLauncher { id: themedLauncher; shell: root }
     Notifications { id: notifications; shell: root }
     MediaWidget { id: mediaWidget; shell: root }
+    SessionLock { id: sessionLock; shell: root }
+    readonly property string mediaTitle: mediaWidget.title
     ModeWipe { id: wipe }
 
     function toggleLauncher() {
@@ -157,6 +159,11 @@ ShellRoot {
         target: "notifications"
         function toggle(): void { root.toggleNotifications(); }
         function state(): string { return JSON.stringify(notifications.state()); }
+    }
+    IpcHandler {
+        target: "lock"
+        function engage(): bool { return sessionLock.engage(); }
+        function state(): string { return JSON.stringify(sessionLock.state()); }
     }
     IpcHandler {
         target: "media"
