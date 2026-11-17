@@ -1,7 +1,7 @@
 # ADR 0024: Shell-drawn session lock for Quiet and Studio
 
-Date: 2026-11-17. Status: proposed; implemented behind the session experiences
-and qualified only in the native x86 VM fixture. See the
+Date: 2026-11-17. Status: accepted by the user for Quiet and Studio; qualified
+only in the native x86 VM fixture (job `4c575b4d8ce743eeb0e1db32478a59f4`). See the
 [experience report](../../tests/reports/2026-11-16-desktop-experience.md).
 
 ## Context

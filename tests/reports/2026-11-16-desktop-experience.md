@@ -96,14 +96,21 @@ and exact accent colours, so they show the default style is unchanged. The
 contracts check includes the new contrast test over both experience palettes.
 The fresh-ISO desktop installation gate was not re-run.
 
-Not re-run after the session-lock change: job
-`454f8170a5c94932aa3f94c90ea44786` (contracts plus the desktop, login, shell,
-preferences and Welcome VM checks) stopped with `No space left on device` while
-building a VM disk image. The runner's root filesystem was 98% full with 7.6 GiB
-free. That is a host condition, not a test result. The regression evidence
-above therefore predates the lock helper, which now sits in front of the
-classic Hyprlock path. Within the experience check itself, classic was observed
-locking and unlocking through Hyprlock via the helper.
+After the session-lock change, job `4c575b4d8ce743eeb0e1db32478a59f4` passed,
+exit 0, `2026-11-17T02:59:04+00:00` through `2026-11-17T03:52:53+00:00`, snapshot
+`6360d6e1f6b0b9d3f664afb04d9b5e93d0579f52a022b9ff1d5b58246b4651f7` at Git revision
+`820cfa5`: `nix flake check --all-systems --no-build`, then `format`,
+`install-plan-contracts`, `desktop-vm` (including the five-minute idle lock),
+`desktop-login-vm`, `desktop-shell-vm`, `desktop-preferences-vm`,
+`desktop-welcome-vm` and `desktop-experience-vm`. The classic Hyprlock path
+now runs through the lock helper in all of them.
+
+An earlier attempt, job `454f8170a5c94932aa3f94c90ea44786`, stopped with
+`No space left on device`: the runner's root filesystem was 98% full. With the
+user's approval, `nix store gc` removed 22109 unreferenced store paths and
+freed 298.4 GiB. Outputs that earlier reports cite by store path, including
+accepted installer ISOs, are no longer realized on the runner and would have
+to be rebuilt from their recorded sources.
 
 ## Shell process cost
 
