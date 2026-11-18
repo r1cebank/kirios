@@ -45,12 +45,12 @@ Pinned versions observed in the locked Nixpkgs: Quickshell 0.3.0, Hyprland 0.55.
 
 ## Evidence
 
-Job `4dc348f7394b4e698a39fb4afb6826c5` passed, exit 0:
-`2026-11-18T12:26:47+00:00` through `2026-11-18T12:35:39+00:00`. VM script
-324.83 seconds. Snapshot
-`ddb826dd2a19520c94ad50af93732f347f20a5bc9f2189da4aba08289d5a69b8`, base Git
-revision `709c375` on `main` with uncommitted changes. It supersedes the
-earlier passing jobs, the last of which was `500579331d834d649696a008bfc72f72`.
+Job `e6e8d1b049cc4359a2984b11b5ee2491` passed, exit 0:
+`2026-11-18T13:19:38+00:00` through `2026-11-18T13:29:08+00:00`. VM script
+332.13 seconds. Snapshot
+`a46f9ceb1646750cbaeb1421f883492bd40f4ece7256075b7b14d34b47f98d21`, base Git
+revision `9e06b00` on `main` with uncommitted changes. It supersedes the
+earlier passing jobs, the last of which was `4dc348f7394b4e698a39fb4afb6826c5`.
 
 ```sh
 nix --extra-experimental-features 'nix-command flakes' build \
@@ -145,6 +145,33 @@ window boxes expected outside the 2-unit border that Hyprland excludes.
 Not checked: any resolution other than 1280x800, display scaling, text that
 overflows at larger font sizes, and translated strings.
 
+## Terminal palettes, 2026-11-18
+
+Foot 1.27.0 has two palettes, `[colors-dark]` and `[colors-light]`, switched
+live by SIGUSR1 and SIGUSR2. Both are generated from
+`experiences.<name>.terminal` in `desktop/theme/tokens.json`: light is Quiet's,
+dark is Studio's. Kiri Shell sends the signal with a fixed `pkill` argument
+vector when the experience changes, when it starts, and when a Foot window
+appears while Quiet is active.
+
+Observed by reading framebuffer pixels with `grim` in the guest: a running
+terminal is `#142025` in Studio, turns `#f3f5f6` after a pointer-driven switch
+to Quiet and back to `#142025` on return; a terminal opened while already in
+Quiet ends up `#f3f5f6`. The contract test requires 7:1 for body text and 3:1
+for the seven ANSI colours and their bright variants on each background.
+
+Consequences and limits:
+
+- Classic no longer has its own terminal colours. With only two palettes it
+  shares Studio's dark one, so the classic terminal is graphite, not the
+  earlier `#1e1e2e`.
+- A terminal opened in Quiet starts in the dark palette and switches when its
+  window is seen. How visible that flash is was not observed.
+- The signal goes to every Foot process of the user, including ones a user
+  switched by hand with Foot's own key bindings.
+- Only Foot follows the experience. GTK and Qt applications, and Hyprlock in
+  classic, keep their declarative colours.
+
 ## Regression
 
 Job `e701c757cc4144a9b4e78b03dfb18945` passed, exit 0, on the same snapshot
@@ -164,6 +191,13 @@ exit 0, `2026-11-17T02:59:04+00:00` through `2026-11-17T03:52:53+00:00`, snapsho
 `desktop-login-vm`, `desktop-shell-vm`, `desktop-preferences-vm`,
 `desktop-welcome-vm` and `desktop-experience-vm`. The classic Hyprlock path
 now runs through the lock helper in all of them.
+
+After the terminal palettes, job `13883b7c1a3e48b0bbe1488220263226` passed,
+exit 0, on snapshot
+`a46f9ceb1646750cbaeb1421f883492bd40f4ece7256075b7b14d34b47f98d21`:
+`nix flake check --all-systems --no-build`, then `format`, `desktop-vm`,
+`desktop-login-vm`, `desktop-shell-vm`, `desktop-preferences-vm` and
+`desktop-welcome-vm`. The contracts check ran with the experience job above.
 
 After the layout and visual pass, job `f59821cf770f49edb755c1dfc648c0ef`
 passed, exit 0, on snapshot
@@ -204,10 +238,10 @@ of the controls. [Raw evidence](evidence/2026-11-16-desktop-experience.json).
 
 | Experience | Idle ticks / 6 s | Active ticks / 6 cycles | RSS KiB |
 |---|---:|---:|---:|
-| classic | 1 | 182 | 311652 |
-| quiet | 0 | 305 | 409544 |
-| studio | 0 | 733 | 425652 |
-| studio, reduced motion | 0 | 170 | 440296 |
+| classic | 1 | 210 | 305048 |
+| quiet | 0 | 319 | 409332 |
+| studio | 2 | 771 | 402620 |
+| studio, reduced motion | 0 | 192 | 423408 |
 
 These are software-rendered process ticks from one run, not frame times, and
 say nothing about a GPU or a high-refresh display. Idle cost is at the floor in
@@ -222,36 +256,37 @@ buffers here; this needs measuring on a GPU before any conclusion. No budget is 
 
 ## Original framebuffer captures
 
-25 1280x800 PNGs, copied byte-for-byte from the passing job and
+26 1280x800 PNGs, copied byte-for-byte from the passing job and
 reviewed visually. Stills only; transition smoothness was not observed.
 
 | Capture | SHA-256 |
 |---|---|
-| [Classic controls](screenshots/2026-11-16/experience/01-classic-controls.png) | `81fbeeddf16779bdb22fefd0091c605a41bf88b1faaa8d959b840e1e0fe41b34` |
-| [Classic desktop](screenshots/2026-11-16/experience/01-classic-desktop.png) | `835debb88aa7e330c09aecba829d27fc6dd8a2ae4b097f89a3215f957b9ae8ca` |
-| [Quiet controls](screenshots/2026-11-16/experience/02-quiet-controls.png) | `075e22ae043da84a8fef263b29359b22a4033092e2d1996f89e0519e8fa5fdbc` |
-| [Quiet desktop](screenshots/2026-11-16/experience/02-quiet-desktop.png) | `b6cb75e8aedf9304eb0592f758e6882593e0f1d2a5ba98359d2e86bc83b900d0` |
-| [Studio controls](screenshots/2026-11-16/experience/03-studio-controls.png) | `14618bf717791d23ce5d40dea3f099b12cc1a49d7300b4e0647a6d7c7243b2fd` |
-| [Studio desktop](screenshots/2026-11-16/experience/03-studio-desktop.png) | `b72f3a875442da06ecb9861e1944b6b692d2b48197e3092d8894d0c9c2d2b22d` |
-| [Studio controls, reduced motion](screenshots/2026-11-16/experience/04-studio-reduced-motion-controls.png) | `0dfd4a1376ac39383a0ec7e99e76023716b0d57963a98f870a90488bf8f437bc` |
-| [Studio launcher](screenshots/2026-11-16/experience/05-studio-launcher.png) | `abffad81f29519a6d12e08569cd5a498a3dbfbad93cc67c83bfea6cb0c8e3080` |
-| [Studio launcher, filtered](screenshots/2026-11-16/experience/05b-studio-launcher-search.png) | `f2838e8793f630a69827bc9c02ff1f958b88ce4ba3c10a8ac41d753be78bd88a` |
-| [Studio dock with Foot](screenshots/2026-11-16/experience/06-studio-dock-window.png) | `03e962cabfc3837089961462ead5a38f582d8ecf4eed0d063578548793629c19` |
-| [Quiet with Foot and controls](screenshots/2026-11-16/experience/07-quiet-window.png) | `07bdfc5f7152c3ac924d7828c1b453525124daaf1db312b80b1d9a3df8cac2c4` |
-| [Studio toast](screenshots/2026-11-16/experience/08-studio-toast.png) | `81918e08f855cdcd8526eca3b9703bdc77ba5a62d7f8dba4a4af5b4becab0ef9` |
-| [Studio event timeline](screenshots/2026-11-16/experience/09-studio-timeline.png) | `e53ba7b15fa5cc6645000f0eeaa6905f3dcdff0d85db1f806032f45bfb5460dd` |
-| [Quiet launcher](screenshots/2026-11-16/experience/10-quiet-launcher.png) | `7e8ae9347bb042ab6b3e49643cc20c15a233701709e3bad4301648e061ed73e5` |
-| [Quiet notifications](screenshots/2026-11-16/experience/11-quiet-notifications.png) | `7e08d663f00a44c68239c540e659fb786cdc4a0dd1df80ae59a253ac9988f85d` |
-| [Studio media, no player](screenshots/2026-11-16/experience/12-studio-no-player.png) | `287fb2e795e56f8e4c1f7713dedfe24b2f4709823795c6af3b730db8b29f511b` |
-| [Studio media playing](screenshots/2026-11-16/experience/13-studio-media.png) | `bd22e55d06ddd55b8c369ebdf60db77a92a974183e6034129f2409e70e8db0b8` |
-| [Studio media after seek](screenshots/2026-11-16/experience/14-studio-media-seeked.png) | `1acad128ef693affd126477be6bd06c1d570474e060bbafd06794c759462fad8` |
-| [Quiet media](screenshots/2026-11-16/experience/15-quiet-media.png) | `a32667735871df6db3b19faa2e09ea2b250c58a1463f23099b18d2ff2fe1eb4b` |
-| [Studio lock](screenshots/2026-11-16/experience/16-studio-lock.png) | `34a7f2e60082b370a0556903b73dba307e1fe0c5637d4cad06f25c6ce335db49` |
-| [Studio lock, wrong password](screenshots/2026-11-16/experience/17-studio-lock-failed.png) | `aa21335e019700086534fb47f6e453d069996e37f77c798b8f5861aedb97ee2d` |
-| [Lock restored after shell crash](screenshots/2026-11-16/experience/18-lock-restored-after-crash.png) | `e8d15ae5bb9b19ddf07f795f91bdcc4bc2ed8ba2954d5703b4844ba6fc43fb37` |
-| [Quiet lock](screenshots/2026-11-16/experience/19-quiet-lock.png) | `e7d761c20e6cc39d29b8d60429154439b515d9e70e9e57baa97ca9ae0598dab7` |
-| [Studio clock and Today](screenshots/2026-11-16/experience/20-studio-today.png) | `d69dfae58db9c647dfa94def8a454ed90e3a057c8f9d131f849fb7d995cd8f28` |
-| [Quiet clock and agenda](screenshots/2026-11-16/experience/21-quiet-today.png) | `79a7e670884e63b129c24f0b53d4b4b030fe60e580c1b4f4b199bc1816251b44` |
+| [Classic controls](screenshots/2026-11-16/experience/01-classic-controls.png) | `60c83b172b01915339914d7832fca37126e7cfec7d02d1b3aa688c63b53bd17b` |
+| [Classic desktop](screenshots/2026-11-16/experience/01-classic-desktop.png) | `290e557afbc6ed23203aee6f93f1cce9cf8e31e6827c8fca7e062f48d5fa5f5f` |
+| [Quiet controls](screenshots/2026-11-16/experience/02-quiet-controls.png) | `c5c39164624cc1bfc8bf214591abe3f878a8399a1d68fbb4d8cc3f5596378823` |
+| [Quiet desktop](screenshots/2026-11-16/experience/02-quiet-desktop.png) | `dfa0db5ab2a8c003cfe015079a1fc94c48f90653630e4ed9f5c33763910c4bd9` |
+| [Studio controls](screenshots/2026-11-16/experience/03-studio-controls.png) | `9d918367769ce2eec8a2cb07e9e9181e0d53ac4aeaf37df499f2744099e4a07a` |
+| [Studio desktop](screenshots/2026-11-16/experience/03-studio-desktop.png) | `edf9fb0c0c1a11e8b418fb518e28f2ad1ea46c30150393a304a8b0bbe0485ba3` |
+| [Studio controls, reduced motion](screenshots/2026-11-16/experience/04-studio-reduced-motion-controls.png) | `3b9b705cdf16191a28a923685819fce1ba1ec411615d0f43e020a53da1c92b49` |
+| [Studio launcher](screenshots/2026-11-16/experience/05-studio-launcher.png) | `213600fd4e3c031283424d18f65a8d2e9d710494328a2519e77b4ba45b9129cc` |
+| [Studio launcher, filtered](screenshots/2026-11-16/experience/05b-studio-launcher-search.png) | `c4e4c055dd5a3368d91177499e005496c1806e8892572379a49c79e9e6704e26` |
+| [Studio dock with Foot](screenshots/2026-11-16/experience/06-studio-dock-window.png) | `260c162d634c04813c4d1566373a2c72a9babf9b18a7ba1c32fa1f4d5f8687b7` |
+| [Quiet with Foot and controls](screenshots/2026-11-16/experience/07-quiet-window.png) | `a09327dfa32e9b0f3d65f7b81889a8dd835ac3e27e5337c03fd5368f772a7fbf` |
+| [Studio toast](screenshots/2026-11-16/experience/08-studio-toast.png) | `ab5e541386289879eddd989b516e24bdff1acbd54e5e7bee5d55d3727b23d8dd` |
+| [Studio event timeline](screenshots/2026-11-16/experience/09-studio-timeline.png) | `ab5841cf8118a045ec37b312d5f4d1c1811efd1558834cc777c2101d8ef92f5f` |
+| [Quiet launcher](screenshots/2026-11-16/experience/10-quiet-launcher.png) | `7159703e393a986aa76cdba59bfe66d1c246bc16f6e3c9533be1b177b82765d3` |
+| [Quiet notifications](screenshots/2026-11-16/experience/11-quiet-notifications.png) | `714526914c3150a566555c1b8788a8bc922ca2f0de88594719e346d95da34b9a` |
+| [Studio media, no player](screenshots/2026-11-16/experience/12-studio-no-player.png) | `f070fdd85bd381ee0bf0c9e0c48c79627df830562455c90f9196bbf83c3beb49` |
+| [Studio media playing](screenshots/2026-11-16/experience/13-studio-media.png) | `0d23318882809847fac99d217e3c6e885a006706e3de327a719953ad4bc14878` |
+| [Studio media after seek](screenshots/2026-11-16/experience/14-studio-media-seeked.png) | `54d83e9d7301d278c789914741791c0978b59502ab6c70ca2ed6503284925503` |
+| [Quiet media](screenshots/2026-11-16/experience/15-quiet-media.png) | `da2d9a7ec195476bc7a21ce970dc1a9ad7cafa2a32aeac4c4e831166285c5aa0` |
+| [Studio lock](screenshots/2026-11-16/experience/16-studio-lock.png) | `d27bccb843cd1080cc83433389c3a7222f8d947c90c992568e116fbb9b53f7de` |
+| [Studio lock, wrong password](screenshots/2026-11-16/experience/17-studio-lock-failed.png) | `f1e11260282666165024145060b3632ad8ce7d761ea96962dfbe75b4c55904be` |
+| [Lock restored after shell crash](screenshots/2026-11-16/experience/18-lock-restored-after-crash.png) | `d367b7db539a1c365496654e09080c013adf8dce9de2f17efa73cd5ea4643ca4` |
+| [Quiet lock](screenshots/2026-11-16/experience/19-quiet-lock.png) | `13fa066aeca7f4f7fa8a225a792b3c3da33c988d886024d19b9777576411d6c9` |
+| [Studio clock and Today](screenshots/2026-11-16/experience/20-studio-today.png) | `b12a968ab2e9a43dba7a78830f44a7b6b1713284bd5c1f5e044f1c02ce671c9f` |
+| [Quiet clock and agenda](screenshots/2026-11-16/experience/21-quiet-today.png) | `9f86790f6946aeffbef2f05383730f395beea5ea1662aa80e4a3ff172d8ecb75` |
+| [Quiet terminal, opened in Quiet](screenshots/2026-11-16/experience/22-quiet-terminal.png) | `b8d9b135360d8bac7dfe8dcdb3b8dd3de02d4fa32fdf320c54869c799e20a72c` |
 
 ## Not implemented or not verified
 
@@ -266,7 +301,7 @@ reviewed visually. Stills only; transition smoothness was not observed.
 - No volume, brightness, Wi-Fi or Bluetooth controls: no backend exists.
 - Persistence of the experience and reduced-motion choice.
 - Tab traversal inside the Quiet and Studio controls; they are pointer and Escape only.
-- Foot, Hyprlock and GTK applications keep the declarative classic palette, which is most visible as a dark terminal on Quiet's light ground.
+- GTK and Qt applications keep their own colours in every experience; Hyprlock keeps the classic palette.
 - The Studio wallpaper's gradient renders differently in Qt's SVG renderer than in the browser mock.
 - The dock pins a fixed list of three desktop IDs.
 - Animation quality, physical GPU, multiple monitors, scaling and ARM.

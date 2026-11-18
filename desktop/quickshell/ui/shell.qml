@@ -105,9 +105,18 @@ ShellRoot {
         else
             Quickshell.execDetached(["hyprctl", "--batch", compositorBatch()]);
     }
+    // Foot switches between its two packaged palettes on a signal: light for
+    // Quiet, dark for Studio and classic. A terminal opened later starts dark,
+    // so it is signalled when its window appears. Fixed argument vector.
+    readonly property int terminalCount: ToplevelManager.toplevels.values.filter(t => (t.appId || "").toLowerCase() === "foot").length
+    function applyTerminal() {
+        Quickshell.execDetached(["pkill", Experience.name === "quiet" ? "-USR2" : "-USR1", "-x", "foot"]);
+    }
+    onTerminalCountChanged: if (Experience.name === "quiet" && terminalCount > 0) applyTerminal()
+    Component.onCompleted: applyTerminal()
     Connections {
         target: Experience
-        function onNameChanged() { root.applyCompositor(); }
+        function onNameChanged() { root.applyCompositor(); root.applyTerminal(); }
         function onReducedMotionChanged() { if (Experience.name !== "classic") root.applyCompositor(); }
     }
 

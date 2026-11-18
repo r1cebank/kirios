@@ -164,6 +164,16 @@ def wait_tasks(expression):
     machine.wait_until_succeeds(app("quickshell --config kirios ipc call tasks state") + " | jq -e " + shlex.quote(expression), timeout=45)
 
 
+def pixel(x, y):
+    """One framebuffer pixel as rrggbb, captured by grim inside the session."""
+    command = "export WAYLAND_DISPLAY=$(systemctl --user show-environment | sed -n 's/^WAYLAND_DISPLAY=//p'); grim -g '" + str(x) + "," + str(y) + " 1x1' -t ppm - | tail -c 3 | od -An -tx1"
+    return "".join(machine.succeed(user(command)).split())
+
+
+def wait_pixel(x, y, expected):
+    machine.wait_until_succeeds(user("export WAYLAND_DISPLAY=$(systemctl --user show-environment | sed -n 's/^WAYLAND_DISPLAY=//p'); test \"$(grim -g '" + str(x) + "," + str(y) + " 1x1' -t ppm - | tail -c 3 | od -An -tx1 | tr -d ' \\n')\" = " + expected), timeout=20)
+
+
 def lock_state():
     return json.loads(machine.succeed(app("quickshell --config kirios ipc call lock state")))
 
@@ -397,6 +407,8 @@ try:
     # Studio's safe area: a 12-unit gap inside the screen, below the bar and above
     # the dock. Hyprland reports the client box inside its 2-unit border.
     machine.wait_until_succeeds(app("hyprctl -j clients | jq -e 'any(.[]; (.class | ascii_downcase) == \"foot\" and .at[0] == 14 and .at[0] + .size[0] == 1266 and .at[1] == 70 and .at[1] + .size[1] == 702)'"), timeout=20)
+    # The terminal uses Studio's dark palette.
+    wait_pixel(640, 400, tokens["experiences"]["studio"]["terminal"]["background"].lstrip("#"))
     machine.screenshot("06-studio-dock-window")
 
     # Notifications arrive over the standard D-Bus service the shell now owns.
@@ -474,9 +486,12 @@ try:
     # After the switch the tiled window must settle into Quiet's safe area:
     # an 8-unit gap from the rail, bar and screen edges, inside the 2-unit border.
     machine.wait_until_succeeds(app("hyprctl -j clients | jq -e 'any(.[]; (.class | ascii_downcase) == \"foot\" and .at[0] == 50 and .at[0] + .size[0] == 1270 and .at[1] == 50 and .at[1] + .size[1] == 790)'"), timeout=20)
+    # The running terminal switched to Quiet's light palette with the experience.
+    wait_pixel(300, 400, tokens["experiences"]["quiet"]["terminal"]["background"].lstrip("#"))
     machine.screenshot("07-quiet-window")
     click(1244, 180)
     settled("studio")
+    wait_pixel(300, 400, tokens["experiences"]["studio"]["terminal"]["background"].lstrip("#"))
     close_controls()
     # The shell-drawn lock (ADR 0024). Studio's bar button goes through logind,
     # the idle daemon and the lock helper; the shell draws, Hyprlock does not run.
@@ -540,6 +555,18 @@ try:
     # Quiet's index launcher starts a real application, and its notification
     # list clears by pointer.
     set_experience("quiet")
+    # A terminal opened while already in Quiet also ends up light.
+    click(180, 20)
+    machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 4'"), timeout=15)
+    machine.send_key("meta_l-ret")
+    machine.wait_until_succeeds(app("hyprctl -j clients | jq -e '[.[] | select(.workspace.id == 4 and (.class | ascii_downcase) == \"foot\")] | length == 1'"), timeout=60)
+    wait_pixel(640, 400, tokens["experiences"]["quiet"]["terminal"]["background"].lstrip("#"))
+    machine.sleep(1)
+    machine.screenshot("22-quiet-terminal")
+    machine.send_key("meta_l-q")
+    machine.wait_until_succeeds(app("hyprctl -j clients | jq -e '[.[] | select(.workspace.id == 4)] | length == 0'"), timeout=30)
+    click(60, 20)
+    machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 1'"), timeout=15)
     machine.send_key("meta_l-spc")
     machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx true", timeout=30)
     machine.sleep(2)
@@ -625,6 +652,7 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
     "tests": [
         "default session experience is classic with no motion; unknown names are refused",
         "tiled windows settle inside each experience's safe area after launch and after a mode switch",
+        "Foot follows the experience: a running terminal turns light in Quiet and dark in Studio, and one opened in Quiet turns light",
         "layer geometry: every surface inside the screen, widgets on one top line with equal side insets, no overlap, Quiet on the 40-unit grid, Studio dock centred and clear of the widgets",
         "classic, Quiet and Studio render the real background, bar, dock and controls",
         "each experience maps only its own layer surfaces and sets compositor rounding and animation",

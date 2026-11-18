@@ -8,6 +8,20 @@ let
   cfg = config.kirios.desktop;
   tokens = builtins.fromJSON (builtins.readFile ../../desktop/theme/tokens.json);
   rgb = color: lib.removePrefix "#" color;
+  # Foot has two live-switchable palettes. Dark is Studio's and also serves
+  # classic; light is Quiet's. Kiri Shell signals terminals when the experience changes.
+  footPalette =
+    terminal:
+    {
+      background = rgb terminal.background;
+      foreground = rgb terminal.foreground;
+      selection-background = rgb terminal.selectionBackground;
+      selection-foreground = rgb terminal.selectionForeground;
+    }
+    // lib.listToAttrs (
+      lib.imap0 (index: color: lib.nameValuePair "regular${toString index}" (rgb color)) terminal.regular
+      ++ lib.imap0 (index: color: lib.nameValuePair "bright${toString index}" (rgb color)) terminal.bright
+    );
   tools = import ../../tools/package.nix {
     inherit pkgs;
     src = ../..;
@@ -146,11 +160,8 @@ in
       settings = {
         # Text does not touch the window border in any experience.
         main.pad = "14x12";
-        # The pinned Foot deprecates [colors] in favour of [colors-dark].
-        colors-dark = {
-          background = rgb tokens.background;
-          foreground = rgb tokens.text;
-        };
+        colors-dark = footPalette tokens.experiences.studio.terminal;
+        colors-light = footPalette tokens.experiences.quiet.terminal;
       };
     };
 

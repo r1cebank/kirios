@@ -46,6 +46,20 @@ class PreferencesContracts(unittest.TestCase):
                     hi, lo = sorted([luminance(foreground), luminance(background)], reverse=True)
                     self.assertGreaterEqual((hi + .05) / (lo + .05), 4.5, (foreground, background))
 
+        def ratio(first, second):
+            hi, lo = sorted([luminance(first), luminance(second)], reverse=True)
+            return (hi + .05) / (lo + .05)
+
+        # Terminal palettes: body text at 7:1, the seven ANSI colours and their
+        # bright variants at 3:1, and a readable selection.
+        for name, palette in tokens['experiences'].items():
+            terminal = palette['terminal']
+            self.assertGreaterEqual(ratio(terminal['foreground'], terminal['background']), 7, name)
+            self.assertGreaterEqual(ratio(terminal['selectionForeground'], terminal['selectionBackground']), 4.5, name)
+            self.assertEqual((len(terminal['regular']), len(terminal['bright'])), (8, 8))
+            for color in terminal['regular'][1:] + terminal['bright'][1:]:
+                self.assertGreaterEqual(ratio(color, terminal['background']), 3, (name, color))
+
 
 if __name__ == '__main__':
     unittest.main()
