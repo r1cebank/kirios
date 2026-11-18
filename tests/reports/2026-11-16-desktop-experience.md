@@ -115,15 +115,19 @@ exit 0, `2026-11-17T02:59:04+00:00` through `2026-11-17T03:52:53+00:00`, snapsho
 now runs through the lock helper in all of them.
 
 After the task store and Today widget, job
-`ffa357b23c344d8ebb89db614a1a3417` was started on snapshot
-`693ff06096c8012bb0f9a36797d9de6e6bf6eb644785fb56540e029fdbaf6cd5` to build every
-x86_64 check except `installer-desktop`. Its result is **not recorded here**:
-it was still running after an hour, rebuilding installer ISOs that the garbage
-collection below had removed, and the runner then became unreachable from the
-Mac (SSH key signing unavailable). The last observed output was the passing
-`installer-iso-preflight` check. Until that job is read, the regression
-evidence for the Rust tool change is the local `cargo test --locked` run (56
-tests) and the experience check above.
+`ffa357b23c344d8ebb89db614a1a3417` passed, exit 0,
+`2026-11-17T04:28:34+00:00` through `2026-11-17T05:38:24+00:00`, on snapshot
+`693ff06096c8012bb0f9a36797d9de6e6bf6eb644785fb56540e029fdbaf6cd5`:
+`nix flake check --all-systems --no-build`, then every x86_64 check except
+`installer-desktop`. That is `evaluation`, `format`, `workflow`,
+`install-plan-contracts`, `foundation-vm`, the six installer ISO checks
+(preflight, plan, format, install, failures, rescue) and the six desktop VM
+checks (desktop, login, shell, preferences, Welcome, experience). The Rust
+package build in those closures runs `cargo test`, which includes the task
+store and CLI tests. The result was read a day after the job finished because
+the runner was unreachable from the Mac in between.
+
+Not run: `installer-desktop`, the fresh-ISO desktop installation gate.
 
 An earlier attempt, job `454f8170a5c94932aa3f94c90ea44786`, stopped with
 `No space left on device`: the runner's root filesystem was 98% full. With the
