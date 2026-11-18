@@ -46,6 +46,9 @@ class PreferencesContracts(unittest.TestCase):
                     hi, lo = sorted([luminance(foreground), luminance(background)], reverse=True)
                     self.assertGreaterEqual((hi + .05) / (lo + .05), 4.5, (foreground, background))
 
+        self.assertRegex(tokens['pointer'], r'^[A-Za-z0-9-]+$')
+        self.assertIn(tokens['pointerSize'], (24, 32, 48, 64))
+
         def ratio(first, second):
             hi, lo = sorted([luminance(first), luminance(second)], reverse=True)
             return (hi + .05) / (lo + .05)
@@ -57,6 +60,9 @@ class PreferencesContracts(unittest.TestCase):
             self.assertGreaterEqual(ratio(terminal['foreground'], terminal['background']), 7, name)
             self.assertGreaterEqual(ratio(terminal['selectionForeground'], terminal['selectionBackground']), 4.5, name)
             self.assertEqual((len(terminal['regular']), len(terminal['bright'])), (8, 8))
+            self.assertGreaterEqual(ratio(terminal['cursorText'], terminal['cursor']), 4.5, name)
+            self.assertGreaterEqual(ratio(terminal['cursor'], terminal['background']), 3, name)
+            self.assertRegex(palette['pointer'], r'^[A-Za-z0-9-]+$')
             for color in terminal['regular'][1:] + terminal['bright'][1:]:
                 self.assertGreaterEqual(ratio(color, terminal['background']), 3, (name, color))
 

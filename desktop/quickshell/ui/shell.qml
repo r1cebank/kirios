@@ -112,11 +112,29 @@ ShellRoot {
     function applyTerminal() {
         Quickshell.execDetached(["pkill", Experience.name === "quiet" ? "-USR2" : "-USR1", "-x", "foot"]);
     }
+    // The compositor's pointer theme follows the experience. Theme names come
+    // from the packaged tokens. The pinned Hyprland caches the last cursor name
+    // and keeps showing the old theme's image for a repeated name, so the
+    // pointer is hidden briefly: re-showing it re-applies the cursor from the
+    // new theme. Its 500 ms visibility tick sets the minimum hidden time.
+    function applyPointer() {
+        const name = Experience.name === "classic" ? Theme.tokens.pointer : Theme.tokens.experiences[Experience.name].pointer;
+        Quickshell.execDetached(["hyprctl", "--batch", "setcursor " + name + " " + Theme.tokens.pointerSize + " ; keyword cursor:invisible true"]);
+        pointerReveal.restart();
+    }
+    // Runs after the compositor batch, because classic's configuration reload
+    // would otherwise clear the hidden state before it is observed.
+    Timer { id: pointerApply; interval: 150; onTriggered: root.applyPointer() }
+    Timer {
+        id: pointerReveal
+        interval: 700
+        onTriggered: Quickshell.execDetached(["hyprctl", "keyword", "cursor:invisible", "false"])
+    }
     onTerminalCountChanged: if (Experience.name === "quiet" && terminalCount > 0) applyTerminal()
-    Component.onCompleted: applyTerminal()
+    Component.onCompleted: { applyTerminal(); pointerApply.restart(); }
     Connections {
         target: Experience
-        function onNameChanged() { root.applyCompositor(); root.applyTerminal(); }
+        function onNameChanged() { root.applyCompositor(); root.applyTerminal(); pointerApply.restart(); }
         function onReducedMotionChanged() { if (Experience.name !== "classic") root.applyCompositor(); }
     }
 

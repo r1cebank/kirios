@@ -17,6 +17,7 @@ let
       foreground = rgb terminal.foreground;
       selection-background = rgb terminal.selectionBackground;
       selection-foreground = rgb terminal.selectionForeground;
+      cursor = "${rgb terminal.cursorText} ${rgb terminal.cursor}";
     }
     // lib.listToAttrs (
       lib.imap0 (index: color: lib.nameValuePair "regular${toString index}" (rgb color)) terminal.regular
@@ -39,6 +40,7 @@ let
     ];
     text = builtins.readFile ../../desktop/session/stop.sh;
   };
+  cursors = import ../../desktop/cursors/package.nix { inherit pkgs; };
   lockSession = pkgs.writeShellApplication {
     name = "kirios-session-lock";
     runtimeInputs = [
@@ -77,7 +79,16 @@ in
         grim
         slurp
       ])
-      ++ [ tools ];
+      # Pointer themes: the KiriOS ones and the complete base theme that classic
+      # uses. No session-wide default theme is set on purpose. With one set,
+      # Kiri Shell's toolkit draws its own pointer from it and ignores the
+      # compositor's theme; without one it defers to the compositor, which the
+      # shell switches per experience.
+      ++ [
+        tools
+        cursors
+        pkgs.bibata-cursors
+      ];
 
     programs.quickshell = lib.mkIf cfg.shell.enable {
       enable = true;

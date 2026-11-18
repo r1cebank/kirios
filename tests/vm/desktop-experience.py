@@ -164,14 +164,25 @@ def wait_tasks(expression):
     machine.wait_until_succeeds(app("quickshell --config kirios ipc call tasks state") + " | jq -e " + shlex.quote(expression), timeout=45)
 
 
-def pixel(x, y):
-    """One framebuffer pixel as rrggbb, captured by grim inside the session."""
-    command = "export WAYLAND_DISPLAY=$(systemctl --user show-environment | sed -n 's/^WAYLAND_DISPLAY=//p'); grim -g '" + str(x) + "," + str(y) + " 1x1' -t ppm - | tail -c 3 | od -An -tx1"
-    return "".join(machine.succeed(user(command)).split())
+def wait_pixel(x, y, expected, pointer=False):
+    """One framebuffer pixel as rrggbb, captured by grim inside the session.
+    With pointer=True the compositor's cursor is included in the capture."""
+    flag = "-c " if pointer else ""
+    try:
+        machine.wait_until_succeeds(user("export WAYLAND_DISPLAY=$(systemctl --user show-environment | sed -n 's/^WAYLAND_DISPLAY=//p'); test \"$(grim " + flag + "-g '" + str(x) + "," + str(y) + " 1x1' -t ppm - | tail -c 3 | od -An -tx1 | tr -d ' \\n')\" = " + expected.lstrip("#")), timeout=20)
+    except Exception:
+        print("PIXEL " + str((x, y)) + " wanted " + expected + " got " + machine.execute(user("export WAYLAND_DISPLAY=$(systemctl --user show-environment | sed -n 's/^WAYLAND_DISPLAY=//p'); grim " + flag + "-g '" + str(x) + "," + str(y) + " 1x1' -t ppm - | tail -c 3 | od -An -tx1"))[1])
+        raise
 
 
-def wait_pixel(x, y, expected):
-    machine.wait_until_succeeds(user("export WAYLAND_DISPLAY=$(systemctl --user show-environment | sed -n 's/^WAYLAND_DISPLAY=//p'); test \"$(grim -g '" + str(x) + "," + str(y) + " 1x1' -t ppm - | tail -c 3 | od -An -tx1 | tr -d ' \\n')\" = " + expected), timeout=20)
+def pointer_theme_installed(name):
+    machine.succeed(user("for d in $(printf %s \"$XCURSOR_PATH\" | tr ':' ' '); do test -e \"$d/" + name + "/cursors/left_ptr\" && exit 0; done; echo \"XCURSOR_PATH=$XCURSOR_PATH\"; exit 1"))
+
+
+def pointer_at(x, y, expected):
+    """Park the pointer on empty desktop and read a pixel inside the arrow's body."""
+    machine.succeed(app("hyprctl dispatch movecursor " + str(x) + " " + str(y)))
+    wait_pixel(x + 3, y + 8, expected, pointer=True)
 
 
 def lock_state():
@@ -408,7 +419,9 @@ try:
     # the dock. Hyprland reports the client box inside its 2-unit border.
     machine.wait_until_succeeds(app("hyprctl -j clients | jq -e 'any(.[]; (.class | ascii_downcase) == \"foot\" and .at[0] == 14 and .at[0] + .size[0] == 1266 and .at[1] == 70 and .at[1] + .size[1] == 702)'"), timeout=20)
     # The terminal uses Studio's dark palette.
-    wait_pixel(640, 400, tokens["experiences"]["studio"]["terminal"]["background"].lstrip("#"))
+    wait_pixel(640, 400, tokens["experiences"]["studio"]["terminal"]["background"])
+    # The focused terminal's block cursor takes Studio's accent.
+    wait_pixel(163, 101, tokens["experiences"]["studio"]["terminal"]["cursor"])
     machine.screenshot("06-studio-dock-window")
 
     # Notifications arrive over the standard D-Bus service the shell now owns.
@@ -433,6 +446,11 @@ try:
     assert media()["players"] == 0
     click(217, 30)
     machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 3'"), timeout=15)
+    pointer_theme_installed("Kiri-Studio")
+    pointer_theme_installed("Kiri-Quiet")
+    # On an empty workspace the pointer is Studio's teal arrow.
+    pointer_at(700, 620, "#39c5bb")
+    machine.screenshot("12b-studio-pointer")
     machine.sleep(1)
     machine.screenshot("12-studio-no-player")
     machine.succeed(user("python3 -c \"import wave; w = wave.open('/tmp/kirios-tone.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(bytes(2 * 8000 * 120)); w.close()\""))
@@ -486,12 +504,16 @@ try:
     # After the switch the tiled window must settle into Quiet's safe area:
     # an 8-unit gap from the rail, bar and screen edges, inside the 2-unit border.
     machine.wait_until_succeeds(app("hyprctl -j clients | jq -e 'any(.[]; (.class | ascii_downcase) == \"foot\" and .at[0] == 50 and .at[0] + .size[0] == 1270 and .at[1] == 50 and .at[1] + .size[1] == 790)'"), timeout=20)
+    # The pointer was refreshed by the switch itself: it has not moved since
+    # clicking the lane, sits over Quiet's controls and is Quiet's ink arrow.
+    wait_pixel(1033, 240, "#141c24", pointer=True)
+    assert option("cursor:invisible")["int"] == 0
     # The running terminal switched to Quiet's light palette with the experience.
-    wait_pixel(300, 400, tokens["experiences"]["quiet"]["terminal"]["background"].lstrip("#"))
+    wait_pixel(300, 400, tokens["experiences"]["quiet"]["terminal"]["background"])
     machine.screenshot("07-quiet-window")
     click(1244, 180)
     settled("studio")
-    wait_pixel(300, 400, tokens["experiences"]["studio"]["terminal"]["background"].lstrip("#"))
+    wait_pixel(300, 400, tokens["experiences"]["studio"]["terminal"]["background"])
     close_controls()
     # The shell-drawn lock (ADR 0024). Studio's bar button goes through logind,
     # the idle daemon and the lock helper; the shell draws, Hyprlock does not run.
@@ -560,7 +582,8 @@ try:
     machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 4'"), timeout=15)
     machine.send_key("meta_l-ret")
     machine.wait_until_succeeds(app("hyprctl -j clients | jq -e '[.[] | select(.workspace.id == 4 and (.class | ascii_downcase) == \"foot\")] | length == 1'"), timeout=60)
-    wait_pixel(640, 400, tokens["experiences"]["quiet"]["terminal"]["background"].lstrip("#"))
+    wait_pixel(640, 400, tokens["experiences"]["quiet"]["terminal"]["background"])
+    wait_pixel(199, 81, tokens["experiences"]["quiet"]["terminal"]["cursor"])
     machine.sleep(1)
     machine.screenshot("22-quiet-terminal")
     machine.send_key("meta_l-q")
@@ -590,6 +613,9 @@ try:
     # Quiet's media card pauses the same player; stopping the player empties it.
     click(140, 20)
     machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 3'"), timeout=15)
+    # Quiet's pointer is the ink arrow.
+    pointer_at(700, 620, "#141c24")
+    machine.screenshot("15b-quiet-pointer")
     machine.sleep(1)
     machine.screenshot("15-quiet-media")
     # Tasks survived the shell restart; Quiet's agenda completes and adds by pointer and keyboard.
@@ -652,6 +678,7 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
     "tests": [
         "default session experience is classic with no motion; unknown names are refused",
         "tiled windows settle inside each experience's safe area after launch and after a mode switch",
+        "the compositor pointer is the teal arrow in Studio and the ink arrow in Quiet, refreshed by the switch without the pointer leaving its surface; the terminal's block cursor takes each accent",
         "Foot follows the experience: a running terminal turns light in Quiet and dark in Studio, and one opened in Quiet turns light",
         "layer geometry: every surface inside the screen, widgets on one top line with equal side insets, no overlap, Quiet on the 40-unit grid, Studio dock centred and clear of the widgets",
         "classic, Quiet and Studio render the real background, bar, dock and controls",
