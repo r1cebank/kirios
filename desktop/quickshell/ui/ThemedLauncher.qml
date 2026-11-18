@@ -119,7 +119,8 @@ PanelWindow {
     visible: shown
     anchors.top: true
     margins.top: Theme.studio ? 92 : 120
-    implicitWidth: Theme.studio ? 840 : 720
+    // Never wider than the screen, with a 24-unit margin on each side.
+    implicitWidth: Math.min(Theme.studio ? 840 : 720, screen.width - 48)
     implicitHeight: Theme.studio ? 52 + 424 + 30 : 40 + 400
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -150,6 +151,8 @@ PanelWindow {
             width: parent.width
             height: Theme.studio ? 52 : 40
             color: Theme.panel
+            topLeftRadius: sheet.radius
+            topRightRadius: sheet.radius
             Glyph { x: 14; anchors.verticalCenter: parent.verticalCenter; name: Theme.studio ? "wave" : "grid"; size: 18; color: Theme.studio ? Theme.accent : Theme.text }
             TextField {
                 id: field
@@ -331,8 +334,12 @@ PanelWindow {
             anchors.bottom: parent.bottom
             width: parent.width; height: 30
             color: Theme.panel
+            bottomLeftRadius: sheet.radius
+            bottomRightRadius: sheet.radius
             Rectangle { width: parent.width; height: 1; color: Theme.border }
             Text { x: 14; height: 30; verticalAlignment: Text.AlignVCenter; text: "Tracks are categories  ·  click a track name to fold it"; color: Theme.muted; font.family: launcher.mono; font.pixelSize: 10 }
         }
+        // Drawn last so headers and footers cannot cover the outline or its corners.
+        Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.color: Theme.border; border.width: 1 }
     }
 }

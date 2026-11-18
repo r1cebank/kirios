@@ -58,7 +58,7 @@ Scope {
             anchors { bottom: true; left: Theme.quiet; top: Theme.quiet }
             // The surface is larger than the rail so the hover lift and label
             // fit; the mask keeps input on the rail itself.
-            implicitWidth: Theme.quiet ? 220 : body.width + 60
+            implicitWidth: Theme.quiet ? 240 : body.width + 60
             implicitHeight: Theme.quiet ? 0 : 128
             exclusiveZone: Theme.quiet ? 40 : 84
             mask: Region { item: body }

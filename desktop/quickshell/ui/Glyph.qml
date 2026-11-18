@@ -30,18 +30,32 @@ Item {
     })
     implicitWidth: size
     implicitHeight: size
-    Shape {
+    // Observed in the VM: a Shape whose only change is its stroke colour kept
+    // drawing the old colour until something else moved. Rebuilding the small
+    // shape on a colour, name or fill change makes the result deterministic.
+    onColorChanged: holder.rebuild()
+    onNameChanged: holder.rebuild()
+    onFilledChanged: holder.rebuild()
+    Loader {
+        id: holder
         anchors.centerIn: parent
-        width: 24
-        height: 24
-        scale: glyph.size / 24
-        ShapePath {
-            strokeColor: glyph.filled ? "transparent" : glyph.color
-            strokeWidth: glyph.filled ? 0 : 1.7
-            fillColor: glyph.filled ? glyph.color : "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-            PathSvg { path: glyph.paths[glyph.name] || glyph.paths.app }
+        sourceComponent: drawing
+        function rebuild() { active = false; active = true; }
+    }
+    Component {
+        id: drawing
+        Shape {
+            width: 24
+            height: 24
+            scale: glyph.size / 24
+            ShapePath {
+                strokeColor: glyph.filled ? "transparent" : glyph.color
+                strokeWidth: glyph.filled ? 0 : 1.7
+                fillColor: glyph.filled ? glyph.color : "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: glyph.paths[glyph.name] || glyph.paths.app }
+            }
         }
     }
 }

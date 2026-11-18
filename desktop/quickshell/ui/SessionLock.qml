@@ -85,6 +85,8 @@ Scope {
                     anchors.fill: parent
                     property bool shown: false
                     Component.onCompleted: shown = true
+                    // No pointer on the lock; it accepts the keyboard only.
+                    MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton; cursorShape: Qt.BlankCursor }
 
                     // ---------- Studio ----------
                     Item {

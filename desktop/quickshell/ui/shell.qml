@@ -225,7 +225,8 @@ ShellRoot {
                 }
             }
             Column {
-                visible: Preferences.value.desktopLabelVisible
+                // Quiet and Studio have their own desktop widgets and launcher pad.
+                visible: Theme.classic && Preferences.value.desktopLabelVisible
                 anchors { left: parent.left; bottom: parent.bottom; margins: 44 }
                 spacing: 8
                 Text { text: "KiriOS"; color: Theme.text; font.family: Theme.font; font.pixelSize: 38 }

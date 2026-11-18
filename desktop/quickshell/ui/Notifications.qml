@@ -62,16 +62,18 @@ Scope {
     PanelWindow {
         visible: center.toastShown && center.latest !== null
         anchors { top: true; right: true }
-        margins { top: Theme.classic ? 68 : Theme.studio ? 62 : 52; right: 12 }
-        implicitWidth: 340
-        implicitHeight: 76
+        // Quiet's toast sits flush under the bar on the 40-unit grid, like its panels.
+        margins { top: Theme.classic ? 68 : Theme.studio ? 62 : 40; right: Theme.quiet ? 0 : 12 }
+        implicitWidth: Theme.quiet ? 360 : 340
+        implicitHeight: Theme.quiet ? 80 : 76
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "kirios-toast"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         color: "transparent"
         Rectangle {
-            width: parent.width - 8; height: parent.height - 8
+            width: Theme.quiet ? parent.width : parent.width - 8
+            height: Theme.quiet ? parent.height : parent.height - 8
             color: Theme.panel
             radius: Theme.studio ? 14 : Theme.quiet ? 0 : Theme.radius
             border.color: Theme.border
@@ -126,8 +128,6 @@ Scope {
             clip: true
             color: Theme.studio ? Theme.background : Theme.panel
             radius: Theme.studio ? 18 : 0
-            border.color: Theme.border
-            border.width: 1
             focus: panel.want
             Keys.onEscapePressed: center.shell.notificationsOpen = false
             Keys.onDeletePressed: center.dismissSelected()
@@ -144,6 +144,8 @@ Scope {
             Rectangle {
                 id: head
                 width: parent.width; height: 40; color: Theme.panel
+                topLeftRadius: sheet.radius
+                topRightRadius: sheet.radius
                 Text { x: Theme.studio ? 14 : 12; height: 40; verticalAlignment: Text.AlignVCenter; text: Theme.studio ? "EVENT TIMELINE" : "Notifications"; color: Theme.studio ? Theme.accent : Theme.text; font.family: Theme.font; font.pixelSize: 13; font.bold: true }
                 Text { anchors { right: parent.right; rightMargin: 14 } height: 40; verticalAlignment: Text.AlignVCenter; text: center.count + (center.count === 1 ? " EVENT" : " EVENTS"); color: Theme.muted; font.family: center.mono; font.pixelSize: 10; font.letterSpacing: 1 }
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
@@ -309,6 +311,8 @@ Scope {
                     }
                 }
             }
+            // Drawn last so headers and footers cannot cover the outline or its corners.
+            Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.color: Theme.border; border.width: 1 }
         }
     }
 }

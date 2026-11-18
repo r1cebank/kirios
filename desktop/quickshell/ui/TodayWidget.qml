@@ -149,7 +149,6 @@ Scope {
                     radius: 18
                     clip: true
                     color: Qt.alpha(Theme.background, 0.9)
-                    border.color: Theme.border
                     readonly property int head: 84
                     readonly property real track: width - head
                     Column {
@@ -157,8 +156,10 @@ Scope {
                         width: parent.width
                         Rectangle {
                             width: parent.width; height: 28; color: Theme.panel
+                            topLeftRadius: card.radius
+                            topRightRadius: card.radius
                             Text { x: 12; height: 28; verticalAlignment: Text.AlignVCenter; text: "TODAY"; color: Theme.accent; font.family: today.mono; font.pixelSize: 10 }
-                            Text { x: 62; height: 28; verticalAlignment: Text.AlignVCenter; text: today.openTasks.length + " tasks open"; color: Theme.muted; font.family: today.mono; font.pixelSize: 10 }
+                            Text { x: 62; height: 28; verticalAlignment: Text.AlignVCenter; text: today.openTasks.length === 1 ? "1 task open" : today.openTasks.length + " tasks open"; color: Theme.muted; font.family: today.mono; font.pixelSize: 10 }
                             Text { anchors { right: parent.right; rightMargin: 12 } height: 28; verticalAlignment: Text.AlignVCenter; text: "kirictl tasks"; color: Theme.muted; font.family: today.mono; font.pixelSize: 10 }
                             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
                         }
@@ -267,6 +268,7 @@ Scope {
                             }
                         }
                     }
+                    Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.color: Theme.border; border.width: 1 }
                 }
             }
         }

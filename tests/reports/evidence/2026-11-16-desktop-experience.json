@@ -9,32 +9,100 @@
   "resolution": "1280x800",
   "measurements": {
     "classic": {
-      "idleTicksPer6s": 2,
-      "activeTicks": 198,
+      "idleTicksPer6s": 1,
+      "activeTicks": 182,
       "cycles": 6,
-      "rssKiB": 305696
+      "rssKiB": 311652
     },
     "quiet": {
       "idleTicksPer6s": 0,
-      "activeTicks": 425,
+      "activeTicks": 305,
       "cycles": 6,
-      "rssKiB": 417604
+      "rssKiB": 409544
     },
     "studio": {
-      "idleTicksPer6s": 1,
-      "activeTicks": 814,
+      "idleTicksPer6s": 0,
+      "activeTicks": 733,
       "cycles": 6,
-      "rssKiB": 427540
+      "rssKiB": 425652
     },
     "studio-reduced-motion": {
       "idleTicksPer6s": 0,
-      "activeTicks": 195,
+      "activeTicks": 170,
       "cycles": 6,
-      "rssKiB": 428752
+      "rssKiB": 440296
+    }
+  },
+  "layerGeometry": {
+    "quiet": {
+      "kirios-background": [
+        0,
+        0,
+        1280,
+        800
+      ],
+      "kirios-today": [
+        120,
+        120,
+        400,
+        560
+      ],
+      "kirios-media": [
+        840,
+        120,
+        320,
+        200
+      ],
+      "kirios-dock": [
+        0,
+        0,
+        240,
+        800
+      ],
+      "kirios-bar": [
+        40,
+        0,
+        1240,
+        40
+      ]
+    },
+    "studio": {
+      "kirios-background": [
+        0,
+        0,
+        1280,
+        800
+      ],
+      "kirios-today": [
+        72,
+        120,
+        560,
+        500
+      ],
+      "kirios-media": [
+        816,
+        120,
+        392,
+        300
+      ],
+      "kirios-dock": [
+        444,
+        672,
+        392,
+        128
+      ],
+      "kirios-bar": [
+        0,
+        0,
+        1280,
+        56
+      ]
     }
   },
   "tests": [
     "default session experience is classic with no motion; unknown names are refused",
+    "tiled windows settle inside each experience's safe area after launch and after a mode switch",
+    "layer geometry: every surface inside the screen, widgets on one top line with equal side insets, no overlap, Quiet on the 40-unit grid, Studio dock centred and clear of the widgets",
     "classic, Quiet and Studio render the real background, bar, dock and controls",
     "each experience maps only its own layer surfaces and sets compositor rounding and animation",
     "bar workspace cells switch real Hyprland workspaces by pointer",

@@ -2,8 +2,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-// The controls for Quiet and Studio. Every row is a real setting: six saved
-// appearance preferences and two session choices. Quiet lays them out as a
+// The controls for Quiet and Studio. Every row is a setting that changes these
+// experiences: two saved appearance preferences and two session choices. The
+// classic panel's clock, panel-position and label settings do not apply here. Quiet lays them out as a
 // grid of cells; Studio as editor lanes whose note block marks the value.
 PanelWindow {
     id: panel
@@ -13,10 +14,6 @@ PanelWindow {
     readonly property var rows: [
         { id: "ACC", label: "Accent", field: "accent", values: ["blue", "teal", "amber"] },
         { id: "WAL", label: "Wallpaper", field: "wallpaper", values: ["geometry", "plain"] },
-        { id: "CLK", label: "Clock visible", field: "clockVisible", values: [true, false] },
-        { id: "POS", label: "Clock position", field: "clockPosition", values: ["right", "left"] },
-        { id: "PNL", label: "Panel position", field: "panelPosition", values: ["top", "bottom"] },
-        { id: "LBL", label: "Desktop label", field: "desktopLabelVisible", values: [true, false] },
         { id: "EXP", label: "Experience", session: "experience", values: ["classic", "quiet", "studio"] },
         { id: "MOT", label: "Reduced motion", session: "motion", values: [false, true] }
     ]
@@ -34,7 +31,7 @@ PanelWindow {
     anchors { top: true; right: true }
     margins { top: Theme.studio ? 60 : 40; right: Theme.studio ? 12 : 0 }
     implicitWidth: Theme.studio ? 580 : 360
-    implicitHeight: Theme.studio ? 40 + 22 + rows.length * 44 + 40 : 40 + rows.length * 40 + 48
+    implicitHeight: Theme.studio ? 40 + 22 + rows.length * 44 + 40 : 40 + rows.length * 40 + 40
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "kirios-controls"
@@ -47,8 +44,6 @@ PanelWindow {
         clip: true
         color: Theme.studio ? Theme.background : Theme.panel
         radius: Theme.studio ? 18 : 0
-        border.color: Theme.border
-        border.width: 1
         focus: panel.shell.appearanceOpen && !Theme.classic
         Keys.onEscapePressed: panel.shell.appearanceOpen = false
         // Quiet: 140 ms fade and a 6-unit drop. Studio: 380 ms, grows from the
@@ -102,8 +97,8 @@ PanelWindow {
                 }
             }
             Text {
-                x: 12; width: parent.width - 24; height: 48
-                verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap
+                x: 12; width: parent.width - 24; height: 40
+                verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                 text: Preferences.error.length > 0 ? Preferences.error : "Experience and motion last for this session. Esc closes."
                 color: Theme.muted; font.family: Theme.font; font.pixelSize: 12
             }
@@ -118,6 +113,8 @@ PanelWindow {
             readonly property int out: 64
             Rectangle {
                 width: parent.width; height: 40; color: Theme.panel
+                topLeftRadius: sheet.radius
+                topRightRadius: sheet.radius
                 Text { x: 14; height: 40; verticalAlignment: Text.AlignVCenter; text: "KIRI MIXER"; color: Theme.accent; font.family: Theme.font; font.pixelSize: 13; font.bold: true; font.letterSpacing: 0.6 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 14; height: 40; verticalAlignment: Text.AlignVCenter; text: "APPEARANCE"; color: Theme.muted; font.family: panel.mono; font.pixelSize: 10; font.letterSpacing: 1 }
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
@@ -220,5 +217,7 @@ PanelWindow {
             NumberAnimation { target: playhead; property: "x"; from: lanes.head; to: sheet.width - lanes.out; duration: 900; easing.type: Easing.InOutCubic }
             NumberAnimation { target: playhead; property: "opacity"; to: 0; duration: 150 }
         }
+        // Drawn last so headers and footers cannot cover the outline or its corners.
+        Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.color: Theme.border; border.width: 1 }
     }
 }

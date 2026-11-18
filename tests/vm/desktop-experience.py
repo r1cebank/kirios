@@ -199,6 +199,45 @@ def layer_count(namespace):
     return int(machine.succeed(app("hyprctl -j layers | jq '[.[][][][]? | objects | select(.namespace? == \"" + namespace + "\")] | length'")).strip())
 
 
+def layer_boxes():
+    """Every mapped layer surface as namespace -> (x, y, w, h)."""
+    data = json.loads(machine.succeed(app("hyprctl -j layers")))
+    boxes = {}
+    for monitor in data.values():
+        for level in monitor["levels"].values():
+            for layer in level:
+                boxes[layer["namespace"]] = (layer["x"], layer["y"], layer["w"], layer["h"])
+    return boxes
+
+
+def overlap(a, b):
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def audit_layout(name):
+    """Safe areas and spacing at 1280x800, from the compositor's own geometry."""
+    boxes = layer_boxes()
+    for namespace, (x, y, w, h) in boxes.items():
+        assert x >= 0 and y >= 0 and x + w <= 1280 and y + h <= 800, (namespace, x, y, w, h)
+    today, media, bar, dock = boxes["kirios-today"], boxes["kirios-media"], boxes["kirios-bar"], boxes["kirios-dock"]
+    assert not overlap(today, media), (today, media)
+    # Widgets share one top line and equal side insets.
+    assert today[1] == media[1] == 120, (today, media)
+    if name == "quiet":
+        # Everything Quiet maps sits on the 40-unit grid.
+        for namespace in ["kirios-bar", "kirios-dock", "kirios-today", "kirios-media"]:
+            assert all(value % 40 == 0 for value in boxes[namespace]), (namespace, boxes[namespace])
+        assert bar == (40, 0, 1240, 40) and dock[:2] == (0, 0), (bar, dock)
+        assert today[0] - 40 == 1280 - (media[0] + media[2]) - 40 == 80, (today, media)
+    else:
+        assert bar == (0, 0, 1280, 56), bar
+        assert today[0] == 1280 - (media[0] + media[2]) == 72, (today, media)
+        # The dock is centred and the widgets end above it.
+        assert dock[0] + dock[2] / 2 == 640 and dock[1] + dock[3] == 800, dock
+        assert today[1] + today[3] <= dock[1] and media[1] + media[3] <= dock[1], (today, media, dock)
+    return boxes
+
+
 def option(name):
     return json.loads(machine.succeed(app("hyprctl -j getoption " + name)))
 
@@ -234,6 +273,7 @@ def diagnose():
     print(machine.execute(user("journalctl --user -b -u kirios-shell.service --no-pager -o cat | tail -n 80"))[1])
     print(machine.execute(app("hyprctl layers"))[1])
     print(machine.execute(app("hyprctl -j activeworkspace"))[1])
+    print("CLIENT BOXES " + machine.execute(app("hyprctl -j clients | jq -c '[.[] | {class, at, size, workspace: .workspace.id}]'"))[1])
     machine.screenshot("failure")
     data = Path(machine.out_dir, "failure.png").read_bytes()
     print("-----BEGIN FAILURE PNG-----")
@@ -257,6 +297,7 @@ try:
     saved = machine.succeed(user("sha256sum ~/.config/kirios/preferences.json 2>/dev/null || echo absent"))
 
     measurements = {}
+    layout = {}
     for number, name in enumerate(["classic", "quiet", "studio"], start=1):
         set_experience(name)
         expected_motion = 0 if name == "classic" else tokens["experiences"][name]["motionMs"]
@@ -271,6 +312,7 @@ try:
         errors = json.loads(machine.succeed(app("hyprctl -j configerrors")))
         assert not any(error.strip() for error in errors), errors
         if name != "classic":
+            layout[name] = audit_layout(name)
             click(*TARGETS[name]["workspace2"])
             machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 2'"), timeout=15)
             click(*TARGETS[name]["workspace1"])
@@ -352,6 +394,9 @@ try:
     machine.wait_until_succeeds(app("quickshell --config kirios ipc call dock state") + " | jq -e '.running == [\"foot\"] and .focused == [\"foot\"]'", timeout=30)
     machine.succeed(app("hyprctl dispatch movecursor 587 752"))
     machine.sleep(2)
+    # Studio's safe area: a 12-unit gap inside the screen, below the bar and above
+    # the dock. Hyprland reports the client box inside its 2-unit border.
+    machine.wait_until_succeeds(app("hyprctl -j clients | jq -e 'any(.[]; (.class | ascii_downcase) == \"foot\" and .at[0] == 14 and .at[0] + .size[0] == 1266 and .at[1] == 70 and .at[1] + .size[1] == 702)'"), timeout=20)
     machine.screenshot("06-studio-dock-window")
 
     # Notifications arrive over the standard D-Bus service the shell now owns.
@@ -384,11 +429,11 @@ try:
     wait_media(".position > 2")
     machine.screenshot("13-studio-media")
     if media()["canSeek"]:
-        click(1110, 264)
+        click(1102, 280)
         wait_media(".position > 60")
-    click(1020, 362)
+    click(1012, 378)
     wait_media("(.playing | not)")
-    click(1020, 362)
+    click(1012, 378)
     wait_media(".playing")
     machine.sleep(1)
     machine.screenshot("14-studio-media-seeked")
@@ -423,11 +468,14 @@ try:
 
     # The real controls change experience: a Studio lane into Quiet, a Quiet cell back.
     open_controls()
-    click(1030, 408)
+    click(1030, 232)
     settled("quiet")
     wait_appearance(".open")
+    # After the switch the tiled window must settle into Quiet's safe area:
+    # an 8-unit gap from the rail, bar and screen edges, inside the 2-unit border.
+    machine.wait_until_succeeds(app("hyprctl -j clients | jq -e 'any(.[]; (.class | ascii_downcase) == \"foot\" and .at[0] == 50 and .at[0] + .size[0] == 1270 and .at[1] == 50 and .at[1] + .size[1] == 790)'"), timeout=20)
     machine.screenshot("07-quiet-window")
-    click(1244, 340)
+    click(1244, 180)
     settled("studio")
     close_controls()
     # The shell-drawn lock (ADR 0024). Studio's bar button goes through logind,
@@ -529,7 +577,7 @@ try:
     machine.screenshot("21-quiet-today")
     listed = json.loads(machine.succeed(user("kirictl tasks list --json")))
     assert listed["data"]["source"] == "user" and len(listed["data"]["tasks"]) == 3
-    click(1000, 284)
+    click(1000, 300)
     wait_media("(.playing | not)")
     machine.succeed(user("systemctl --user stop kirios-test-mpv.service"))
     wait_media(".players == 0 and .title == \"\"")
@@ -547,6 +595,8 @@ try:
     machine.succeed("test -d /proc/" + str(session_pid))
     set_experience("quiet")
     open_controls()
+    # Keyboard focus reaches a freshly mapped overlay a moment after it opens.
+    machine.sleep(1)
     close_controls()
 
 except Exception:
@@ -571,8 +621,11 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
     "renderer": renderer,
     "resolution": "1280x800",
     "measurements": measurements,
+    "layerGeometry": layout,
     "tests": [
         "default session experience is classic with no motion; unknown names are refused",
+        "tiled windows settle inside each experience's safe area after launch and after a mode switch",
+        "layer geometry: every surface inside the screen, widgets on one top line with equal side insets, no overlap, Quiet on the 40-unit grid, Studio dock centred and clear of the widgets",
         "classic, Quiet and Studio render the real background, bar, dock and controls",
         "each experience maps only its own layer surfaces and sets compositor rounding and animation",
         "bar workspace cells switch real Hyprland workspaces by pointer",

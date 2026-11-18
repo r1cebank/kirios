@@ -8,9 +8,9 @@
   <path d="M330 0C250 220 60 380-40 760V800H40C120 480 330 300 420 0Z" fill="url(#t)"/>
   <path d="M300 0C230 200 80 330 0 600C110 380 260 240 340 0Z" fill="#39c5bb" fill-opacity="0.2"/>
   <path d="M380 0C320 190 190 330 120 520" fill="none" stroke="#39c5bb" stroke-opacity="0.35" stroke-width="1.5"/>
-  <rect x="304" y="34" width="104" height="30" rx="5" fill="#0c1417" stroke="#ee4f8b" stroke-width="4" transform="rotate(-16 356 49)"/>
+  <rect x="296" y="66" width="96" height="26" rx="5" fill="#0c1417" stroke="#ee4f8b" stroke-width="4" transform="rotate(-20 344 79)"/>
   <path d="M950 0C1030 220 1220 380 1320 760V800H1240C1160 480 950 300 860 0Z" fill="url(#t)"/>
   <path d="M980 0C1050 200 1200 330 1280 600C1170 380 1020 240 940 0Z" fill="#39c5bb" fill-opacity="0.2"/>
   <path d="M900 0C960 190 1090 330 1160 520" fill="none" stroke="#39c5bb" stroke-opacity="0.35" stroke-width="1.5"/>
-  <rect x="872" y="34" width="104" height="30" rx="5" fill="#0c1417" stroke="#ee4f8b" stroke-width="4" transform="rotate(16 924 49)"/>
+  <rect x="888" y="66" width="96" height="26" rx="5" fill="#0c1417" stroke="#ee4f8b" stroke-width="4" transform="rotate(20 936 79)"/>
 </svg>

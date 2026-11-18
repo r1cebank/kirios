@@ -143,9 +143,14 @@ in
 
     programs.foot = {
       enable = true;
-      settings.colors = {
-        background = rgb tokens.background;
-        foreground = rgb tokens.text;
+      settings = {
+        # Text does not touch the window border in any experience.
+        main.pad = "14x12";
+        # The pinned Foot deprecates [colors] in favour of [colors-dark].
+        colors-dark = {
+          background = rgb tokens.background;
+          foreground = rgb tokens.text;
+        };
       };
     };
 

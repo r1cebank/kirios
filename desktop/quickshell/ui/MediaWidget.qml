@@ -54,11 +54,13 @@ Scope {
         delegate: PanelWindow {
             required property var modelData
             screen: modelData
-            visible: !Theme.classic
+            // Hidden on screens too narrow to hold it beside the Today widget.
+            visible: !Theme.classic && modelData.width >= 1100
             anchors { top: true; right: true }
-            margins { top: Theme.studio ? 104 : 120; right: Theme.studio ? 64 : 120 }
+            // Same top and side insets as the Today widget; Quiet stays on the 40-unit grid.
+            margins { top: 120; right: Theme.studio ? 72 : 120 }
             implicitWidth: Theme.studio ? 392 : 320
-            implicitHeight: Theme.studio ? 300 : 184
+            implicitHeight: Theme.studio ? 300 : 200
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Bottom
             WlrLayershell.namespace: "kirios-media"
@@ -76,19 +78,19 @@ Scope {
                 Text { x: 12; y: 54; width: parent.width - 24; elide: Text.ElideRight; text: media.player ? media.artist : "Start music in any MPRIS application."; color: Theme.muted; font.family: Theme.font; font.pixelSize: 12 }
                 Rectangle { y: 80; width: parent.width; height: 1; color: Theme.border; opacity: 0.15 }
                 Item {
-                    y: 81; width: parent.width; height: 62
+                    y: 81; width: parent.width; height: 78
                     opacity: media.player ? 1 : 0.4
                     Rectangle {
-                        x: 12; y: 16; width: parent.width - 24; height: 8; color: Theme.highlight
+                        x: 12; y: 24; width: parent.width - 24; height: 8; color: Theme.highlight
                         Rectangle { width: parent.width * media.fraction; height: 8; color: Theme.text }
                         MouseArea { anchors.fill: parent; anchors.margins: -8; enabled: media.seekable; onClicked: mouse => media.seek((mouse.x - 8) / (width - 16)) }
                     }
-                    Text { x: 12; y: 34; text: media.clock(media.position); color: Theme.muted; font.family: media.mono; font.pixelSize: 11 }
-                    Text { anchors { right: parent.right; rightMargin: 12 } y: 34; text: media.length > 0 ? media.clock(media.length) : "–:––"; color: Theme.muted; font.family: media.mono; font.pixelSize: 11 }
+                    Text { x: 12; y: 44; text: media.clock(media.position); color: Theme.muted; font.family: media.mono; font.pixelSize: 11 }
+                    Text { anchors { right: parent.right; rightMargin: 12 } y: 44; text: media.length > 0 ? media.clock(media.length) : "–:––"; color: Theme.muted; font.family: media.mono; font.pixelSize: 11 }
                 }
-                Rectangle { y: 143; width: parent.width; height: 1; color: Theme.border }
+                Rectangle { y: 159; width: parent.width; height: 1; color: Theme.border }
                 Row {
-                    y: 144
+                    y: 160
                     Repeater {
                         model: [
                             { glyph: "prev", action: "previous" },
