@@ -384,3 +384,98 @@ fn welcome_cli_dry_run_and_receipt_are_separate_from_preferences() {
     );
     std::fs::remove_dir_all(directory).unwrap();
 }
+
+#[test]
+fn tasks_cli_round_trip_preview_and_errors_are_typed() {
+    let path = std::env::temp_dir().join(format!("kirios-cli-tasks-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&path);
+    std::fs::create_dir(&path).unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kirictl"))
+            .env("XDG_DATA_HOME", &path)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let decode = |result: std::process::Output, status: i32| {
+        assert_eq!(result.status.code(), Some(status));
+        assert!(result.stderr.is_empty());
+        let text = String::from_utf8(result.stdout).unwrap();
+        assert_eq!(text.lines().count(), 1);
+        assert!(!text.contains("synthetic-secret-canary"));
+        serde_json::from_str::<serde_json::Value>(&text).unwrap()
+    };
+    let value = decode(run(&["tasks", "list", "--json"]), 0);
+    assert_eq!(value["data"]["source"], "missing");
+    assert_eq!(value["data"]["tasks"].as_array().unwrap().len(), 0);
+    let value = decode(
+        run(&["tasks", "add", "Send stems", "--dry-run", "--json"]),
+        0,
+    );
+    assert_eq!(value["data"]["dryRun"], true);
+    assert!(!path.join("kirios").exists());
+
+    let value = decode(
+        run(&[
+            "tasks",
+            "add",
+            "Send stems",
+            "--due",
+            "2026-11-17T12:00",
+            "--json",
+        ]),
+        0,
+    );
+    assert_eq!(value["data"]["source"], "user");
+    let id = value["data"]["tasks"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(value["data"]["tasks"][0]["due"], "2026-11-17T12:00");
+    let value = decode(run(&["tasks", "done", &id, "--json"]), 0);
+    assert_eq!(value["data"]["tasks"][0]["done"], true);
+    assert_eq!(value["data"]["changed"], true);
+    let value = decode(run(&["tasks", "done", &id, "--json"]), 0);
+    assert_eq!(value["data"]["changed"], false);
+    let value = decode(run(&["tasks", "list", "--json"]), 0);
+    assert_eq!(value["data"]["tasks"][0]["title"], "Send stems");
+
+    // Shell-like and invalid input is data or a typed refusal, never echoed.
+    let value = decode(
+        run(&["tasks", "add", "; touch /tmp/kirios-tasks-canary", "--json"]),
+        0,
+    );
+    assert_eq!(value["data"]["tasks"].as_array().unwrap().len(), 2);
+    assert!(!std::path::Path::new("/tmp/kirios-tasks-canary").exists());
+    for bad in [
+        vec![
+            "tasks",
+            "add",
+            "x",
+            "--due",
+            "synthetic-secret-canary",
+            "--json",
+        ],
+        vec!["tasks", "remove", "synthetic-secret-canary", "--json"],
+        vec!["tasks", "purge", "synthetic-secret-canary", "--json"],
+    ] {
+        let value = decode(run(&bad), 2);
+        assert_eq!(value["error"]["code"], "E_ARGUMENTS");
+    }
+    let value = decode(run(&["tasks", "remove", "t-000000000000", "--json"]), 5);
+    assert_eq!(value["error"]["code"], "E_TASKS_NOT_FOUND");
+
+    let file = path.join("kirios/tasks.jsonl");
+    let saved = std::fs::read(&file).unwrap();
+    std::fs::write(&file, b"{\"schemaVersion\":9}\n").unwrap();
+    let value = decode(run(&["tasks", "list", "--json"]), 0);
+    assert_eq!(value["data"]["source"], "invalid");
+    assert_eq!(value["warnings"].as_array().unwrap().len(), 1);
+    let value = decode(run(&["tasks", "add", "x", "--json"]), 5);
+    assert_eq!(value["error"]["code"], "E_TASKS_INVALID");
+    assert_eq!(std::fs::read(&file).unwrap(), b"{\"schemaVersion\":9}\n");
+    std::fs::write(&file, saved).unwrap();
+    let value = decode(run(&["tasks", "remove", &id, "--json"]), 0);
+    assert_eq!(value["data"]["tasks"].as_array().unwrap().len(), 1);
+    let _ = std::fs::remove_dir_all(&path);
+}

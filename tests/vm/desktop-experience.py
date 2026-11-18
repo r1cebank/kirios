@@ -156,6 +156,14 @@ def wait_media(expression):
     machine.wait_until_succeeds(app("quickshell --config kirios ipc call media state") + " | jq -e " + shlex.quote(expression), timeout=45)
 
 
+def tasks():
+    return json.loads(machine.succeed(app("quickshell --config kirios ipc call tasks state")))
+
+
+def wait_tasks(expression):
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call tasks state") + " | jq -e " + shlex.quote(expression), timeout=45)
+
+
 def lock_state():
     return json.loads(machine.succeed(app("quickshell --config kirios ipc call lock state")))
 
@@ -384,6 +392,32 @@ try:
     wait_media(".playing")
     machine.sleep(1)
     machine.screenshot("14-studio-media-seeked")
+
+    # Personal tasks (ADR 0025). The first task is typed into the Today widget,
+    # the second arrives from the CLI and is picked up by the file watcher.
+    first = tasks()
+    assert first["source"] == "missing" and first["count"] == 0, first
+    machine.fail(user("test -e ~/.local/share/kirios/tasks.jsonl"))
+    click(342, 424)
+    machine.sleep(1)
+    machine.send_chars("21:00 Back up project\n")
+    wait_tasks(".source == \"user\" and .count == 1 and .items[0].title == \"Back up project\" and (.items[0].due | endswith(\"T21:00\"))")
+    machine.succeed(user("test -f ~/.local/share/kirios/tasks.jsonl && test ! -L ~/.local/share/kirios/tasks.jsonl && test \"$(stat -c '%a:%U' ~/.local/share/kirios/tasks.jsonl)\" = 600:kirios"))
+    added = json.loads(machine.succeed(user("kirictl tasks add 'Send stems' --json")))
+    assert added["ok"] and len(added["data"]["tasks"]) == 2
+    wait_tasks(".count == 2 and .open == 2")
+    # A shell-like title is stored as text and runs nothing.
+    machine.succeed(user("kirictl tasks add '; touch /tmp/kirios-task-injection' --json"))
+    wait_tasks(".count == 3")
+    machine.succeed("test ! -e /tmp/kirios-task-injection")
+    injected = [t["id"] for t in tasks()["items"] if "touch" in t["title"]][0]
+    machine.succeed(user("kirictl tasks remove " + injected + " --json"))
+    wait_tasks(".count == 2")
+    # The keyframe on the task lane completes the timed task by pointer.
+    click(579, 387)
+    wait_tasks(".open == 1 and any(.items[]; .title == \"Back up project\" and .done)")
+    machine.sleep(1)
+    machine.screenshot("20-studio-today")
     click(125, 30)
     machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 1'"), timeout=15)
 
@@ -483,6 +517,18 @@ try:
     machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 3'"), timeout=15)
     machine.sleep(1)
     machine.screenshot("15-quiet-media")
+    # Tasks survived the shell restart; Quiet's agenda completes and adds by pointer and keyboard.
+    wait_tasks(".source == \"user\" and .count == 2 and .open == 1 and .items[0].title == \"Send stems\"")
+    click(300, 380)
+    wait_tasks(".open == 0")
+    click(280, 340)
+    machine.sleep(1)
+    machine.send_chars("Buy cables\n")
+    wait_tasks(".count == 3 and .open == 1 and .items[0].title == \"Buy cables\" and .items[0].due == null")
+    machine.sleep(1)
+    machine.screenshot("21-quiet-today")
+    listed = json.loads(machine.succeed(user("kirictl tasks list --json")))
+    assert listed["data"]["source"] == "user" and len(listed["data"]["tasks"]) == 3
     click(1000, 284)
     wait_media("(.playing | not)")
     machine.succeed(user("systemctl --user stop kirios-test-mpv.service"))
@@ -539,6 +585,9 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "media widget reads title, length and position from a real MPRIS player (mpv)",
         "Studio's piano roll seeks and its round button pauses and resumes by pointer; Quiet's card pauses",
         "stopping the player returns the widget to its no-player state",
+        "a task typed into Studio's Today widget is saved by kirictl as a private regular file",
+        "a task added from the CLI appears in the shell through the file watcher; a shell-like title runs nothing",
+        "Studio's lane keyframe and Quiet's agenda row complete tasks by pointer; tasks survive a shell restart",
         "the panel button and Escape open and close the controls in every experience",
         "the overlay surface stays mapped during the closing transition and unmaps afterwards",
         "rapidly reversed Studio transitions leave logical state and mapped surface consistent, and the panel still closes",
@@ -555,7 +604,8 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "CPU figures are process ticks under virtio/llvmpipe, not frame times; no GPU or high-refresh evidence",
         "experience and reduced motion are session-only; no preferences migration exists",
         "screenshots are stills; transition smoothness and timing were not observed",
-        "Performance Center and Today widget are not implemented",
+        "Performance Center is not implemented; the Today widget has tasks but no calendar source",
+        "tasks: no reminders, recurrence or sync conflict handling were exercised",
         "lock: suspend, several monitors, display hot-plug and the shell restart rate limit are not covered",
         "media was exercised with one player; next, previous, several players and album art are not covered",
         "notification actions, images and urgency are not handled; history is lost when the shell restarts",

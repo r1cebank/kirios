@@ -1,6 +1,7 @@
 singleton Theme 1.0 Theme.qml
 singleton Preferences 1.0 Preferences.qml
 singleton Experience 1.0 Experience.qml
+singleton Tasks 1.0 Tasks.qml
 ShellButton 1.0 ShellButton.qml
 Welcome 1.0 Welcome.qml
 Glyph 1.0 Glyph.qml
@@ -12,3 +13,4 @@ ThemedLauncher 1.0 ThemedLauncher.qml
 Notifications 1.0 Notifications.qml
 MediaWidget 1.0 MediaWidget.qml
 SessionLock 1.0 SessionLock.qml
+TodayWidget 1.0 TodayWidget.qml

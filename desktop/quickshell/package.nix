@@ -27,6 +27,8 @@ pkgs.stdenvNoCC.mkDerivation {
       --replace-fail '@kirictl@' '${tools}/bin/kirictl'
     substituteInPlace "$out/share/kirios-shell/Welcome.qml" \
       --replace-fail '@kirictl@' '${tools}/bin/kirictl'
+    substituteInPlace "$out/share/kirios-shell/Tasks.qml" \
+      --replace-fail '@kirictl@' '${tools}/bin/kirictl'
     runHook postInstall
   '';
   meta = {

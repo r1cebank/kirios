@@ -30,6 +30,11 @@ not acceptance of the visual direction, and not a fresh-ISO or hardware gate.
   lock through the compositor's session-lock protocol with PAM service
   `kirios-lock`. One helper serves logind, idle and suspend and falls back to
   Hyprlock, which still draws the classic lock.
+- Tasks and Today ([TodayWidget.qml](../../desktop/quickshell/ui/TodayWidget.qml),
+  [tasks](../../docs/implementation/tasks.md), [ADR 0025](../../docs/adr/0025-personal-task-store.md)):
+  `kirictl tasks` owns a private JSON Lines file; a bottom-layer widget shows the
+  clock and today's tasks. Studio draws 08 to 22 with a task lane, Quiet an
+  agenda. There is no calendar source and the widget says so.
 - Hyprland gaps, borders, rounding and animation follow the experience through
   a fixed `hyprctl --batch` argument built in the shell; classic runs
   `hyprctl reload`. Reduced motion disables shell and compositor animation.
@@ -40,13 +45,13 @@ Pinned versions observed in the locked Nixpkgs: Quickshell 0.3.0, Hyprland 0.55.
 
 ## Evidence
 
-Job `519976b0ec7442db9fd5aec5453f12f3` passed, exit 0:
-`2026-11-17T02:24:00+00:00` through `2026-11-17T02:32:06+00:00`. VM script
-311.03 seconds. Snapshot
-`24eba400b746d0590d6bb591b6813432bf3ab4e12478b020bd66cb0810911af1`, base Git
-revision `9806458` with uncommitted changes. It supersedes jobs
-`6f400d89e28b4f83bf0cde51f2365689` (first slice) and
-`b1b4a3e603e74143a6783f3fe3ef5839` (launchers, notifications, media).
+Job `500579331d834d649696a008bfc72f72` passed, exit 0:
+`2026-11-17T04:18:39+00:00` through `2026-11-17T04:27:21+00:00`. VM script
+321.76 seconds. Snapshot
+`693ff06096c8012bb0f9a36797d9de6e6bf6eb644785fb56540e029fdbaf6cd5`, base Git
+revision `2fd5b8c` with uncommitted changes. It supersedes the earlier passing
+jobs `6f400d89e28b4f83bf0cde51f2365689`, `b1b4a3e603e74143a6783f3fe3ef5839` and
+`519976b0ec7442db9fd5aec5453f12f3`.
 
 ```sh
 nix --extra-experimental-features 'nix-command flakes' build \
@@ -65,7 +70,10 @@ launcher opened scrolled past its first tracks, and the timeline drew no notes
 because a property named `head` was shadowed by an item id. Both were found
 only by looking at the screenshots and are fixed. The first lock run passed
 every lock step up to the classic fallback and then failed on a test command
-that called `loginctl lock-session` without a login session.
+that called `loginctl lock-session` without a login session. The first task
+run found a real defect: a task added from the CLI did not appear in the shell,
+because the file watcher had been created before the file existed. The watcher
+is now armed only once the file is reported present.
 
 Observed by [the test](../vm/desktop-experience.py) in the real guest:
 
@@ -83,7 +91,8 @@ Observed by [the test](../vm/desktop-experience.py) in the real guest:
 12. Two real D-Bus notifications are received: a toast appears, the count rises, Delete dismisses the selected Studio note and Quiet's Clear all empties the list by pointer.
 13. With mpv and its MPRIS plugin playing generated silence, the media widget reports title, length and advancing position; the piano roll seeks, the round button pauses and resumes, Quiet's card pauses, and stopping mpv returns the no-player state. mpv is test instrumentation; the product image ships no player.
 14. Session lock: Studio's bar button locks through logind, the idle daemon and the helper; the compositor reports locked, the shell reports a secure lock, Hyprlock is not running and the marker exists. A wrong password keeps the lock and reports failure. SIGKILL of the shell while locked leaves the compositor locked; the service restarts, takes the lock back in the classic palette, and the real password unlocks and removes the marker. In classic the helper starts Hyprlock. Quiet locks and unlocks the same way as Studio.
-15. No QML load, reference or type errors in the shell journal.
+15. Tasks: a task typed into Studio's Today field is saved through `kirictl` as a private regular file with a 21:00 due time; one added from the CLI appears in the shell through the watcher; a shell-like title is stored as text and runs nothing; the lane keyframe completes a task by pointer; tasks survive the shell restart; Quiet's agenda completes one by pointer and adds one from its field.
+16. No QML load, reference or type errors in the shell journal.
 
 ## Regression
 
@@ -105,6 +114,17 @@ exit 0, `2026-11-17T02:59:04+00:00` through `2026-11-17T03:52:53+00:00`, snapsho
 `desktop-welcome-vm` and `desktop-experience-vm`. The classic Hyprlock path
 now runs through the lock helper in all of them.
 
+After the task store and Today widget, job
+`ffa357b23c344d8ebb89db614a1a3417` was started on snapshot
+`693ff06096c8012bb0f9a36797d9de6e6bf6eb644785fb56540e029fdbaf6cd5` to build every
+x86_64 check except `installer-desktop`. Its result is **not recorded here**:
+it was still running after an hour, rebuilding installer ISOs that the garbage
+collection below had removed, and the runner then became unreachable from the
+Mac (SSH key signing unavailable). The last observed output was the passing
+`installer-iso-preflight` check. Until that job is read, the regression
+evidence for the Rust tool change is the local `cargo test --locked` run (56
+tests) and the experience check above.
+
 An earlier attempt, job `454f8170a5c94932aa3f94c90ea44786`, stopped with
 `No space left on device`: the runner's root filesystem was 98% full. With the
 user's approval, `nix store gc` removed 22109 unreferenced store paths and
@@ -120,52 +140,60 @@ of the controls. [Raw evidence](evidence/2026-11-16-desktop-experience.json).
 
 | Experience | Idle ticks / 6 s | Active ticks / 6 cycles | RSS KiB |
 |---|---:|---:|---:|
-| classic | 0 | 192 | 304512 |
-| quiet | 0 | 401 | 366908 |
-| studio | 0 | 775 | 358184 |
-| studio, reduced motion | 0 | 189 | 367472 |
+| classic | 2 | 198 | 305696 |
+| quiet | 0 | 425 | 417604 |
+| studio | 1 | 814 | 427540 |
+| studio, reduced motion | 0 | 195 | 428752 |
 
 These are software-rendered process ticks from one run, not frame times, and
 say nothing about a GPU or a high-refresh display. Idle cost is at the floor in
 every experience. Studio's animated open/close costs about four times classic
 in this renderer. The first slice measured 196, 420, 815 and 191 active ticks,
 so the added surfaces did not change the controls transition cost. Resident
-memory in Quiet and Studio rose by roughly 30 MiB with the added surfaces. No budget is set from a single run.
+memory is the figure that moved: Quiet and Studio were about 322 to 327 MiB in
+the first slice, about 353 to 361 MiB with launchers, notifications and media,
+and are about 408 to 419 MiB with the lock and Today widget. Classic stayed
+near 300 MiB. Each added layer surface carries its own software-rendered
+buffers here; this needs measuring on a GPU before any conclusion. No budget is set from a single run.
 
 ## Original framebuffer captures
 
-23 1280x800 PNGs, copied byte-for-byte from the passing job and
+25 1280x800 PNGs, copied byte-for-byte from the passing job and
 reviewed visually. Stills only; transition smoothness was not observed.
 
 | Capture | SHA-256 |
 |---|---|
-| [Classic controls](screenshots/2026-11-16/experience/01-classic-controls.png) | `98504d5394d32aa1889b723285726687ab93ac70a7bb9978bd4acf895a1ce837` |
-| [Classic desktop](screenshots/2026-11-16/experience/01-classic-desktop.png) | `54de0cb0f2208d4ccae018f8ba85f3a9838d328ddae3c4d3cdc025a91a4f904d` |
-| [Quiet controls](screenshots/2026-11-16/experience/02-quiet-controls.png) | `8d033e9bfee52051231450cda2a45b209ff82ecc1d3a3736f848f82f7e6edf30` |
-| [Quiet desktop](screenshots/2026-11-16/experience/02-quiet-desktop.png) | `53f6efc1d539852090b9a08e616fc93484cbd5c153f55b43d8659abceeb77ea3` |
-| [Studio controls](screenshots/2026-11-16/experience/03-studio-controls.png) | `141a400ed8e601fa5b44251bbc7ea1107b275a72dec6506b4d02c3c70b5af212` |
-| [Studio desktop](screenshots/2026-11-16/experience/03-studio-desktop.png) | `2d4d7d41790728f66feeaa8873c9c47a338b91e39e264a9e263bd9e05105304f` |
-| [Studio controls, reduced motion](screenshots/2026-11-16/experience/04-studio-reduced-motion-controls.png) | `d71b9fbedf6234b4a1b59be57923dbaaa306214eb278a17adaed63c480984550` |
-| [Studio launcher](screenshots/2026-11-16/experience/05-studio-launcher.png) | `ce8b8a1272570ec7c08f76feac4f266163b530867e845385f67cc747f0e66bf7` |
-| [Studio launcher, filtered](screenshots/2026-11-16/experience/05b-studio-launcher-search.png) | `bbc9115bfd2ac3321ec6dbb9439e793889872a92eb1a06d17b18d4261c6deacd` |
-| [Studio dock with Foot](screenshots/2026-11-16/experience/06-studio-dock-window.png) | `44ea138b29032b0416c17551b59489cc176a6cc62e596b6c9c91cdf51b0e6c76` |
-| [Quiet with Foot and controls](screenshots/2026-11-16/experience/07-quiet-window.png) | `7bcfa07c4e5ddf70d426ac2cc504120e29c0d7e1325e71a87d5861b6f6a11a69` |
-| [Studio toast](screenshots/2026-11-16/experience/08-studio-toast.png) | `60c2c8a6fbb315b0d6c86a4f1f4853a71eb5c8c0ffb5b3fb9358ef7e68f75f37` |
-| [Studio event timeline](screenshots/2026-11-16/experience/09-studio-timeline.png) | `10c8e4c42f7a0bad060e85237879a8dd90d7fb25bea31a8ab86e5826251264c5` |
-| [Quiet launcher](screenshots/2026-11-16/experience/10-quiet-launcher.png) | `40a7b27885610d3cd6ec9d499a5ee6858a2f48fecde130acb55ac672bdca9c12` |
-| [Quiet notifications](screenshots/2026-11-16/experience/11-quiet-notifications.png) | `4729be7e1fe96579047423174c2ce5ee8137aacbd4bd04269332b71cdfcf5053` |
-| [Studio media, no player](screenshots/2026-11-16/experience/12-studio-no-player.png) | `17a42f91b287105f2397d7c1f32bff92290045c6e9dd4630d5aa7a86f90cb647` |
-| [Studio media playing](screenshots/2026-11-16/experience/13-studio-media.png) | `fdc33d333f08dca03892b840f72dd8af2b1d73d1a2bbdf4c428dea99b5053e97` |
-| [Studio media after seek](screenshots/2026-11-16/experience/14-studio-media-seeked.png) | `65237ef4cbe8725550b949467c4003aea38dad92f7e80d2963ec4d51acabb197` |
-| [Quiet media](screenshots/2026-11-16/experience/15-quiet-media.png) | `a235941570eaeb9ff3a6beba1dcf0ae862a4cc798174df98d3b89bb8d72cf296` |
-| [Studio lock](screenshots/2026-11-16/experience/16-studio-lock.png) | `5c797f497fbf0ffdac702cd0e9cf4f8a3a9c5b1fb509a308b95c0c7b5d3e5312` |
-| [Studio lock, wrong password](screenshots/2026-11-16/experience/17-studio-lock-failed.png) | `ee3b88b811d689d70f5e42bc342aff016ccf63d8250a8dccd6a9c6f872317301` |
-| [Lock restored after shell crash](screenshots/2026-11-16/experience/18-lock-restored-after-crash.png) | `2b5795f4b0a9990e7d88e9cb6010a05a02d10d291f42a5e3308e26727e2b8a20` |
-| [Quiet lock](screenshots/2026-11-16/experience/19-quiet-lock.png) | `91e3d1db5fd883350855bc974c9c72e73a6665a4b478c9deaaf9be213ae80a33` |
+| [Classic controls](screenshots/2026-11-16/experience/01-classic-controls.png) | `c0780e66a8e82c9520d85b81c941fc5fab0dd9258f0ccb1b41fbd18d3ed14ed3` |
+| [Classic desktop](screenshots/2026-11-16/experience/01-classic-desktop.png) | `649612c75f40354030d59f3e2ec697a0f8b3c306b421110f66b2796f561d0724` |
+| [Quiet controls](screenshots/2026-11-16/experience/02-quiet-controls.png) | `c1626cf9e002a88ddd938e08c87b4e4688eaaf01d370b2a55b8e667d0bb40a96` |
+| [Quiet desktop](screenshots/2026-11-16/experience/02-quiet-desktop.png) | `a42957abf63f2683d9338d44c1bb64a6447ec55721e128a0b9dc538c4409d4f0` |
+| [Studio controls](screenshots/2026-11-16/experience/03-studio-controls.png) | `7ccffa94e06177a55c5f7093e4b273ed05646096dd65ccc37ee3f7c8a7bcb9ed` |
+| [Studio desktop](screenshots/2026-11-16/experience/03-studio-desktop.png) | `e9fea9d8c63212a622db2dffe07b8eccb35dd11a861f340d8be5d65fbffdb74d` |
+| [Studio controls, reduced motion](screenshots/2026-11-16/experience/04-studio-reduced-motion-controls.png) | `357985e707c9be5c8a4fdda8b008d02bca480d08ee4622c562f4de012c2f14d2` |
+| [Studio launcher](screenshots/2026-11-16/experience/05-studio-launcher.png) | `98870a84b5454dac9c91d452c6f7d5bf09b0b87817c9cbb0219ddfe070417351` |
+| [Studio launcher, filtered](screenshots/2026-11-16/experience/05b-studio-launcher-search.png) | `2216e063ca1d1e65edf01fd34f8f4cc1a900721470dcd506e12e4b2f48be2533` |
+| [Studio dock with Foot](screenshots/2026-11-16/experience/06-studio-dock-window.png) | `9de21635b88e843223ac864bf2cd3fd9c594c17a68d9c1c32e29c91ba82ce826` |
+| [Quiet with Foot and controls](screenshots/2026-11-16/experience/07-quiet-window.png) | `758411a25f8a6516e72a85cd0c9b598bed15a43fd80bbbd9aecdbe127413a6d4` |
+| [Studio toast](screenshots/2026-11-16/experience/08-studio-toast.png) | `3a80732f17710acb689ec7b07bd62f0c53262b2e25d241ed13f2f7dedbcecd89` |
+| [Studio event timeline](screenshots/2026-11-16/experience/09-studio-timeline.png) | `f0a992c158882bd1a47951873686975dcb63fed61333763a37c652ec59a041fd` |
+| [Quiet launcher](screenshots/2026-11-16/experience/10-quiet-launcher.png) | `bd5bc13119ab8230ebd90c6886fae79887283b7e18335852f92c5b31f3e34963` |
+| [Quiet notifications](screenshots/2026-11-16/experience/11-quiet-notifications.png) | `80dc747044a665fff770d2bb686dbe241f1adfdd377b981720a5617f6f61f343` |
+| [Studio media, no player](screenshots/2026-11-16/experience/12-studio-no-player.png) | `d7a3f5df50a2c4a306e561df707a8864ee49ae2027f2dfd69c59e1028391409f` |
+| [Studio media playing](screenshots/2026-11-16/experience/13-studio-media.png) | `3275b617938627bdb954ae283aecf34c730ccdf440fc629b6c2102b74d3b7dad` |
+| [Studio media after seek](screenshots/2026-11-16/experience/14-studio-media-seeked.png) | `4cbeed4568fad1bfde5ab2b4938b51fbe6d388e6b5407506af0ef9042b570987` |
+| [Quiet media](screenshots/2026-11-16/experience/15-quiet-media.png) | `11c6fc09893c9467c3ab371bbd2b64b01a00894bed69d413844d5a01e645b192` |
+| [Studio lock](screenshots/2026-11-16/experience/16-studio-lock.png) | `affabc285f592b32885f894150ee41b9a5949f716b28fac5ea4a37d06ee2d878` |
+| [Studio lock, wrong password](screenshots/2026-11-16/experience/17-studio-lock-failed.png) | `c15549241409f4d8745589816b12c422aa724bafa6a6cf1d10c8d7109790d102` |
+| [Lock restored after shell crash](screenshots/2026-11-16/experience/18-lock-restored-after-crash.png) | `c9c11e9143ea8dc5e010a148ca2d7125bf5c4910f571ce1df2c1f972da52cdb7` |
+| [Quiet lock](screenshots/2026-11-16/experience/19-quiet-lock.png) | `7167e4c12b8e8d2995520a922d26389fc27d6cdde9394037a941484218e0ef43` |
+| [Studio clock and Today](screenshots/2026-11-16/experience/20-studio-today.png) | `ac9a7b5b92cb4317a6f4380587b72a46e8278a88c2ac38cabe2130977787ea13` |
+| [Quiet clock and agenda](screenshots/2026-11-16/experience/21-quiet-today.png) | `770da2b14b78883ee5e8fad1c62317fda16b659b9a42054ccdde16bf2c858ccd` |
 
 ## Not implemented or not verified
 
-- Performance Center and Today widget from the mock.
+- Performance Center from the mock. Its backend is milestone M5.
+- Calendar events in the Today widget: no source is chosen.
+- Tasks: reminders, recurrence, removal from the widget and Kiri Sync conflicts.
 - Lock: suspend and resume, several monitors, display hot-plug while locked, the
   shell restart rate limit while locked, and PAM policies beyond a password.
   The pointer stays visible on the lock surface.

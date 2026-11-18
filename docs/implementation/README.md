@@ -61,6 +61,7 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [Fresh-ISO desktop integration](desktop-iso.md) | Separate fixed x86 desktop media, immutable profile guard, offline install and detached desktop acceptance plan |
 | [Kiri Welcome](welcome.md) | M2-05 offline first-use UI, read-only local status/doctor, create-only XDG state, recovery and acceptance |
 | [Runtime preferences](preferences.md) | M2-04 shared tokens, strict schema/CLI, ownership, atomic writes, live appearance and persistence |
+| [Personal tasks](tasks.md) | ADR 0025 task file, `kirictl tasks` contract, limits and the Today widget |
 | [Desktop design](desktop-design.md) | Visual direction during M2-05; motion prototype after the M2 gate; staged widgets and measured performance |
 | [Kiri Shell](kiri-shell.md) | M2-03 packaging, launcher, session-bound service, recovery and state ownership |
 | [Desktop session](desktop.md) | M2-01/M2-02 opt-in UWSM/Hyprland, greeter/basic apps, ownership, bindings and separately accepted fresh-ISO integration |

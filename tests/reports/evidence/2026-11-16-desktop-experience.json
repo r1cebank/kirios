@@ -9,28 +9,28 @@
   "resolution": "1280x800",
   "measurements": {
     "classic": {
-      "idleTicksPer6s": 0,
-      "activeTicks": 192,
+      "idleTicksPer6s": 2,
+      "activeTicks": 198,
       "cycles": 6,
-      "rssKiB": 304512
+      "rssKiB": 305696
     },
     "quiet": {
       "idleTicksPer6s": 0,
-      "activeTicks": 401,
+      "activeTicks": 425,
       "cycles": 6,
-      "rssKiB": 366908
+      "rssKiB": 417604
     },
     "studio": {
-      "idleTicksPer6s": 0,
-      "activeTicks": 775,
+      "idleTicksPer6s": 1,
+      "activeTicks": 814,
       "cycles": 6,
-      "rssKiB": 358184
+      "rssKiB": 427540
     },
     "studio-reduced-motion": {
       "idleTicksPer6s": 0,
-      "activeTicks": 189,
+      "activeTicks": 195,
       "cycles": 6,
-      "rssKiB": 367472
+      "rssKiB": 428752
     }
   },
   "tests": [
@@ -47,6 +47,9 @@
     "media widget reads title, length and position from a real MPRIS player (mpv)",
     "Studio's piano roll seeks and its round button pauses and resumes by pointer; Quiet's card pauses",
     "stopping the player returns the widget to its no-player state",
+    "a task typed into Studio's Today widget is saved by kirictl as a private regular file",
+    "a task added from the CLI appears in the shell through the file watcher; a shell-like title runs nothing",
+    "Studio's lane keyframe and Quiet's agenda row complete tasks by pointer; tasks survive a shell restart",
     "the panel button and Escape open and close the controls in every experience",
     "the overlay surface stays mapped during the closing transition and unmaps afterwards",
     "rapidly reversed Studio transitions leave logical state and mapped surface consistent, and the panel still closes",
@@ -63,7 +66,8 @@
     "CPU figures are process ticks under virtio/llvmpipe, not frame times; no GPU or high-refresh evidence",
     "experience and reduced motion are session-only; no preferences migration exists",
     "screenshots are stills; transition smoothness and timing were not observed",
-    "Performance Center and Today widget are not implemented",
+    "Performance Center is not implemented; the Today widget has tasks but no calendar source",
+    "tasks: no reminders, recurrence or sync conflict handling were exercised",
     "lock: suspend, several monitors, display hot-plug and the shell restart rate limit are not covered",
     "media was exercised with one player; next, previous, several players and album art are not covered",
     "notification actions, images and urgency are not handled; history is lost when the shell restarts",

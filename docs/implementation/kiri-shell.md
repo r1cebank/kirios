@@ -13,7 +13,7 @@ Experience row in the controls, selects a session experience. `classic` is the
 default and the unchanged development style. `experience state` reports the
 name, reduced-motion flag, motion budget and whether the controls overlay is
 mapped; `dock state` reports pinned, running and focused desktop IDs. Selection
-is not saved. `launcher selected`, `notifications state` and `media state` report
+is not saved. `launcher selected`, `notifications state`, `media state` and `tasks state` report
 the themed launcher, the notification history and the active MPRIS player.
 Kiri Shell now owns `org.freedesktop.Notifications`; do not enable a second
 notification daemon beside it. The shell changes Hyprland gaps, borders, rounding and animation
