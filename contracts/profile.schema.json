@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kirios:profile:1",
+  "title": "KiriOS restricted personal profile v1",
+  "description": "ADR 0026. $defs.manifest is kirios-profile.json in a profile source; $defs.staged is manifest.json in a stage; $defs.report is the data of kirictl profile check|stage; $defs.binding is /etc/kirios/profiles/<user>.json. Allowed package identifiers and target roots are in profile-catalogue.json.",
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^(?!.*(^|/)\\.\\.?(/|$))(?!.*(^|/)\\.git(/|$))[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$"
+    },
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+    "package": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "revision": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,64}$" },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "name", "packages", "files"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "name": { "$ref": "#/$defs/name" },
+        "packages": { "type": "array", "maxItems": 64, "uniqueItems": true, "items": { "$ref": "#/$defs/package" } },
+        "files": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "target"],
+            "properties": {
+              "source": { "$ref": "#/$defs/relativePath" },
+              "target": { "$ref": "#/$defs/relativePath" }
+            }
+          }
+        }
+      }
+    },
+    "stagedFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "sha256", "bytes"],
+      "properties": {
+        "target": { "$ref": "#/$defs/relativePath" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "bytes": { "type": "integer", "minimum": 0, "maximum": 262144 }
+      }
+    },
+    "staged": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "name", "packages", "files", "contentSha256", "revision"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "name": { "$ref": "#/$defs/name" },
+        "packages": { "type": "array", "maxItems": 64, "uniqueItems": true, "items": { "$ref": "#/$defs/package" } },
+        "files": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/stagedFile" } },
+        "contentSha256": { "$ref": "#/$defs/sha256" },
+        "revision": { "$ref": "#/$defs/revision" }
+      }
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "field", "entry"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^E_PROFILE_[A-Z_]+$" },
+        "field": { "enum": ["manifest", "name", "packages", "files"] },
+        "entry": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["valid", "staged", "profile", "problems"],
+      "properties": {
+        "valid": { "type": "boolean" },
+        "staged": { "type": "boolean" },
+        "profile": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/staged" }] },
+        "problems": { "type": "array", "items": { "$ref": "#/$defs/problem" } }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "user", "name", "contentSha256", "revision", "packages", "excludedPackages", "targets"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "user": { "type": "string", "pattern": "^[a-z_][a-z0-9_-]{0,31}$" },
+        "name": { "$ref": "#/$defs/name" },
+        "contentSha256": { "$ref": "#/$defs/sha256" },
+        "revision": { "$ref": "#/$defs/revision" },
+        "packages": { "type": "array", "items": { "$ref": "#/$defs/package" } },
+        "excludedPackages": { "type": "array", "items": { "$ref": "#/$defs/package" } },
+        "targets": { "type": "array", "items": { "$ref": "#/$defs/relativePath" } }
+      }
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bound", "binding"],
+      "properties": {
+        "bound": { "type": "boolean" },
+        "binding": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/binding" }] }
+      }
+    }
+  }
+}

@@ -479,3 +479,153 @@ fn tasks_cli_round_trip_preview_and_errors_are_typed() {
     assert_eq!(value["data"]["tasks"].as_array().unwrap().len(), 1);
     let _ = std::fs::remove_dir_all(&path);
 }
+
+#[test]
+fn profile_cli_stages_fixtures_reproducibly_and_refuses_hostile_input() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/profile");
+    let path = std::env::temp_dir().join(format!("kirios-cli-profile-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&path);
+    std::fs::create_dir(&path).unwrap();
+    let run = |args: &[&std::ffi::OsStr]| {
+        Command::new(env!("CARGO_BIN_EXE_kirictl"))
+            .env("KIRIOS_PROFILE_BINDINGS", path.join("bindings"))
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let decode = |result: std::process::Output, status: i32| {
+        assert_eq!(result.status.code(), Some(status));
+        assert!(result.stderr.is_empty());
+        let text = String::from_utf8(result.stdout).unwrap();
+        assert_eq!(text.lines().count(), 1);
+        assert!(!text.contains("canary-path"));
+        serde_json::from_str::<serde_json::Value>(&text).unwrap()
+    };
+    let os = |s: &str| std::ffi::OsString::from(s);
+
+    // Committed stages are exactly what kirictl produces from the sources.
+    for name in ["personal", "updated", "collides"] {
+        let source = root.join(name);
+        let check = decode(
+            run(&[
+                os("profile").as_ref(),
+                os("check").as_ref(),
+                source.as_os_str(),
+                os("--json").as_ref(),
+            ]),
+            0,
+        );
+        assert_eq!(check["data"]["valid"], true);
+        assert_eq!(check["data"]["staged"], false);
+        let destination = path.join(name);
+        let staged = decode(
+            run(&[
+                os("profile").as_ref(),
+                os("stage").as_ref(),
+                source.as_os_str(),
+                destination.as_os_str(),
+                os("--revision").as_ref(),
+                os("a1b2c3d4e5f6").as_ref(),
+                os("--json").as_ref(),
+            ]),
+            0,
+        );
+        assert_eq!(staged["data"]["staged"], true);
+        let committed = root.join("stages").join(name);
+        assert_eq!(
+            std::fs::read(destination.join("manifest.json")).unwrap(),
+            std::fs::read(committed.join("manifest.json")).unwrap()
+        );
+        let mut produced: Vec<_> = std::fs::read_dir(destination.join("files"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        let mut expected: Vec<_> = std::fs::read_dir(committed.join("files"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        produced.sort();
+        expected.sort();
+        assert_eq!(produced, expected);
+        for file in produced {
+            assert_eq!(
+                std::fs::read(destination.join("files").join(&file)).unwrap(),
+                std::fs::read(committed.join("files").join(&file)).unwrap()
+            );
+        }
+        // Staging over an existing destination is refused.
+        let again = decode(
+            run(&[
+                os("profile").as_ref(),
+                os("stage").as_ref(),
+                source.as_os_str(),
+                destination.as_os_str(),
+                os("--json").as_ref(),
+            ]),
+            8,
+        );
+        assert_eq!(again["error"]["code"], "E_PROFILE_DESTINATION");
+    }
+
+    // A hostile source is refused with typed problems and nothing staged.
+    let hostile = path.join("canary-path-hostile");
+    std::fs::create_dir_all(hostile.join("files")).unwrap();
+    std::os::unix::fs::symlink("/etc/passwd", hostile.join("files/link")).unwrap();
+    std::fs::write(
+        hostile.join("kirios-profile.json"),
+        r#"{"schemaVersion":1,"name":"p","packages":["jq","not-listed"],"files":[
+            {"source":"files/link","target":".config/nvim/a"},
+            {"source":"files/link","target":".config/kirios/preferences.json"},
+            {"source":"../outside","target":".config/nvim/b"}]}"#,
+    )
+    .unwrap();
+    let refused = decode(
+        run(&[
+            os("profile").as_ref(),
+            os("stage").as_ref(),
+            hostile.as_os_str(),
+            path.join("never").as_os_str(),
+            os("--json").as_ref(),
+        ]),
+        5,
+    );
+    assert_eq!(refused["ok"], false);
+    assert_eq!(refused["error"]["code"], "E_PROFILE_INVALID");
+    assert_eq!(refused["data"]["valid"], false);
+    let codes: Vec<_> = refused["data"]["problems"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["code"].as_str().unwrap().to_owned(), p["entry"].as_u64()))
+        .collect();
+    assert_eq!(
+        codes,
+        [
+            ("E_PROFILE_PACKAGE_UNKNOWN".to_owned(), Some(1)),
+            ("E_PROFILE_SOURCE_UNSAFE".to_owned(), Some(0)),
+            ("E_PROFILE_TARGET_RESERVED".to_owned(), Some(1)),
+            ("E_PROFILE_SOURCE_PATH".to_owned(), Some(2)),
+        ]
+    );
+    assert!(!path.join("never").exists());
+
+    let unbound = decode(
+        run(&[
+            os("profile").as_ref(),
+            os("status").as_ref(),
+            os("--json").as_ref(),
+        ]),
+        0,
+    );
+    assert_eq!(unbound["data"]["bound"], false);
+    let bad = decode(
+        run(&[
+            os("profile").as_ref(),
+            os("apply").as_ref(),
+            os("--json").as_ref(),
+        ]),
+        2,
+    );
+    assert_eq!(bad["error"]["code"], "E_ARGUMENTS");
+    let _ = std::fs::remove_dir_all(&path);
+}

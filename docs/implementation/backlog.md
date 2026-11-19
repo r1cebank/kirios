@@ -2,7 +2,16 @@
 
 Date: 2026-11-15. M0 and M1-01 through M1-07 passed for the fixed disposable VM fixtures. Native ARM64 console installation, installed boots/repair and failure/interruption qualification now pass, with complete x86 regression. M2-01/M2-02 now also pass native x86 desktop, password greeter, offline apps and session/TTY/reboot recovery. M2-03 now passes native x86 Kiri Shell rendering, offline launcher, lock and session/service recovery. M2-04 now passes shared tokens, mutable preferences, live reload and exact-byte persistence. M2-05 now passes offline Welcome, local diagnostics and first-use persistence. The fresh-ISO M2 gate now passes for the fixed x86 VM MVP; M3 onward are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
 
-## Next: M3-01 restricted personal-profile contract
+## Next: accept ADR 0026, then M3-02
+
+M3-01, 2026-11-19: the restricted manifest, `kirictl profile` and the Home
+Manager adapter are implemented and pass evaluation, Rust, contract and native
+x86 VM tests ([report](../../tests/reports/2026-11-19-m3-01-profile.md),
+[runbook](profile.md)). [ADR 0026](../adr/0026-restricted-personal-profile.md)
+needs user acceptance before the roadmap item is checked. M3-02 then adds Git
+fetch, status and dry-run that produce a stage, with conflict-safe backups.
+
+## Earlier: M3-01 restricted personal-profile contract
 
 Desktop update, 2026-11-19: the Quiet and Studio experiences are built
 ([experience report](../../tests/reports/2026-11-16-desktop-experience.md)) and the

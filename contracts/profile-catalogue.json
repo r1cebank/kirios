@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "packages": {
+    "bat": "bat",
+    "btop": "btop",
+    "delta": "delta",
+    "eza": "eza",
+    "fastfetch": "fastfetch",
+    "fd": "fd",
+    "fzf": "fzf",
+    "git-lfs": "git-lfs",
+    "helix": "helix",
+    "htop": "htop",
+    "jq": "jq",
+    "lazygit": "lazygit",
+    "neovim": "neovim",
+    "ripgrep": "ripgrep",
+    "starship": "starship",
+    "tmux": "tmux",
+    "tree": "tree",
+    "unzip": "unzip",
+    "zellij": "zellij",
+    "zip": "zip"
+  },
+  "fileRoots": [
+    ".config/bat/",
+    ".config/btop/",
+    ".config/fastfetch/",
+    ".config/git/",
+    ".config/helix/",
+    ".config/htop/",
+    ".config/lazygit/",
+    ".config/nvim/",
+    ".config/starship.toml",
+    ".config/tmux/",
+    ".config/zellij/",
+    ".editorconfig"
+  ],
+  "reserved": [
+    ".config/kirios/",
+    ".local/share/kirios/",
+    ".local/state/kirios/",
+    ".config/hypr/",
+    ".config/quickshell/",
+    ".config/foot/",
+    ".config/uwsm/",
+    ".config/systemd/",
+    ".config/autostart/",
+    ".config/environment.d/",
+    ".ssh/",
+    ".gnupg/"
+  ]
+}

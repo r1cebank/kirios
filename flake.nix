@@ -73,6 +73,7 @@
             self.nixosModules.capabilities
             self.nixosModules.uefi
             self.nixosModules.desktop
+            self.nixosModules.profile
             home-manager.nixosModules.home-manager
             (./hosts + "/${name}")
           ];
@@ -117,6 +118,7 @@
         capabilities = import ./modules/core/capabilities.nix;
         uefi = import ./modules/core/uefi.nix;
         desktop = import ./modules/desktop;
+        profile = import ./modules/profile;
         virtualMachine = import ./modules/hardware/virtual-machine.nix;
         templateStorage = import ./modules/hardware/template-storage.nix;
         vmTarget = import ./installer/profiles/vm-target.nix;
@@ -282,6 +284,7 @@
           desktop-experience-vm = pkgs.testers.runNixOSTest (
             import ./tests/vm/desktop-experience.nix { inherit self; }
           );
+          profile-vm = pkgs.testers.runNixOSTest (import ./tests/vm/profile.nix { inherit self; });
 
         }
       );

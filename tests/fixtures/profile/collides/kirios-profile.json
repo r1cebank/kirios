@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "name": "personal",
+  "packages": ["ripgrep", "jq"],
+  "files": [
+    { "source": "files/helix.toml", "target": ".config/helix/config.toml" }
+  ]
+}

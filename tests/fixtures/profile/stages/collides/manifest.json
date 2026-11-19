@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "name": "personal",
+  "packages": [
+    "jq",
+    "ripgrep"
+  ],
+  "files": [
+    {
+      "target": ".config/helix/config.toml",
+      "sha256": "6801a6a54713318983558e081868c9c2f8b69b716ac4a79b85b82fc79d7ddd4c",
+      "bytes": 18
+    }
+  ],
+  "contentSha256": "3d2552c6052bbace2913f57f61317b316bfc7550212e9ed86dc82aa147609379",
+  "revision": "a1b2c3d4e5f6"
+}

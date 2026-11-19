@@ -4,6 +4,7 @@ mod install_journal;
 pub mod install_plan;
 pub mod preferences;
 mod preflight;
+pub mod profile;
 pub mod tasks;
 pub mod vm_format;
 pub mod welcome;

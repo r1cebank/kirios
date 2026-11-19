@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "name": "personal",
+  "packages": [
+    "jq",
+    "ripgrep"
+  ],
+  "files": [
+    {
+      "target": ".config/git/config",
+      "sha256": "4ab5ea349fabf3ce7fcec7d88eb340e3ba8bbe0de4b8d072893994a613a8d7d3",
+      "bytes": 51
+    },
+    {
+      "target": ".config/nvim/init.lua",
+      "sha256": "cdb4b5ebdd3743481a81764a8ca7d8182c4d6d992955981b0cdff5fc57d55c43",
+      "bytes": 56
+    }
+  ],
+  "contentSha256": "37c3770759e61bccc9c31ae3e8afc99fac9bda7fbb351ffe511673281c488446",
+  "revision": "a1b2c3d4e5f6",
+  "nix": "import ./x.nix"
+}

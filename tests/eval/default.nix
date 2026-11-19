@@ -295,6 +295,114 @@ let
     baselineChangeRejected = rejected hosts.vm-test {
       boot.kernelPackages = pkgs.linuxPackages_latest;
     } "KiriOS: a nonbaseline kernel requires the experimental-kernel flag and recovery testing.";
+    profileOptIn = lib.all (
+      host:
+      !host.config.kirios.profile.enable && !(host.config.environment.etc ? "kirios/profiles/kirios.json")
+    ) (builtins.attrValues hosts);
+    # The same stage evaluates on both architectures; every catalogued package
+    # is available on both, so nothing is excluded.
+    profileBound =
+      lib.all
+        (
+          host:
+          let
+            stage = ../fixtures/profile/stages/personal;
+            manifest = lib.importJSON (stage + "/manifest.json");
+            c =
+              (host.extendModules {
+                modules = [
+                  {
+                    kirios.profile = {
+                      enable = true;
+                      users.kirios.stage = stage;
+                    };
+                  }
+                ];
+              }).config;
+            h = c.home-manager.users.kirios;
+            record = builtins.fromJSON c.environment.etc."kirios/profiles/kirios.json".text;
+            names = map lib.getName h.home.packages;
+          in
+          builtins.elem "ripgrep" names
+          && builtins.elem "jq" names
+          &&
+            builtins.attrNames (
+              lib.filterAttrs (
+                n: _: lib.hasPrefix ".config/nvim/" n || lib.hasPrefix ".config/git/" n
+              ) h.home.file
+            ) == [
+              ".config/git/config"
+              ".config/nvim/init.lua"
+            ]
+          &&
+            record == {
+              schemaVersion = 1;
+              user = "kirios";
+              name = "personal";
+              inherit (manifest) contentSha256 revision;
+              packages = [
+                "jq"
+                "ripgrep"
+              ];
+              excludedPackages = [ ];
+              targets = [
+                ".config/git/config"
+                ".config/nvim/init.lua"
+              ];
+            }
+          && c.environment.etc."kirios/profiles/kirios.json".mode == "0444"
+          && builtins.isString (builtins.unsafeDiscardStringContext c.system.build.toplevel.drvPath)
+        )
+        [
+          hosts.vm-test
+          hosts.arm-vm
+        ];
+    profileCatalogueAvailable =
+      let
+        catalogue = lib.importJSON ../../contracts/profile-catalogue.json;
+      in
+      lib.all
+        (
+          system:
+          let
+            set = self.inputs.nixpkgs.legacyPackages.${system};
+          in
+          lib.all (
+            attribute: set ? ${attribute} && lib.meta.availableOn set.stdenv.hostPlatform set.${attribute}
+          ) (builtins.attrValues catalogue.packages)
+        )
+        [
+          "x86_64-linux"
+          "aarch64-linux"
+        ];
+    profileRequiresEnable = rejected hosts.vm-test {
+      kirios.profile.users.kirios.stage = ../fixtures/profile/stages/personal;
+    } "kirios.profile.users is set but kirios.profile.enable is false.";
+    profileHostileStagesRejected =
+      let
+        refused =
+          name: rules:
+          rejected hosts.vm-test {
+            kirios.profile = {
+              enable = true;
+              users.kirios.stage = ../fixtures/profile/hostile-stages + "/${name}";
+            };
+          } "KiriOS profile for kirios refused: ${lib.concatStringsSep "; " rules}.";
+        files = [
+          "files are allowed, present and match their hashes"
+          "targets are unique and not nested"
+        ];
+      in
+      refused "reserved-target" files
+      && refused "tampered-file" files
+      && refused "unknown-package" [ "packages are catalogued and unique" ]
+      && refused "extra-field" [ "manifest has exactly the v1 fields" ];
+    profileUnknownUserRejected = rejected hosts.vm-test {
+      kirios.profile = {
+        enable = true;
+        users.nobody-here.stage = ../fixtures/profile/stages/personal;
+      };
+    } "KiriOS profile for nobody-here refused: user is a normal local user.";
     armSafeDefaults =
       !hosts.arm-vm.config.programs.steam.enable
       && !(builtins.elem "nvidia" hosts.arm-vm.config.services.xserver.videoDrivers)

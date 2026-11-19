@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "name": "personal",
+  "packages": ["ripgrep", "jq", "tree"],
+  "files": [
+    { "source": "files/nvim/init.lua", "target": ".config/nvim/init.lua" },
+    { "source": "files/gitconfig", "target": ".config/git/config" },
+    { "source": "files/tmux.conf", "target": ".config/tmux/tmux.conf" }
+  ]
+}
