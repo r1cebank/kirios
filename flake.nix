@@ -137,6 +137,19 @@
             pkgs = nixpkgs.legacyPackages.${system};
           };
         }
+        // nixpkgs.lib.optionalAttrs (system == "aarch64-linux") {
+          # Developer media for a Parallels Desktop VM; see docs/implementation/parallels-arm.md.
+          parallels-dev-iso =
+            (nixpkgs.lib.nixosSystem {
+              modules = [
+                { nixpkgs.hostPlatform = system; }
+                (import ./installer/parallels {
+                  target = self.nixosConfigurations.parallels-arm.config.system.build.toplevel;
+                  sourceTree = self.outPath;
+                })
+              ];
+            }).config.system.build.isoImage;
+        }
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
           desktop-iso = (mkInstallerFor system true).config.system.build.isoImage;
         }
@@ -158,6 +171,7 @@
         arm-vm-desktop = (mkHost "arm-vm" "aarch64-linux").extendModules {
           modules = [ { kirios.desktop.enable = true; } ];
         };
+        parallels-arm = mkHost "parallels-arm" "aarch64-linux";
         xps = mkHost "xps" "x86_64-linux";
         thinkstation = mkHost "thinkstation" "x86_64-linux";
       }
