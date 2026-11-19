@@ -1,17 +1,17 @@
 # Ordered Implementation Backlog
 
-Date: 2026-11-15. M0 and M1-01 through M1-07 passed for the fixed disposable VM fixtures. Native ARM64 console installation, installed boots/repair and failure/interruption qualification now pass, with complete x86 regression. M2-01/M2-02 now also pass native x86 desktop, password greeter, offline apps and session/TTY/reboot recovery. M2-03 now passes native x86 Kiri Shell rendering, offline launcher, lock and session/service recovery. M2-04 now passes shared tokens, mutable preferences, live reload and exact-byte persistence. M2-05 now passes offline Welcome, local diagnostics and first-use persistence. The fresh-ISO M2 gate now passes for the fixed x86 VM MVP; M3 onward are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
+Date: 2026-11-15. M0 and M1-01 through M1-07 passed for the fixed disposable VM fixtures. Native ARM64 console installation, installed boots/repair and failure/interruption qualification now pass, with complete x86 regression. M2-01/M2-02 now also pass native x86 desktop, password greeter, offline apps and session/TTY/reboot recovery. M2-03 now passes native x86 Kiri Shell rendering, offline launcher, lock and session/service recovery. M2-04 now passes shared tokens, mutable preferences, live reload and exact-byte persistence. M2-05 now passes offline Welcome, local diagnostics and first-use persistence. The fresh-ISO M2 gate now passes for the fixed x86 VM MVP. M3-01 passed on 2026-11-19; M3-02 onward are not started. IDs refer to [the original roadmap](../15-delivery-roadmap.md); substeps below elaborate those tickets. Check an item only after its acceptance evidence is linked from a report.
 
-## Next: accept ADR 0026, then M3-02
+## Next: M3-02 profile fetch, status and dry-run
 
-M3-01, 2026-11-19: the restricted manifest, `kirictl profile` and the Home
-Manager adapter are implemented and pass evaluation, Rust, contract and native
-x86 VM tests ([report](../../tests/reports/2026-11-19-m3-01-profile.md),
-[runbook](profile.md)). [ADR 0026](../adr/0026-restricted-personal-profile.md)
-needs user acceptance before the roadmap item is checked. M3-02 then adds Git
-fetch, status and dry-run that produce a stage, with conflict-safe backups.
+M3-01 passed on 2026-11-19: the restricted manifest, `kirictl profile` and the
+Home Manager adapter pass evaluation, Rust, contract and native x86 VM tests
+([report](../../tests/reports/2026-11-19-m3-01-profile.md),
+[runbook](profile.md)), and [ADR 0026](../adr/0026-restricted-personal-profile.md)
+is accepted. M3-02 adds Git fetch, status and dry-run that produce a stage,
+with conflict-safe backups.
 
-## Earlier: M3-01 restricted personal-profile contract
+## Earlier: desktop and M2
 
 Desktop update, 2026-11-19: the Quiet and Studio experiences are built
 ([experience report](../../tests/reports/2026-11-16-desktop-experience.md)) and the
@@ -22,7 +22,7 @@ Today, and persisting the experience choice.
 
 [Fresh-ISO desktop acceptance](../../tests/reports/2026-11-14-m2-desktop-iso.md) now passes actual offline installation, detached desktop/audio/session/TTY/reboot/previous-generation recovery, both-architecture checks and console safety regressions. The [completed plan](desktop-iso.md) and [ADR 0023](../adr/0023-fixed-desktop-installation-media.md) preserve the separate console profiles.
 
-Begin M3-01 by refining the restricted manifest and integrated Home Manager adapter under [personal-profile integration](../18-personal-profile-integration.md). Specify ownership, allowlisted packages/dotfiles, dry-run output and hostile-path rejection before implementing sync. Do not import arbitrary cloned Nix or hooks. Visual direction selection and one measured animation prototype can proceed under the [desktop design plan](desktop-design.md); broader widgets remain staged.
+Visual direction selection and one measured animation prototype can proceed under the [desktop design plan](desktop-design.md); broader widgets remain staged.
 
 The user accepted [ADR 0011](../adr/0011-supported-stable-release-maintenance.md): retain pinned upstream NixOS 26.05, maintain updates and qualify successor stable releases before support expires. No vendor migration is planned. M1-02 source HTTPS was corrected and actual-ISO acceptance passed. M1-03 native validation and actual-ISO consent/failure/no-write acceptance passed. M1-04 passed [native and actual-ISO layout acceptance](../../tests/reports/2026-11-08-m1-04-acceptance.md); physical/general targets stay disabled. [The maintenance policy](maintenance-model.md) replaces the prior provider-selection prerequisite.
 

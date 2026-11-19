@@ -1,6 +1,6 @@
 # ADR 0026: Restricted personal profiles through a validated stage
 
-Date: 2026-11-19. Status: proposed; awaiting user acceptance. Tested in the
+Date: 2026-11-19. Status: accepted by the user on 2026-11-19. Tested in the
 fixed x86 VM; see the [M3-01 report](../../tests/reports/2026-11-19-m3-01-profile.md). Refines [personal-profile integration](../18-personal-profile-integration.md).
 
 ## Context
