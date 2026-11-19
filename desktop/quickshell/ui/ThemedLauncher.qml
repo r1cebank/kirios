@@ -115,6 +115,10 @@ PanelWindow {
         }
     }
     Timer { id: hide; interval: Theme.motionMs + 40; onTriggered: launcher.shown = launcher.want }
+    OutsideClose {
+        open: launcher.want
+        onDismissed: launcher.shell.launcherOpen = false
+    }
 
     visible: shown
     anchors.top: true
@@ -125,7 +129,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "kirios-launcher"
-    WlrLayershell.keyboardFocus: want ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: want ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     color: "transparent"
 
     Rectangle {
@@ -195,7 +199,7 @@ PanelWindow {
                     required property string modelData
                     readonly property bool on: launcher.category === modelData
                     width: 160; height: 40
-                    color: on ? Theme.text : catArea.containsMouse ? Theme.highlight : "transparent"
+                    color: on ? Theme.accent : catArea.containsMouse ? Theme.highlight : "transparent"
                     Text { x: 12; height: 40; verticalAlignment: Text.AlignVCenter; text: cat.modelData; color: cat.on ? Theme.panel : Theme.text; font.family: Theme.font; font.pixelSize: 13 }
                     Text {
                         anchors { right: parent.right; rightMargin: 12 }
@@ -234,7 +238,7 @@ PanelWindow {
                         required property int index
                         readonly property bool on: launcher.current === index
                         width: Math.floor(flick.width / 4); height: 80
-                        color: on ? Theme.text : cellArea.containsMouse ? Theme.highlight : "transparent"
+                        color: on ? Theme.accent : cellArea.containsMouse ? Theme.highlight : "transparent"
                         onOnChanged: if (on) launcher.reveal(y, height)
                         Glyph { x: 12; y: 10; name: launcher.glyphOf(cell.modelData); size: 18; color: cell.on ? Theme.panel : Theme.text }
                         Text { anchors { right: parent.right; rightMargin: 10 } y: 10; text: String(cell.index + 1).padStart(2, "0"); color: cell.on ? Theme.panel : Theme.muted; font.family: launcher.mono; font.pixelSize: 11 }

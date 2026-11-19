@@ -25,6 +25,10 @@ PanelWindow {
         else if (row.session === "motion") Experience.reducedMotion = value;
         else Preferences.set(row.field, value);
     }
+    OutsideClose {
+        open: panel.shell.appearanceOpen && !Theme.classic
+        onDismissed: panel.shell.appearanceOpen = false
+    }
     onRevealedChanged: if (revealed && Theme.studio && Theme.motionMs > 0) sweep.restart()
 
     visible: shell.appearanceShown && !Theme.classic
@@ -35,7 +39,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "kirios-controls"
-    WlrLayershell.keyboardFocus: shell.appearanceOpen && !Theme.classic ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: shell.appearanceOpen && !Theme.classic ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     color: "transparent"
 
     Rectangle {
@@ -85,10 +89,21 @@ PanelWindow {
                                 required property var modelData
                                 readonly property bool on: panel.current(qrow.modelData) === modelData
                                 width: 72; height: 40
-                                color: on ? Theme.text : qcellArea.containsMouse ? Theme.highlight : "transparent"
+                                color: on ? Theme.accent : qcellArea.containsMouse ? Theme.highlight : "transparent"
                                 Behavior on color { ColorAnimation { duration: Theme.motionMs } }
                                 Rectangle { width: 1; height: parent.height; color: Theme.border; opacity: 0.15 }
-                                Text { anchors.centerIn: parent; text: String(qcell.modelData); color: qcell.on ? Theme.panel : Theme.text; font.family: Theme.font; font.pixelSize: 12 }
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Rectangle {
+                                        visible: qrow.modelData.field === "accent"
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 8; height: 8
+                                        color: visible ? Theme.palette.accents[qcell.modelData] : "transparent"
+                                        border.color: Theme.panel; border.width: qcell.on ? 1 : 0
+                                    }
+                                    Text { text: String(qcell.modelData); color: qcell.on ? Theme.panel : Theme.text; font.family: Theme.font; font.pixelSize: 12 }
+                                }
                                 MouseArea { id: qcellArea; anchors.fill: parent; hoverEnabled: true; onClicked: panel.choose(qrow.modelData, qcell.modelData) }
                             }
                         }

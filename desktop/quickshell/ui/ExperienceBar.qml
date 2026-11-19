@@ -44,7 +44,7 @@ Scope {
                             readonly property int n: index + 1
                             readonly property bool on: bar.isActive(n)
                             width: 40; height: 40
-                            color: on ? Theme.text : cellArea.containsMouse ? Theme.highlight : "transparent"
+                            color: on ? Theme.accent : cellArea.containsMouse ? Theme.highlight : "transparent"
                             Behavior on color { ColorAnimation { duration: Theme.motionMs } }
                             Text { anchors.centerIn: parent; text: cell.n; color: cell.on ? Theme.panel : Theme.text; font.family: bar.mono; font.pixelSize: 13 }
                             Rectangle { visible: bar.occupied(cell.n); x: 31; y: 31; width: 4; height: 4; color: cell.on ? Theme.panel : Theme.text }
@@ -75,7 +75,7 @@ Scope {
                             readonly property bool on: (modelData.action === "controls" && bar.shell.appearanceOpen) || (modelData.action === "alerts" && bar.shell.notificationsOpen)
                             readonly property bool hot: itemArea.containsMouse && modelData.action !== ""
                             width: modelData.width; height: 40
-                            color: on || hot ? Theme.text : "transparent"
+                            color: on ? Theme.accent : hot ? Theme.text : "transparent"
                             Rectangle { width: 1; height: parent.height; color: Theme.border; opacity: 0.15 }
                             Text {
                                 anchors.centerIn: parent

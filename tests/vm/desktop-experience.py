@@ -342,6 +342,15 @@ try:
         machine.sleep(2)
         machine.screenshot("0" + str(number) + "-" + name + "-controls")
         close_controls()
+        # A click on empty desktop closes the controls as Escape does.
+        open_controls()
+        machine.sleep(1)
+        click(1200, 700)
+        wait_appearance("(.open | not)")
+        wait_experience("(.appearanceMapped | not)")
+        # The click-catching surface is destroyed with the popup. Hyprland may
+        # list it a little longer while it fades, with no owning client (pid -1).
+        machine.wait_until_succeeds(app("hyprctl -j layers | jq -e '[.[][][][]? | objects | select(.namespace? == \"kirios-dismiss\" and .pid > 0)] | length == 0'"), timeout=15)
         measurements[name] = measure(pid)
         assert shell_pid() == pid
 
@@ -407,6 +416,12 @@ try:
     machine.sleep(1)
     machine.screenshot("05b-studio-launcher-search")
     machine.send_key("esc")
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx false", timeout=30)
+    # The dock pad reopens it and a click on empty desktop closes it.
+    click(526, 752)
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx true", timeout=30)
+    machine.sleep(1)
+    click(1200, 500)
     machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx false", timeout=30)
     dock = json.loads(machine.succeed(app("quickshell --config kirios ipc call dock state")))
     assert dock["pinned"] == ["foot", "thunar", "firefox"] and dock["running"] == [], dock
@@ -590,6 +605,12 @@ try:
     machine.wait_until_succeeds(app("hyprctl -j clients | jq -e '[.[] | select(.workspace.id == 4)] | length == 0'"), timeout=30)
     click(60, 20)
     machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 1'"), timeout=15)
+    # A click outside Quiet's launcher, here on the tiled terminal, closes it.
+    machine.send_key("meta_l-spc")
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx true", timeout=30)
+    machine.sleep(1)
+    click(300, 700)
+    machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx false", timeout=30)
     machine.send_key("meta_l-spc")
     machine.wait_until_succeeds(app("quickshell --config kirios ipc call launcher isOpen") + " | grep -qx true", timeout=30)
     machine.sleep(2)
@@ -608,7 +629,8 @@ try:
     machine.screenshot("11-quiet-notifications")
     click(1100, 780)
     wait_notifications(".count == 0")
-    machine.send_key("esc")
+    # A click outside the list closes it.
+    click(300, 700)
     wait_notifications("(.open | not)")
     # Quiet's media card pauses the same player; stopping the player empties it.
     click(140, 20)
@@ -650,6 +672,24 @@ try:
     open_controls()
     # Keyboard focus reaches a freshly mapped overlay a moment after it opens.
     machine.sleep(1)
+    close_controls()
+
+    # Quiet follows the saved accent: the active workspace cell, the selected
+    # control cell and the focused window's border. This runs after the
+    # unchanged-preferences check because it saves a preference.
+    quiet = tokens["experiences"]["quiet"]["accents"]
+    wait_pixel(44, 4, quiet["blue"])
+    machine.succeed(app("hyprctl getoption general:col.active_border") + " | grep -qi " + quiet["blue"].lstrip("#"))
+    open_controls()
+    machine.sleep(1)
+    click(1172, 100)
+    wait_appearance(".preferences.accent == \"teal\"")
+    wait_pixel(44, 4, quiet["teal"])
+    wait_pixel(1140, 84, quiet["teal"])
+    machine.wait_until_succeeds(app("hyprctl getoption general:col.active_border") + " | grep -qi " + quiet["teal"].lstrip("#"), timeout=15)
+    machine.screenshot("23-quiet-teal-accent")
+    click(1100, 100)
+    wait_appearance(".preferences.accent == \"blue\"")
     close_controls()
 
 except Exception:
@@ -697,6 +737,8 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "a task added from the CLI appears in the shell through the file watcher; a shell-like title runs nothing",
         "Studio's lane keyframe and Quiet's agenda row complete tasks by pointer; tasks survive a shell restart",
         "the panel button and Escape open and close the controls in every experience",
+        "a click outside closes the controls in every experience, the Studio and Quiet launchers and Quiet's notification list",
+        "Quiet's active workspace, selected control and focused-window border follow the saved accent",
         "the overlay surface stays mapped during the closing transition and unmaps afterwards",
         "rapidly reversed Studio transitions leave logical state and mapped surface consistent, and the panel still closes",
         "reduced motion gives an immediate alternative inside Studio",

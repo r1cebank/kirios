@@ -88,7 +88,7 @@ ShellRoot {
         const motion = !Experience.reducedMotion;
         if (Experience.name === "quiet")
             return ["keyword general:gaps_in 4", "keyword general:gaps_out 8", "keyword general:border_size 2",
-                "keyword general:col.active_border rgba(141c24ff)", "keyword general:col.inactive_border rgba(141c2433)",
+                quietBorder(), "keyword general:col.inactive_border rgba(141c2433)",
                 "keyword decoration:rounding 0", "keyword bezier kiriquiet,0.2,0,0,1",
                 "keyword animation windows,1,1.4,kiriquiet,slide", "keyword animation workspaces,1,1.6,kiriquiet,slide",
                 "keyword animation fade,1,1.4,kiriquiet", "keyword animations:enabled " + (motion ? "true" : "false")].join(" ; ");
@@ -98,6 +98,12 @@ ShellRoot {
             "keyword animation windows,1,3.8,kiristudio,popin 82%", "keyword animation workspaces,1,3.8,kiristudio,slide",
             "keyword animation fade,1,3,kiristudio", "keyword animation border,1,3,kiristudio",
             "keyword animations:enabled " + (motion ? "true" : "false")].join(" ; ");
+    }
+    // Built from the token file and the saved preference, not from Theme's
+    // dependent bindings, for the same reason as above. Hex digits only.
+    function quietBorder() {
+        const hex = String(Theme.tokens.experiences.quiet.accents[Preferences.value.accent] || Theme.tokens.experiences.quiet.text);
+        return "keyword general:col.active_border rgba(" + hex.replace(/[^0-9a-fA-F]/g, "").slice(0, 6) + "ff)";
     }
     function applyCompositor() {
         if (Experience.name === "classic")
@@ -136,6 +142,10 @@ ShellRoot {
         target: Experience
         function onNameChanged() { root.applyCompositor(); root.applyTerminal(); pointerApply.restart(); }
         function onReducedMotionChanged() { if (Experience.name !== "classic") root.applyCompositor(); }
+    }
+    Connections {
+        target: Preferences
+        function onValueChanged() { if (Experience.name === "quiet") root.applyCompositor(); }
     }
 
     ExperienceBar { shell: root }
@@ -308,6 +318,10 @@ ShellRoot {
         }
     }
 
+    OutsideClose {
+        open: root.appearanceOpen && Theme.classic
+        onDismissed: root.appearanceOpen = false
+    }
     PanelWindow {
         visible: root.appearanceShown && Theme.classic
         anchors.top: true
@@ -317,7 +331,7 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "kirios-appearance"
-        WlrLayershell.keyboardFocus: root.appearanceOpen && Theme.classic ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.appearanceOpen && Theme.classic ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         color: "transparent"
         Rectangle {
             anchors.fill: parent
@@ -409,6 +423,10 @@ ShellRoot {
         }
     }
 
+    OutsideClose {
+        open: root.launcherOpen && Theme.classic
+        onDismissed: root.launcherOpen = false
+    }
     PanelWindow {
         id: launcher
         visible: root.launcherOpen && Theme.classic
@@ -419,7 +437,7 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "kirios-launcher"
-        WlrLayershell.keyboardFocus: root.launcherOpen && Theme.classic ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.launcherOpen && Theme.classic ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         color: "transparent"
 
         onVisibleChanged: {

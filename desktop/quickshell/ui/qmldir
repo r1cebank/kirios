@@ -14,3 +14,4 @@ Notifications 1.0 Notifications.qml
 MediaWidget 1.0 MediaWidget.qml
 SessionLock 1.0 SessionLock.qml
 TodayWidget 1.0 TodayWidget.qml
+OutsideClose 1.0 OutsideClose.qml

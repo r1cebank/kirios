@@ -111,6 +111,10 @@ Scope {
             }
         }
         Timer { id: hide; interval: Theme.motionMs + 40; onTriggered: panel.shown = panel.want }
+        OutsideClose {
+            open: panel.want
+            onDismissed: center.shell.notificationsOpen = false
+        }
         visible: shown
         anchors { top: true; right: true; bottom: Theme.quiet }
         margins { top: Theme.studio ? 60 : 40; right: Theme.studio ? 12 : 0 }
@@ -119,7 +123,7 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "kirios-notifications"
-        WlrLayershell.keyboardFocus: want ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: want ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         color: "transparent"
 
         Rectangle {
