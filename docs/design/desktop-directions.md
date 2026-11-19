@@ -9,7 +9,19 @@ evidence of the working development shell, not this concept. Follow the
 [brand contract](../19-brand-and-naming.md).
 
 A [second interactive pass](prototypes/quiet-studio-v2/README.md) (2026-11-16)
-redraws both experiences from scratch for comparison. Neither pass is approved.
+redraws both experiences from scratch for comparison.
+
+**Built, 2026-11-16 to 2026-11-19.** The user chose the second pass, and both
+experiences now run in Kiri Shell as session-only modes beside classic. The bar,
+dock, controls, mode transition, launchers, notifications, MPRIS media, Today
+widget with the [task store](../implementation/tasks.md), the
+[shell-drawn lock](../adr/0024-shell-drawn-session-lock.md), terminal palettes
+and pointer themes are built. The
+[experience report](../../tests/reports/2026-11-16-desktop-experience.md)
+records the VM evidence and what remains unverified. The Performance Center
+waits on the M5 backend. Today has no calendar source. The experience choice
+is not persisted. The table below records the earlier first-pass candidates;
+where it differs from the second pass, the built shell follows the second pass.
 
 ## Two coherent experiences
 

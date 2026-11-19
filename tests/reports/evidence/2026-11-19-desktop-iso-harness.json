@@ -1,0 +1,612 @@
+{
+  "schemaVersion": 1,
+  "passed": true,
+  "system": "x86_64-linux",
+  "freshIsoInstallationTested": true,
+  "sharedHostStore": false,
+  "installedTestAgent": false,
+  "credentialsExported": false,
+  "secureBootSupported": false,
+  "isoSha256": "c1fb76ac5ab9f115be9acdfa650ad32d980ff6bed426f0de4f4d81e193a3548a",
+  "firmwareSha256": "1416200fad6e631b239ec33d64f9cc2f728141925208d8c26acdd9b4571f4908",
+  "boots": {
+    "offline-install": {
+      "isoAttached": true,
+      "networkAttached": false,
+      "qemuArgv": [
+        "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+        "-machine",
+        "q35,accel=kvm,dump-guest-core=off",
+        "-cpu",
+        "host",
+        "-m",
+        "4096",
+        "-smp",
+        "4",
+        "-qmp",
+        "unix:qmp,server=on,wait=off",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-serial",
+        "unix:serial,server=on,wait=off",
+        "-no-reboot",
+        "-vga",
+        "virtio",
+        "-device",
+        "intel-hda",
+        "-device",
+        "hda-duplex,audiodev=kirios_audio",
+        "-audiodev",
+        "driver=none,id=kirios_audio",
+        "-nic",
+        "none",
+        "-drive",
+        "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+        "-drive",
+        "if=pflash,format=raw,unit=1,file=vars.fd",
+        "-device",
+        "virtio-scsi-pci,id=scsi0",
+        "-drive",
+        "if=none,id=disk0,format=raw,file=target.raw",
+        "-device",
+        "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+        "-drive",
+        "if=none,id=disk1,format=raw,file=sentinel.raw",
+        "-device",
+        "virtio-scsi-pci,id=cdscsi",
+        "-drive",
+        "if=none,id=iso,format=raw,media=cdrom,readonly=on,file=/nix/store/ic86dzsv8cv34s239nwrkzm3j6znhcz5-kirios-desktop-installer-x86_64.iso/iso/kirios-desktop-installer-x86_64.iso",
+        "-device",
+        "scsi-cd,bus=cdscsi.0,drive=iso,bootindex=1"
+      ]
+    },
+    "first-boot": {
+      "isoAttached": false,
+      "networkAttached": false,
+      "qemuArgv": [
+        "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+        "-machine",
+        "q35,accel=kvm,dump-guest-core=off",
+        "-cpu",
+        "host",
+        "-m",
+        "4096",
+        "-smp",
+        "4",
+        "-qmp",
+        "unix:qmp,server=on,wait=off",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-serial",
+        "unix:serial,server=on,wait=off",
+        "-no-reboot",
+        "-vga",
+        "virtio",
+        "-device",
+        "intel-hda",
+        "-device",
+        "hda-duplex,audiodev=kirios_audio",
+        "-audiodev",
+        "driver=none,id=kirios_audio",
+        "-nic",
+        "none",
+        "-drive",
+        "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+        "-drive",
+        "if=pflash,format=raw,unit=1,file=vars.fd",
+        "-device",
+        "virtio-scsi-pci,id=scsi0",
+        "-drive",
+        "if=none,id=disk0,format=raw,file=target.raw",
+        "-device",
+        "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+        "-drive",
+        "if=none,id=disk1,format=raw,file=sentinel.raw",
+        "-boot",
+        "order=c"
+      ]
+    },
+    "offline-reboot": {
+      "isoAttached": false,
+      "networkAttached": false,
+      "qemuArgv": [
+        "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+        "-machine",
+        "q35,accel=kvm,dump-guest-core=off",
+        "-cpu",
+        "host",
+        "-m",
+        "4096",
+        "-smp",
+        "4",
+        "-qmp",
+        "unix:qmp,server=on,wait=off",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-serial",
+        "unix:serial,server=on,wait=off",
+        "-no-reboot",
+        "-vga",
+        "virtio",
+        "-device",
+        "intel-hda",
+        "-device",
+        "hda-duplex,audiodev=kirios_audio",
+        "-audiodev",
+        "driver=none,id=kirios_audio",
+        "-nic",
+        "none",
+        "-drive",
+        "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+        "-drive",
+        "if=pflash,format=raw,unit=1,file=vars.fd",
+        "-device",
+        "virtio-scsi-pci,id=scsi0",
+        "-drive",
+        "if=none,id=disk0,format=raw,file=target.raw",
+        "-device",
+        "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+        "-drive",
+        "if=none,id=disk1,format=raw,file=sentinel.raw",
+        "-boot",
+        "order=c"
+      ]
+    },
+    "previous-generation": {
+      "isoAttached": false,
+      "networkAttached": false,
+      "qemuArgv": [
+        "/nix/store/kanckc6ljipqzjsrvj4aqaf87a4rhswr-qemu-host-cpu-only-for-vm-tests-10.2.4/bin/qemu-system-x86_64",
+        "-machine",
+        "q35,accel=kvm,dump-guest-core=off",
+        "-cpu",
+        "host",
+        "-m",
+        "4096",
+        "-smp",
+        "4",
+        "-qmp",
+        "unix:qmp,server=on,wait=off",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-serial",
+        "unix:serial,server=on,wait=off",
+        "-no-reboot",
+        "-vga",
+        "virtio",
+        "-device",
+        "intel-hda",
+        "-device",
+        "hda-duplex,audiodev=kirios_audio",
+        "-audiodev",
+        "driver=none,id=kirios_audio",
+        "-nic",
+        "none",
+        "-drive",
+        "if=pflash,format=raw,unit=0,readonly=on,file=/nix/store/p3g2538ajl2w03vnf4nbvcm3yrdb3f5v-OVMF-202602-fd/FV/OVMF_CODE.fd",
+        "-drive",
+        "if=pflash,format=raw,unit=1,file=vars.fd",
+        "-device",
+        "virtio-scsi-pci,id=scsi0",
+        "-drive",
+        "if=none,id=disk0,format=raw,file=target.raw",
+        "-device",
+        "scsi-hd,bus=scsi0.0,drive=disk0,scsi-id=0,serial=KIRIOS_TARGET_01",
+        "-drive",
+        "if=none,id=disk1,format=raw,file=sentinel.raw",
+        "-boot",
+        "order=c"
+      ]
+    }
+  },
+  "sessions": {
+    "first-login": {
+      "compositorPid": 1348,
+      "passwordGreeter": true,
+      "status": {
+        "schemaVersion": 1,
+        "ok": true,
+        "requestId": "req-1617-18e94bf2efefedd1",
+        "data": {
+          "system": "x86_64-linux",
+          "nixosRelease": "26.05",
+          "kernelRelease": "6.18.60",
+          "currentSystem": "/nix/store/kdw9vv8baj8hw76qw6jks7a54igdk9il-nixos-system-kirios-vm-kirios-installed",
+          "uefi": true,
+          "secureBoot": "unavailable",
+          "network": "offline",
+          "graphicalSession": "active",
+          "shell": "active",
+          "audio": "active",
+          "preferences": "user"
+        },
+        "warnings": []
+      },
+      "x11BellAdapterAbsent": true,
+      "virtualAudioPlaybackPassed": true
+    },
+    "after-logout": {
+      "compositorPid": 3023,
+      "passwordGreeter": true,
+      "status": {
+        "schemaVersion": 1,
+        "ok": true,
+        "requestId": "req-3262-18e94c08f9eb79ef",
+        "data": {
+          "system": "x86_64-linux",
+          "nixosRelease": "26.05",
+          "kernelRelease": "6.18.60",
+          "currentSystem": "/nix/store/kdw9vv8baj8hw76qw6jks7a54igdk9il-nixos-system-kirios-vm-kirios-installed",
+          "uefi": true,
+          "secureBoot": "unavailable",
+          "network": "offline",
+          "graphicalSession": "active",
+          "shell": "active",
+          "audio": "active",
+          "preferences": "user"
+        },
+        "warnings": []
+      },
+      "x11BellAdapterAbsent": true,
+      "virtualAudioPlaybackPassed": true
+    },
+    "after-compositor-failure": {
+      "compositorPid": 3698,
+      "passwordGreeter": true,
+      "status": {
+        "schemaVersion": 1,
+        "ok": true,
+        "requestId": "req-3933-18e94c0b8c29d1c9",
+        "data": {
+          "system": "x86_64-linux",
+          "nixosRelease": "26.05",
+          "kernelRelease": "6.18.60",
+          "currentSystem": "/nix/store/kdw9vv8baj8hw76qw6jks7a54igdk9il-nixos-system-kirios-vm-kirios-installed",
+          "uefi": true,
+          "secureBoot": "unavailable",
+          "network": "offline",
+          "graphicalSession": "active",
+          "shell": "active",
+          "audio": "active",
+          "preferences": "user"
+        },
+        "warnings": []
+      },
+      "x11BellAdapterAbsent": true,
+      "virtualAudioPlaybackPassed": true
+    },
+    "after-detached-reboot": {
+      "compositorPid": 1223,
+      "passwordGreeter": true,
+      "status": {
+        "schemaVersion": 1,
+        "ok": true,
+        "requestId": "req-1484-18e94c152a367d84",
+        "data": {
+          "system": "x86_64-linux",
+          "nixosRelease": "26.05",
+          "kernelRelease": "6.18.60",
+          "currentSystem": "/nix/store/kdw9vv8baj8hw76qw6jks7a54igdk9il-nixos-system-kirios-vm-kirios-installed",
+          "uefi": true,
+          "secureBoot": "unavailable",
+          "network": "offline",
+          "graphicalSession": "active",
+          "shell": "active",
+          "audio": "active",
+          "preferences": "user"
+        },
+        "warnings": []
+      },
+      "x11BellAdapterAbsent": true,
+      "virtualAudioPlaybackPassed": true
+    },
+    "previous-generation": {
+      "compositorPid": 1226,
+      "passwordGreeter": true,
+      "status": {
+        "schemaVersion": 1,
+        "ok": true,
+        "requestId": "req-1497-18e94c1d20490bb9",
+        "data": {
+          "system": "x86_64-linux",
+          "nixosRelease": "26.05",
+          "kernelRelease": "6.18.60",
+          "currentSystem": "/nix/store/bm4vfdf1bc9ydzg9kzd22abq0qc7xaam-nixos-system-kirios-vm-kirios-initial-recovery",
+          "uefi": true,
+          "secureBoot": "unavailable",
+          "network": "offline",
+          "graphicalSession": "active",
+          "shell": "active",
+          "audio": "active",
+          "preferences": "user"
+        },
+        "warnings": []
+      },
+      "x11BellAdapterAbsent": true,
+      "virtualAudioPlaybackPassed": true
+    }
+  },
+  "offlineInstallationPassed": true,
+  "detachedRebootPassed": true,
+  "previousGenerationBootPassed": true,
+  "installedGenerations": {
+    "installed": {
+      "schemaVersion": 1,
+      "currentSystem": "/nix/store/kdw9vv8baj8hw76qw6jks7a54igdk9il-nixos-system-kirios-vm-kirios-installed",
+      "recoverySystem": "/nix/store/bm4vfdf1bc9ydzg9kzd22abq0qc7xaam-nixos-system-kirios-vm-kirios-initial-recovery",
+      "espUuid": "7289-285E",
+      "rootUuid": "138375de-fa7c-4c61-a88d-23cdbc9b9bd7",
+      "credentialsInStore": false,
+      "secureBootSupported": false
+    },
+    "initial-recovery": {
+      "schemaVersion": 1,
+      "currentSystem": "/nix/store/kdw9vv8baj8hw76qw6jks7a54igdk9il-nixos-system-kirios-vm-kirios-installed",
+      "recoverySystem": "/nix/store/bm4vfdf1bc9ydzg9kzd22abq0qc7xaam-nixos-system-kirios-vm-kirios-initial-recovery",
+      "espUuid": "7289-285E",
+      "rootUuid": "138375de-fa7c-4c61-a88d-23cdbc9b9bd7",
+      "credentialsInStore": false,
+      "secureBootSupported": false
+    }
+  },
+  "sentinelSha256Before": "e4164326cd7152d20ccd915f024c6b1af33a68d6571ef389d2626e744d160737",
+  "sourceMetadata": {
+    "developmentImage": true,
+    "inputs": {
+      "disko": "cedd626e11b635470fa6f9fdb8ad79b0075dd7f9",
+      "home-manager": "24f2190587513b9c2f73db112a17844ae912d965",
+      "nixpkgs": "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
+    },
+    "installedBootloader": "limine",
+    "installerStage": "M2-desktop-vm",
+    "liveBootloader": "upstream-grub-efi",
+    "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+    "nixpkgsFlakeSha256": "6c832fcff564a86f877666fef40918f91aec61367104e8634876446a685c26fc",
+    "schemaVersion": 1,
+    "secureBootSupported": false,
+    "sourceNarHash": "sha256-GXXAy1HeZeSi+qAs7yh1Zr5AYhIEyXOcyHpmY60RWH0=",
+    "system": "x86_64-linux"
+  },
+  "negativeCasesNoWrites": true,
+  "consoleProfileRefused": true,
+  "passwordHashAbsentFromInstallerLogs": true,
+  "completedJournal": [
+    {
+      "schemaVersion": 1,
+      "sequence": 1,
+      "stage": "request-started"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 2,
+      "stage": "failed",
+      "errorExit": 3
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 3,
+      "stage": "request-started"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 4,
+      "stage": "closures-verification-started"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 5,
+      "stage": "closures-verified"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 6,
+      "stage": "review-started",
+      "binding": {
+        "planSha256": "0607a1c55f070502573618db8e1a270e1eed863a8a2d30d3bbb39b98a3f39c3e",
+        "sourceNarHash": "sha256-GXXAy1HeZeSi+qAs7yh1Zr5AYhIEyXOcyHpmY60RWH0=",
+        "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+        "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+        "installScriptSha256": "a13b00cfcc2569384c39c43ba836096b73b138092a29448beb950105212e724a"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 7,
+      "stage": "failed",
+      "errorExit": 7
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 8,
+      "stage": "request-started"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 9,
+      "stage": "closures-verification-started"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 10,
+      "stage": "closures-verified"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 11,
+      "stage": "review-started",
+      "binding": {
+        "planSha256": "0607a1c55f070502573618db8e1a270e1eed863a8a2d30d3bbb39b98a3f39c3e",
+        "sourceNarHash": "sha256-GXXAy1HeZeSi+qAs7yh1Zr5AYhIEyXOcyHpmY60RWH0=",
+        "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+        "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+        "installScriptSha256": "a13b00cfcc2569384c39c43ba836096b73b138092a29448beb950105212e724a"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 12,
+      "stage": "failed",
+      "errorExit": 7
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 13,
+      "stage": "request-started"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 14,
+      "stage": "closures-verification-started"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 15,
+      "stage": "closures-verified"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 16,
+      "stage": "review-started",
+      "binding": {
+        "planSha256": "0607a1c55f070502573618db8e1a270e1eed863a8a2d30d3bbb39b98a3f39c3e",
+        "sourceNarHash": "sha256-GXXAy1HeZeSi+qAs7yh1Zr5AYhIEyXOcyHpmY60RWH0=",
+        "lockSha256": "9b0a26060b9d85b58a0665fc61b406027afaf740950ff44263b441a36310e9a6",
+        "formatScriptSha256": "13f1893bcfd91d40604dd85a558b9fa18ff64e290283104da10da641917e6127",
+        "installScriptSha256": "a13b00cfcc2569384c39c43ba836096b73b138092a29448beb950105212e724a"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 17,
+      "stage": "consent-verified"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 18,
+      "stage": "format-started"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 19,
+      "stage": "format-verified"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 20,
+      "stage": "install-started"
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 21,
+      "stage": "mounts-verified",
+      "filesystems": {
+        "espUuid": "7289-285E",
+        "rootUuid": "138375de-fa7c-4c61-a88d-23cdbc9b9bd7"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 22,
+      "stage": "recovery-install-started",
+      "filesystems": {
+        "espUuid": "7289-285E",
+        "rootUuid": "138375de-fa7c-4c61-a88d-23cdbc9b9bd7"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 23,
+      "stage": "recovery-installed",
+      "filesystems": {
+        "espUuid": "7289-285E",
+        "rootUuid": "138375de-fa7c-4c61-a88d-23cdbc9b9bd7"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 24,
+      "stage": "current-install-started",
+      "filesystems": {
+        "espUuid": "7289-285E",
+        "rootUuid": "138375de-fa7c-4c61-a88d-23cdbc9b9bd7"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 25,
+      "stage": "current-installed",
+      "filesystems": {
+        "espUuid": "7289-285E",
+        "rootUuid": "138375de-fa7c-4c61-a88d-23cdbc9b9bd7"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 26,
+      "stage": "credentials-started",
+      "filesystems": {
+        "espUuid": "7289-285E",
+        "rootUuid": "138375de-fa7c-4c61-a88d-23cdbc9b9bd7"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 27,
+      "stage": "credentials-installed",
+      "filesystems": {
+        "espUuid": "7289-285E",
+        "rootUuid": "138375de-fa7c-4c61-a88d-23cdbc9b9bd7"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 28,
+      "stage": "installation-verified",
+      "filesystems": {
+        "espUuid": "7289-285E",
+        "rootUuid": "138375de-fa7c-4c61-a88d-23cdbc9b9bd7"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "sequence": 29,
+      "stage": "completed"
+    }
+  ],
+  "browserTelemetryDisabledByPolicy": true,
+  "x11BellDisabledByConfiguration": true,
+  "passwordHashAbsentFromTargetStore": true,
+  "browserCheckpointUrls": [
+    "chrome://browser/content/blanktab.html",
+    "file:///home/kirios/Documents/kirios-offline.html"
+  ],
+  "browserFirstRunUrls": [
+    "chrome://browser/content/blanktab.html"
+  ],
+  "offlineApplicationClasses": [
+    "firefox",
+    "foot",
+    "thunar"
+  ],
+  "browserWindowTitles": [
+    "Mozilla Firefox",
+    "KiriOS offline page \u2014 Mozilla Firefox"
+  ],
+  "lastSessionUserManagerRestarted": true,
+  "audioJournalHasCrash": false,
+  "ttyRecoveryPassed": true,
+  "sentinelSha256After": "e4164326cd7152d20ccd915f024c6b1af33a68d6571ef389d2626e744d160737",
+  "preferenceAndReceiptHashes": [
+    "dd07d95f480f448a2f179cd9f31233f91c1677d7ba5696b93a3c8cb07180016a",
+    "37278ed39cf0b8f871955e09296d75192346f36aa1a92d56b98e9ddb6215d7f0"
+  ],
+  "credentialEchoDetected": false
+}

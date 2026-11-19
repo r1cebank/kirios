@@ -4,6 +4,13 @@ Date: 2026-11-15. M0 and M1-01 through M1-07 passed for the fixed disposable VM 
 
 ## Next: M3-01 restricted personal-profile contract
 
+Desktop update, 2026-11-19: the Quiet and Studio experiences are built
+([experience report](../../tests/reports/2026-11-16-desktop-experience.md)) and the
+fresh-ISO desktop install passes again on that source
+([regression run](../../tests/reports/2026-11-19-desktop-iso-regression.md)).
+Open desktop items: the Performance Center (M5 backend), a calendar source for
+Today, and persisting the experience choice.
+
 [Fresh-ISO desktop acceptance](../../tests/reports/2026-11-14-m2-desktop-iso.md) now passes actual offline installation, detached desktop/audio/session/TTY/reboot/previous-generation recovery, both-architecture checks and console safety regressions. The [completed plan](desktop-iso.md) and [ADR 0023](../adr/0023-fixed-desktop-installation-media.md) preserve the separate console profiles.
 
 Begin M3-01 by refining the restricted manifest and integrated Home Manager adapter under [personal-profile integration](../18-personal-profile-integration.md). Specify ownership, allowlisted packages/dotfiles, dry-run output and hostile-path rejection before implementing sync. Do not import arbitrary cloned Nix or hooks. Visual direction selection and one measured animation prototype can proceed under the [desktop design plan](desktop-design.md); broader widgets remain staged.
