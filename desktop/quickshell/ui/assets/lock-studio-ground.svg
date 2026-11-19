@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800">
+  <defs>
+    <radialGradient id="g" cx="640" cy="336" r="790" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#16343a"/>
+      <stop offset="0.62" stop-color="#0c1417"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="800" fill="url(#g)"/>
+</svg>

@@ -69,3 +69,27 @@ the [teal accent screenshot](screenshots/2026-11-19/popups/23-quiet-teal-accent.
   or button under it, as with a menu.
 - Not yet checked by hand on the Parallels ARM install.
 - The shell check's logout race is still there.
+
+## Follow-up: the lock entrance from the mock
+
+The Studio lock art is split into parts (`assets/lock-studio-*.svg`), so it can
+play the v2 mock's `.lock.anim` timeline:
+
+- everything fades in over 350 ms;
+- the tails fall 90 px over 800 ms;
+- the headband draws over 800 ms from 150 ms;
+- the ear pads pop from 30 % from 450 ms;
+- the tie drops 40 px from 500 ms;
+- the time and date fade in from 300 ms.
+
+It also gains the mock's radial glow, the magenta weekday, the ring around the
+password field and a single shake of the failure pill. Quiet's time is 240 px
+with two ink squares for the colon, laid out to the mock's measured boxes. Only
+the drawing fades; the lock surface is opaque from its first frame. Reduced
+motion starts at the final frame.
+
+`desktop-experience-vm` and `desktop-preferences-vm` passed. The settled frames
+are in [Studio](screenshots/2026-11-19/popups/16-studio-lock.png) and
+[Quiet](screenshots/2026-11-19/popups/19-quiet-lock.png). The test does not
+capture the frames between: the entrance timing was not checked by an
+assertion.
