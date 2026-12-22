@@ -29,6 +29,13 @@ QtObject {
         printErrors: false
         onFileChanged: store.refresh()
     }
+    // How a choice is named on screen: "Studio", "On", "Off".
+    function label(value) {
+        if (typeof value === "boolean")
+            return value ? "On" : "Off";
+        const name = String(value);
+        return name.charAt(0).toUpperCase() + name.slice(1);
+    }
     function refresh() {
         dirty = true;
         refreshTimer.restart();

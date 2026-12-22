@@ -134,15 +134,17 @@ machine.wait_until_succeeds(app("quickshell --config kirios ipc call appearance 
 machine.sleep(1)
 machine.screenshot("02-appearance-controls")
 expected = dict(defaults)
-for y, field, value in [
-    (218, "accent", "teal"),
-    (266, "wallpaper", "plain"),
-    (314, "clockVisible", False),
-    (362, "clockPosition", "left"),
-    (410, "panelPosition", "bottom"),
-    (458, "desktopLabelVisible", False),
+# Each row names every choice in 96-unit buttons, right-aligned: the last is
+# centred at x=858 and the one before it at x=754.
+for x, y, field, value in [
+    (754, 218, "accent", "teal"),
+    (858, 266, "wallpaper", "plain"),
+    (754, 314, "clockVisible", False),
+    (858, 362, "clockPosition", "left"),
+    (858, 410, "panelPosition", "bottom"),
+    (754, 458, "desktopLabelVisible", False),
 ]:
-    click(880, y)
+    click(x, y)
     expected[field] = value
     wait_preferences(expected)
 assert shell_pid() == initial_pid

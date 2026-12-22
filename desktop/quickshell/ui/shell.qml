@@ -395,47 +395,32 @@ ShellRoot {
                     model: [
                         { label: "Accent", field: "accent", values: ["blue", "teal", "amber"] },
                         { label: "Wallpaper", field: "wallpaper", values: ["geometry", "plain"] },
-                        { label: "Clock visible", field: "clockVisible", values: [true, false] },
+                        { label: "Clock visible", field: "clockVisible", values: [false, true] },
                         { label: "Clock position", field: "clockPosition", values: ["right", "left"] },
                         { label: "Panel position", field: "panelPosition", values: ["top", "bottom"] },
-                        { label: "Desktop label", field: "desktopLabelVisible", values: [true, false] }
+                        { label: "Desktop label", field: "desktopLabelVisible", values: [false, true] }
                     ]
-                    delegate: RowLayout {
-                        id: row
+                    delegate: OptionRow {
                         required property var modelData
-                        required property int index
-                        Layout.fillWidth: true
-                        opacity: root.appearanceRevealed || !Theme.studio ? 1 : 0
-                        transform: Translate {
-                            x: root.appearanceRevealed || !Theme.studio ? 0 : 34
-                            Behavior on x { NumberAnimation { duration: Theme.motionMs > 0 ? Theme.motionMs + row.index * 60 : 0; easing.type: Easing.OutCubic } }
-                        }
-                        Behavior on opacity { NumberAnimation { duration: Theme.motionMs > 0 ? Theme.motionMs + row.index * 60 : 0 } }
-                        Text { text: modelData.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
-                        Item { Layout.fillWidth: true }
-                        ShellButton {
-                            text: String(Preferences.value[modelData.field])
-                            enabled: !Preferences.busy && !(modelData.field === "accent" && Theme.accentFixed)
-                            onClicked: {
-                                const options = modelData.values;
-                                const index = options.indexOf(Preferences.value[modelData.field]);
-                                Preferences.set(modelData.field, options[(index + 1) % options.length]);
-                            }
-                        }
+                        label: modelData.label
+                        values: modelData.values
+                        current: Preferences.value[modelData.field]
+                        locked: Preferences.busy
+                        onChosen: value => Preferences.set(modelData.field, value)
                     }
                 }
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text { text: "Experience"; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
-                    Item { Layout.fillWidth: true }
-                    ShellButton { text: Experience.name; Accessible.name: "Experience: " + Experience.name; onClicked: root.switchExperience(Experience.names[(Experience.names.indexOf(Experience.name) + 1) % Experience.names.length]) }
+                OptionRow {
+                    label: "Experience"
+                    values: Experience.names
+                    current: Experience.name
+                    onChosen: value => root.switchExperience(value)
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text { text: "Reduced motion"; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
-                    Item { Layout.fillWidth: true }
-                    ShellButton { text: String(Experience.reducedMotion); Accessible.name: "Reduced motion: " + Experience.reducedMotion; onClicked: Experience.reducedMotion = !Experience.reducedMotion }
+                OptionRow {
+                    label: "Reduced motion"
+                    values: [false, true]
+                    current: Experience.reducedMotion
+                    onChosen: value => Experience.reducedMotion = value
                 }
                 Text {
                     Layout.fillWidth: true

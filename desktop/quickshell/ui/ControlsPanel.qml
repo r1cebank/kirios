@@ -5,7 +5,8 @@ import Quickshell.Wayland
 // The controls for Quiet and Studio. Every row is a setting that changes these
 // experiences: three saved choices, and reduced motion for the session. The
 // classic panel's clock, panel-position and label settings do not apply here. Quiet lays them out as a
-// grid of cells; Studio as editor lanes whose note block marks the value.
+// grid of cells; Studio as editor lanes. Both name every choice: a lane shows each
+// one as an outlined slot, and its solid note sits on the current one.
 PanelWindow {
     id: panel
     required property var shell
@@ -102,7 +103,7 @@ PanelWindow {
                                         color: visible ? Theme.palette.accents[qcell.modelData] : "transparent"
                                         border.color: Theme.panel; border.width: qcell.on ? 1 : 0
                                     }
-                                    Text { text: String(qcell.modelData); color: qcell.on ? Theme.panel : Theme.text; font.family: Theme.font; font.pixelSize: 12 }
+                                    Text { text: Preferences.label(qcell.modelData); color: qcell.on ? Theme.panel : Theme.text; font.family: Theme.font; font.pixelSize: 12 }
                                 }
                                 MouseArea { id: qcellArea; anchors.fill: parent; hoverEnabled: true; onClicked: panel.choose(qrow.modelData, qcell.modelData) }
                             }
@@ -159,6 +160,8 @@ PanelWindow {
                     readonly property int at: Math.max(0, modelData.values.indexOf(panel.current(modelData)))
                     readonly property color tone: [Theme.accent, Theme.signature, Theme.palette.accents.amber, Theme.palette.accents.blue][index % 4]
                     readonly property real trackWidth: sheet.width - lanes.head - lanes.out
+                    readonly property real slotWidth: trackWidth / count
+                    readonly property bool fixed: modelData.field === "accent" && Theme.accentFixed
                     width: sheet.width; height: 44
                     // Lanes arrive one after another when the panel opens.
                     opacity: panel.revealed ? 1 : 0
@@ -185,24 +188,49 @@ PanelWindow {
                                 color: Theme.border; opacity: 0.5
                             }
                         }
+                        // A setting this experience fixes says so instead of offering slots.
                         Rectangle {
+                            visible: lane.fixed
+                            x: 4; y: 9; width: lane.trackWidth - 8; height: 26; radius: 5
+                            color: Theme.background; border.color: Theme.border; border.width: 1
+                            Text { anchors.centerIn: parent; text: "Always teal in Studio"; color: Theme.muted; font.family: Theme.font; font.pixelSize: 12 }
+                        }
+                        Repeater {
+                            model: lane.fixed ? [] : lane.modelData.values
+                            delegate: Rectangle {
+                                id: slot
+                                required property var modelData
+                                required property int index
+                                x: lane.slotWidth * index + 4; y: 9
+                                width: lane.slotWidth - 8; height: 26; radius: 5
+                                color: slotArea.containsMouse ? Theme.highlight : Theme.surface
+                                border.color: slotArea.containsMouse ? lane.tone : Theme.border
+                                border.width: 1
+                                Text { anchors.centerIn: parent; text: Preferences.label(slot.modelData); color: Theme.text; font.family: Theme.font; font.pixelSize: 12 }
+                                MouseArea {
+                                    id: slotArea
+                                    // The whole lane height is clickable, not only the slot.
+                                    anchors { fill: parent; leftMargin: -4; rightMargin: -4; topMargin: -9; bottomMargin: -9 }
+                                    hoverEnabled: true
+                                    onClicked: panel.choose(lane.modelData, slot.modelData)
+                                }
+                            }
+                        }
+                        Rectangle {
+                            visible: !lane.fixed
                             y: 9; height: 26; radius: 5
-                            width: lane.trackWidth / lane.count
-                            x: lane.at * width
+                            width: lane.slotWidth - 8
+                            x: lane.at * lane.slotWidth + 4
                             color: lane.tone
                             opacity: panel.locked(lane.modelData) ? 0.45 : 1
                             Behavior on x { NumberAnimation { duration: Theme.motionMs; easing.type: Easing.OutBack } }
-                            Text { x: 8; height: 26; verticalAlignment: Text.AlignVCenter; text: String(panel.current(lane.modelData)); color: Theme.background; font.family: panel.mono; font.pixelSize: 11 }
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: mouse => panel.choose(lane.modelData, lane.modelData.values[Math.min(lane.count - 1, Math.floor(mouse.x / (lane.trackWidth / lane.count)))])
+                            Text { anchors.centerIn: parent; text: Preferences.label(panel.current(lane.modelData)); color: Theme.background; font.family: Theme.font; font.pixelSize: 12; font.bold: true }
                         }
                     }
                     Text {
                         x: sheet.width - lanes.out; width: lanes.out; height: 44
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        text: (lane.at + 1) + "/" + lane.count
+                        text: lane.fixed ? "Fixed" : (lane.at + 1) + "/" + lane.count
                         color: lane.tone; font.family: panel.mono; font.pixelSize: 12
                     }
                     Rectangle { x: sheet.width - lanes.out; width: 1; height: 44; color: Theme.border }
@@ -212,7 +240,7 @@ PanelWindow {
             Text {
                 x: 14; width: parent.width - 28; height: 40
                 verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                text: Preferences.error.length > 0 ? Preferences.error : "Click a lane to place its note. Studio keeps one accent. Esc closes."
+                text: Preferences.error.length > 0 ? Preferences.error : "Click a name to choose it. Reduced motion lasts for this session. Esc closes."
                 color: Theme.muted; font.family: Theme.font; font.pixelSize: 12
             }
         }

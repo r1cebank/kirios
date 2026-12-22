@@ -573,6 +573,42 @@ try:
     click(1244, 180)
     settled("studio")
     wait_pixel(300, 400, tokens["experiences"]["studio"]["terminal"]["background"])
+    # Every choice is on screen: the other experiences are outlined slots and
+    # the solid note is on Studio. Choosing one by name works for each setting.
+    studio = tokens["experiences"]["studio"]
+    machine.succeed(app("hyprctl dispatch movecursor 760 320"))
+    wait_pixel(866, 225, studio["surface"])
+    wait_pixel(982, 225, studio["surface"])
+    wait_pixel(1098, 225, studio["accents"]["amber"])
+    machine.screenshot("24-studio-options")
+    click(1117, 188)
+    wait_appearance(".preferences.wallpaper == \"plain\"")
+    click(943, 188)
+    wait_appearance(".preferences.wallpaper == \"geometry\"")
+    click(1117, 276)
+    wait_experience(".reducedMotion")
+    click(943, 276)
+    wait_experience("(.reducedMotion | not)")
+    # The accent is fixed in Studio, so its lane offers nothing to click.
+    click(1146, 144)
+    machine.sleep(1)
+    assert state()["preferences"]["accent"] == "blue"
+    # Classic is one click away, and its own panel names the way back.
+    click(914, 232)
+    settled("classic")
+    wait_appearance(".open")
+    machine.sleep(1)
+    machine.screenshot("25-classic-options")
+    click(754, 519)
+    settled("quiet")
+    click(1244, 180)
+    settled("studio")
+    click(914, 232)
+    settled("classic")
+    machine.sleep(1)
+    click(858, 519)
+    settled("studio")
+    machine.sleep(1)
     close_controls()
     # The shell-drawn lock (ADR 0024). Studio's bar button goes through logind,
     # the idle daemon and the lock helper; the shell draws, Hyprlock does not run.
@@ -801,6 +837,7 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "bar workspace cells switch real Hyprland workspaces by pointer",
         "Studio dock pads open the launcher and start Foot through UWSM; the rail reports running and focused",
         "a Studio lane and a Quiet cell change experience by pointer, through the mode transition",
+        "Studio and Classic controls name every choice; experience, wallpaper and reduced motion are chosen by name, and Studio's fixed accent is not clickable",
         "Studio arrangement launcher: pinned track, two-dimensional arrow keys, typed filter",
         "Quiet index launcher starts Thunar through UWSM from a typed query",
         "D-Bus notifications are received, shown as a toast and kept as history in both experiences",

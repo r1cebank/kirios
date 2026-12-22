@@ -3,6 +3,8 @@ import QtQuick.Controls
 
 Button {
     id: control
+    // The current choice in a group is filled with the accent.
+    property bool selected: false
     implicitHeight: 36
     implicitWidth: label.implicitWidth + 28
     hoverEnabled: true
@@ -13,13 +15,13 @@ Button {
         id: label
         text: control.text
         font: control.font
-        color: control.down ? Theme.background : Theme.text
+        color: control.down || control.selected ? Theme.background : Theme.text
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }
     background: Rectangle {
         radius: Theme.controlRadius
-        color: control.down ? Theme.accent : control.hovered ? Theme.highlight : Theme.surface
+        color: control.down || control.selected ? Theme.accent : control.hovered ? Theme.highlight : Theme.surface
         border.width: control.activeFocus ? 2 : 1
         border.color: control.activeFocus ? Theme.accent : Theme.border
     }
