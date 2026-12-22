@@ -26,9 +26,13 @@ Installed on 22 December at 15:21 UTC (system generation 6). The installed shell
 files contain this change, the shell restarted and loaded without errors, the
 saved Quiet choice was kept, and no system or user service had failed.
 
+The user then reported that Escape closes a quickly reopened launcher there. The
+VM was set to Studio at the time, and the shell logged no errors.
+
 ## Not tested
 
-- Reopening a popup by hand on the Parallels ARM64 VM, and a reboot of that VM.
+- Controls and notifications reopened by hand on the Parallels ARM64 VM, and a
+  reboot of that VM.
 - Quiet's shorter transition; it uses the same code.
 - How the transition looks when reopened: it restarts on a new surface, which
   may show a brief flicker.
