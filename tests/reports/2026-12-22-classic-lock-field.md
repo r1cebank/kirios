@@ -15,6 +15,22 @@ now checks the field's pixels before typing, then unlocks with the password
 In the ARM64 VM, over SSH, the saved experience from `e3a54cc` returned after a
 shell restart (Studio) and after SIGKILL (Quiet).
 
+## Lock entrance regression
+
+`e3a54cc` reset the Quiet/Studio lock animation with a chained assignment. The
+QML engine rejects it at run time ("not an lvalue"), so the lock appeared, and
+unlocked, without its entrance. It was found in the ARM64 VM's journal; the
+experience test did not look for that error. The values are now set one by one
+and the test fails on any QML script error in the shell journal.
+
+- With the stricter test and no fix it failed on that error, as intended (job
+  `053f9cb704184b2e9752adba564ca745`).
+- With the fix, the first run stopped earlier: Controls ignored Escape after
+  rapid open/close clicks (job `e78144b6a2fe422eb8587ed8a84ee0fb`). An
+  unchanged rerun passed (job `1aafeb8fe54042eab6ccde8453f7fac1`). The cause of
+  that intermittent failure is not known; reopening while the panel is still
+  closing may leave it without keyboard focus.
+
 ## Not tested
 
-- This fix, and an experience returning after a reboot, in the ARM64 VM.
+- Both fixes, and an experience returning after a reboot, in the ARM64 VM.

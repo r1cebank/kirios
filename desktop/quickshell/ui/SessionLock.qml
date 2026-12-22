@@ -103,7 +103,13 @@ Scope {
                     opacity: fade
                     Component.onCompleted: {
                         if (Theme.motionMs === 0) return;
-                        fade = mid = tails = band = pads = tie = 0;
+                        // One by one: the QML engine rejects a chained assignment here.
+                        stage.fade = 0;
+                        stage.mid = 0;
+                        stage.tails = 0;
+                        stage.band = 0;
+                        stage.pads = 0;
+                        stage.tie = 0;
                         entrance.start();
                     }
 

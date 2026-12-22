@@ -296,6 +296,8 @@ def check_journal():
     journal = machine.succeed(user("journalctl --user -b -u kirios-shell.service --no-pager -o cat"))
     assert "Failed to load configuration" not in journal
     assert "ReferenceError" not in journal and "TypeError" not in journal
+    script_errors = [line for line in journal.splitlines() if "scene" in line and "Error:" in line]
+    assert not script_errors, script_errors
 
 
 def diagnose():
