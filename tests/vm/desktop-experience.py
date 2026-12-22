@@ -587,7 +587,10 @@ try:
     machine.wait_until_succeeds(app("hyprctl -j locked | jq -e .locked"), timeout=30)
     assert not lock_state()["engaged"]
     machine.fail("test -e " + marker)
-    machine.sleep(1)
+    # The empty password field stays visible; nobody has typed yet.
+    machine.sleep(3)
+    wait_pixel(520, 420, tokens["highlight"])
+    machine.screenshot("18b-classic-lock")
     private_password()
     machine.wait_until_fails("pgrep -u kirios -x hyprlock", timeout=30)
 
@@ -786,6 +789,7 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "a wrong password keeps the lock and reports failure; the correct one unlocks through PAM",
         "SIGKILL of the shell while locked leaves the compositor locked; the restarted shell takes the lock back",
         "classic declines the lock and Hyprlock draws; the lock marker is removed on unlock",
+        "the classic lock shows its password field before anything is typed",
         "only the experience field is saved; the choice returns after a shell restart, a crash while locked, and a UEFI reboot with password login",
         "rapid choices save the last one; classic removes the field; a CLI change is followed live; an accent change keeps the experience",
         "no QML load, reference or type errors in shell journal",

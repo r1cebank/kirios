@@ -224,6 +224,8 @@ in
           monitor = "";
           size = "320, 60";
           position = "0, -20";
+          # Hyprlock hides an empty field by default, leaving no visible prompt.
+          fade_on_empty = false;
           placeholder_text = "Password";
           fail_text = "Authentication failed";
           inner_color = "rgba(${rgb tokens.highlight}ff)";

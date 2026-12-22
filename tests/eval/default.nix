@@ -83,6 +83,7 @@ let
           && !h.wayland.windowManager.hyprland.systemd.enable
           && h.wayland.windowManager.hyprland.package == null
           && h.services.hypridle.enable
+          && !h.programs.hyprlock.settings.input-field.fade_on_empty
           && h.services.hypridle.systemdTarget == "graphical-session.target"
           && h.programs.quickshell.enable
           && !h.programs.quickshell.systemd.enable
