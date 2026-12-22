@@ -20,9 +20,15 @@ On the x86 runner, from the working tree on top of `03bdb85`:
   typing in a reopened launcher), `desktop-shell-vm`, `desktop-preferences-vm`
   and `desktop-welcome-vm` (job `edf8c9704a33423e84429da6897670ea`).
 
+## Parallels ARM64 VM
+
+Installed on 22 December at 15:21 UTC (system generation 6). The installed shell
+files contain this change, the shell restarted and loaded without errors, the
+saved Quiet choice was kept, and no system or user service had failed.
+
 ## Not tested
 
-- The Parallels ARM64 VM.
+- Reopening a popup by hand on the Parallels ARM64 VM, and a reboot of that VM.
 - Quiet's shorter transition; it uses the same code.
 - How the transition looks when reopened: it restarts on a new surface, which
   may show a brief flicker.
