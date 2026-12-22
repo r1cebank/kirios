@@ -9,11 +9,13 @@ cleanup. This does not enable the desktop on the fixed M1 installer targets.
 ## Session experiences
 
 `quickshell --config kirios ipc call experience set quiet|studio|classic`, or the
-Experience row in the controls, selects a session experience. `classic` is the
+Experience row in the controls, selects an experience. `classic` is the
 default and the unchanged development style. `experience state` reports the
 name, reduced-motion flag, motion budget and whether the controls overlay is
-mapped; `dock state` reports pinned, running and focused desktop IDs. Selection
-is not saved. `launcher selected`, `notifications state`, `media state` and `tasks state` report
+mapped; `dock state` reports pinned, running and focused desktop IDs. The
+choice is saved as the `experience` preference and returns after a shell restart,
+logout or reboot ([ADR 0027](../adr/0027-saved-experience.md)); reduced motion
+lasts for the session. `launcher selected`, `notifications state`, `media state` and `tasks state` report
 the themed launcher, the notification history and the active MPRIS player.
 Kiri Shell now owns `org.freedesktop.Notifications`; do not enable a second
 notification daemon beside it. The shell changes Hyprland gaps, borders, rounding and animation

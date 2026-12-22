@@ -89,17 +89,23 @@ Scope {
                     // everything fades in over 350 ms; Studio's tails fall,
                     // the headband draws, the ear pads pop and the tie drops,
                     // and the time and date fade in from 300 ms. Reduced
-                    // motion and classic start at the final frame.
-                    readonly property bool animate: Theme.motionMs > 0
-                    property real fade: animate ? 0 : 1
-                    property real mid: animate ? 0 : 1
-                    property real tails: animate ? 0 : 1
-                    property real band: animate ? 0 : 1
-                    property real pads: animate ? 0 : 1
-                    property real tie: animate ? 0 : 1
+                    // motion and classic start at the final frame. So does a
+                    // lock restored after a crash: it appears before the saved
+                    // experience is read, so these must not be bindings that
+                    // would blank it again when the experience arrives.
+                    property real fade: 1
+                    property real mid: 1
+                    property real tails: 1
+                    property real band: 1
+                    property real pads: 1
+                    property real tie: 1
                     property real shake: 0
                     opacity: fade
-                    Component.onCompleted: if (animate) entrance.start()
+                    Component.onCompleted: {
+                        if (Theme.motionMs === 0) return;
+                        fade = mid = tails = band = pads = tie = 0;
+                        entrance.start();
+                    }
 
                     ParallelAnimation {
                         id: entrance
@@ -133,7 +139,7 @@ Scope {
                     }
                     Connections {
                         target: lock
-                        function onFailureChanged() { if (lock.failure.length > 0 && Theme.studio && stage.animate) shaking.restart(); }
+                        function onFailureChanged() { if (lock.failure.length > 0 && Theme.studio && Theme.motionMs > 0) shaking.restart(); }
                     }
 
                     // No pointer on the lock; it accepts the keyboard only.

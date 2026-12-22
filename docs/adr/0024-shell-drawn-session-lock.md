@@ -48,8 +48,9 @@ service that has the same default policy as `hyprlock`.
 ## Consequences
 
 - Two lockers exist. Which one draws depends on the session experience, and a
-  restored lock after a shell crash uses the shell's lock in the classic
-  palette, because the experience choice is session state and is lost.
+  restored lock after a shell crash uses the shell's lock, briefly in the classic
+  palette until the saved experience is read
+  ([ADR 0027](0027-saved-experience.md)).
 - `allow_session_lock_restore` lets any client of the same user take over a
   dead lock. That is the same trust boundary as today: a process running as
   the user inside the session can already start Hyprlock.

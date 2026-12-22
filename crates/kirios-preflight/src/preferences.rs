@@ -22,6 +22,18 @@ pub struct Preferences {
     clock_position: String,
     panel_position: String,
     desktop_label_visible: bool,
+    // Added after v1 shipped (ADR 0027). Absent means classic, and classic is
+    // written as absent, so documents that never chose another experience keep
+    // the original v1 form that earlier generations accept.
+    #[serde(default = "classic", skip_serializing_if = "is_classic")]
+    experience: String,
+}
+
+fn classic() -> String {
+    "classic".into()
+}
+fn is_classic(value: &str) -> bool {
+    value == "classic"
 }
 
 impl Default for Preferences {
@@ -40,7 +52,8 @@ impl Preferences {
             && ["blue", "teal", "amber"].contains(&value.accent.as_str())
             && ["geometry", "plain"].contains(&value.wallpaper.as_str())
             && ["left", "right"].contains(&value.clock_position.as_str())
-            && ["top", "bottom"].contains(&value.panel_position.as_str()))
+            && ["top", "bottom"].contains(&value.panel_position.as_str())
+            && ["classic", "quiet", "studio"].contains(&value.experience.as_str()))
         .then_some(value)
     }
 
@@ -53,6 +66,9 @@ impl Preferences {
             }
             "panelPosition" if ["top", "bottom"].contains(&value) => {
                 self.panel_position = value.into()
+            }
+            "experience" if ["classic", "quiet", "studio"].contains(&value) => {
+                self.experience = value.into()
             }
             "clockVisible" if ["true", "false"].contains(&value) => {
                 self.clock_visible = value == "true"

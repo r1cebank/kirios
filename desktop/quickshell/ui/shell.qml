@@ -65,18 +65,46 @@ ShellRoot {
         appearanceOpen = !appearanceOpen;
     }
 
-    // Changing experience plays the target's transition unless motion is
-    // reduced or the target is the unanimated classic style.
+    // The user's choice: show it now and save it. If saving fails the choice
+    // still holds for this session and the controls show the error.
     function switchExperience(name) {
         if (Experience.names.indexOf(name) < 0)
             return false;
-        if (name === Experience.name)
-            return true;
-        if (name === "classic" || Experience.reducedMotion)
+        showExperience(name, true);
+        Preferences.set("experience", name);
+        return true;
+    }
+    // Changing experience plays the target's transition unless motion is
+    // reduced or the target is the unanimated classic style.
+    function showExperience(name, animated) {
+        if (name === (wipe.running ? wipe.target : Experience.name))
+            return;
+        wipe.cancel();
+        if (!animated || name === "classic" || Experience.reducedMotion)
             Experience.set(name);
         else
             wipe.play(name);
-        return true;
+    }
+    // The saved choice is followed only when it changes, so an unrelated
+    // preference change cannot undo a session choice that failed to save.
+    // The first read, at login or after a shell restart, applies at once.
+    property string savedExperience: ""
+    Connections {
+        target: Preferences
+        function onSettled() {
+            const saved = Preferences.value.experience || "classic";
+            if (saved === root.savedExperience)
+                return;
+            const first = root.savedExperience === "";
+            root.savedExperience = saved;
+            root.showExperience(saved, !first);
+        }
+    }
+    // If the first read never finishes, classic still appears.
+    Timer {
+        interval: 2000
+        running: root.savedExperience === ""
+        onTriggered: root.savedExperience = "classic"
     }
 
     // Window gaps, borders, rounding and animation follow the experience.
@@ -278,7 +306,8 @@ ShellRoot {
             required property var modelData
             screen: modelData
             anchors { top: Preferences.value.panelPosition === "top"; bottom: Preferences.value.panelPosition === "bottom"; left: true; right: true }
-            visible: Theme.classic
+            // Not before the saved experience is known, or it would flash at login.
+            visible: Theme.classic && root.savedExperience !== ""
             implicitHeight: 60
             exclusiveZone: 60
             WlrLayershell.namespace: "kirios-panel"
@@ -407,7 +436,7 @@ ShellRoot {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: "Experience and motion apply to this session only." + (Theme.accentFixed ? " Studio uses one fixed accent." : "")
+                    text: "Reduced motion applies to this session only." + (Theme.accentFixed ? " Studio uses one fixed accent." : "")
                     wrapMode: Text.WordWrap
                     color: Theme.muted; font.family: Theme.font; font.pixelSize: 12
                 }

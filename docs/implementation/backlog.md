@@ -17,8 +17,9 @@ Desktop update, 2026-11-19: the Quiet and Studio experiences are built
 ([experience report](../../tests/reports/2026-11-16-desktop-experience.md)) and the
 fresh-ISO desktop install passes again on that source
 ([regression run](../../tests/reports/2026-11-19-desktop-iso-regression.md)).
-Open desktop items: the Performance Center (M5 backend), a calendar source for
-Today, and persisting the experience choice.
+The experience choice is saved since 2026-12-22
+([report](../../tests/reports/2026-12-22-saved-experience.md)). Open desktop items:
+the Performance Center (M5 backend) and a calendar source for Today.
 
 [Fresh-ISO desktop acceptance](../../tests/reports/2026-11-14-m2-desktop-iso.md) now passes actual offline installation, detached desktop/audio/session/TTY/reboot/previous-generation recovery, both-architecture checks and console safety regressions. The [completed plan](desktop-iso.md) and [ADR 0023](../adr/0023-fixed-desktop-installation-media.md) preserve the separate console profiles.
 

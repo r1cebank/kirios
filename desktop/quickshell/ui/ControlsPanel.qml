@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 
 // The controls for Quiet and Studio. Every row is a setting that changes these
-// experiences: two saved appearance preferences and two session choices. The
+// experiences: three saved choices, and reduced motion for the session. The
 // classic panel's clock, panel-position and label settings do not apply here. Quiet lays them out as a
 // grid of cells; Studio as editor lanes whose note block marks the value.
 PanelWindow {
@@ -114,7 +114,7 @@ PanelWindow {
             Text {
                 x: 12; width: parent.width - 24; height: 40
                 verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                text: Preferences.error.length > 0 ? Preferences.error : "Experience and motion last for this session. Esc closes."
+                text: Preferences.error.length > 0 ? Preferences.error : "Reduced motion lasts for this session. Esc closes."
                 color: Theme.muted; font.family: Theme.font; font.pixelSize: 12
             }
         }

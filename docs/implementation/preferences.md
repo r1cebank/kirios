@@ -17,6 +17,7 @@ Runtime state belongs to the logged-in user at `$XDG_CONFIG_HOME/kirios/preferen
 | `clockPosition` | `left`, `right` | Move clock within panel |
 | `panelPosition` | `top`, `bottom` | Move panel and compositor exclusion zone |
 | `desktopLabelVisible` | `true`, `false` | Show/hide wallpaper label and shortcut hint |
+| `experience` | `classic`, `quiet`, `studio` | Optional; absent means `classic`. Switch the whole desktop style ([ADR 0027](../adr/0027-saved-experience.md)) |
 
 Use the panel's **Appearance** button, click a setting to cycle its values, and close with the button or Escape. Saves apply immediately without rebuilding or restarting. Errors are displayed in the appearance window. These settings require no sudo, network or Git checkout.
 
@@ -30,6 +31,7 @@ kirictl preferences set accent teal --dry-run --json
 kirictl preferences set accent teal --json
 kirictl preferences set clockVisible false --json
 kirictl preferences set panelPosition bottom --json
+kirictl preferences set experience studio --json
 ```
 
 `get` reads only. `init` creates defaults only when missing; it preserves any existing file, including invalid/future documents. `set FIELD VALUE` changes one validated field in the latest valid document. `--dry-run` reports the proposed state with no filesystem writes. Flags may appear once each; unsupported arguments are rejected. Human output is formatted JSON; `--json` emits exactly one standard envelope on stdout and no raw diagnostics on stderr.

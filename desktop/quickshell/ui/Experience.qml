@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
 
-// Session-scoped experience selection. It is deliberately not persisted: the
-// strict v1 preferences document gains no field until a migration is designed.
+// The experience on screen. The saved choice lives in the user's preferences
+// (ADR 0027) and shell.qml applies it; reduced motion lasts for the session.
 QtObject {
     readonly property var names: ["classic", "quiet", "studio"]
     property string name: "classic"
@@ -12,8 +12,5 @@ QtObject {
             return false;
         name = value;
         return true;
-    }
-    function next() {
-        name = names[(names.indexOf(name) + 1) % names.length];
     }
 }

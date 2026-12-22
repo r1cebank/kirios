@@ -91,6 +91,16 @@ fn invalid_duplicate_future_and_large_documents_fall_back_without_data_loss() {
             )
             .into_bytes(),
     ];
+    for experience in ["\"neon\"", "null", "\"quiet\", \"experience\": \"studio\""] {
+        cases.push(
+            DEFAULTS
+                .replace(
+                    "\"clockVisible\": true",
+                    &format!("\"experience\": {experience}, \"clockVisible\": true"),
+                )
+                .into_bytes(),
+        );
+    }
     let mut large = original.to_vec();
     large.extend(vec![b' '; LIMIT as usize]);
     cases.push(large);
@@ -120,10 +130,31 @@ fn invalid_mutation_has_no_filesystem_side_effects() {
         ("clockVisible", "yes"),
         ("command", "sh"),
         ("panelPosition", "center"),
+        ("experience", "neon"),
     ] {
         assert_eq!(f.store().update(Some(pair), false).unwrap_err().exit, 2);
         assert!(!f.0.join("kirios").exists());
     }
+}
+
+#[test]
+fn experience_is_optional_and_classic_restores_the_original_document() {
+    let f = Fixture::new();
+    let store = f.store();
+    store.update(None, false).unwrap();
+    let original = fs::read(f.file()).unwrap();
+    assert!(!String::from_utf8_lossy(&original).contains("experience"));
+    assert_eq!(store.read().unwrap().preferences.experience, "classic");
+    store.update(Some(("experience", "studio")), false).unwrap();
+    store.update(Some(("accent", "teal")), false).unwrap();
+    let saved = store.read().unwrap();
+    assert_eq!(saved.source, "user");
+    assert_eq!(saved.preferences.experience, "studio");
+    store.update(Some(("accent", "blue")), false).unwrap();
+    store
+        .update(Some(("experience", "classic")), false)
+        .unwrap();
+    assert_eq!(fs::read(f.file()).unwrap(), original);
 }
 
 #[test]

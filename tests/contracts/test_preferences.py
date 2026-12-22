@@ -21,7 +21,7 @@ class PreferencesContracts(unittest.TestCase):
                 changed = copy.deepcopy(defaults)
                 changed[field] = value
                 validator.validate(changed)
-        for field, value in [('schemaVersion', 2), ('accent', '#ffffff'), ('wallpaper', '/tmp/image.svg'), ('clockVisible', 'true'), ('panelPosition', 'center'), ('unknown', 'ignored')]:
+        for field, value in [('schemaVersion', 2), ('accent', '#ffffff'), ('wallpaper', '/tmp/image.svg'), ('clockVisible', 'true'), ('panelPosition', 'center'), ('experience', 'neon'), ('experience', None), ('unknown', 'ignored')]:
             changed = copy.deepcopy(defaults)
             changed[field] = value
             with self.subTest(field=field):

@@ -19,6 +19,11 @@ PanelWindow {
         if (name === "studio") sweep.restart();
         else shutter.restart();
     }
+    function cancel() {
+        sweep.stop();
+        shutter.stop();
+        running = false;
+    }
     visible: running
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore

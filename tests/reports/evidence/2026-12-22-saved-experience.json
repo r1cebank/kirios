@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "passed": true,
+  "architecture": "x86_64-linux",
+  "instrumentedTestVm": true,
+  "freshIsoInstallationTested": false,
+  "clockTicksPerSecond": 100,
+  "renderer": "OpenGL renderer string: llvmpipe (LLVM 21.1.8, 256 bits)",
+  "resolution": "1280x800",
+  "measurements": {
+    "classic": {
+      "idleTicksPer6s": 0,
+      "activeTicks": 338,
+      "cycles": 6,
+      "rssKiB": 341768
+    },
+    "quiet": {
+      "idleTicksPer6s": 1,
+      "activeTicks": 377,
+      "cycles": 6,
+      "rssKiB": 397116
+    },
+    "studio": {
+      "idleTicksPer6s": 1,
+      "activeTicks": 654,
+      "cycles": 6,
+      "rssKiB": 431088
+    },
+    "studio-reduced-motion": {
+      "idleTicksPer6s": 1,
+      "activeTicks": 273,
+      "cycles": 6,
+      "rssKiB": 437784
+    }
+  },
+  "layerGeometry": {
+    "quiet": {
+      "kirios-background": [
+        0,
+        0,
+        1280,
+        800
+      ],
+      "kirios-today": [
+        120,
+        120,
+        400,
+        560
+      ],
+      "kirios-media": [
+        840,
+        120,
+        320,
+        200
+      ],
+      "kirios-dock": [
+        0,
+        0,
+        240,
+        800
+      ],
+      "kirios-bar": [
+        40,
+        0,
+        1240,
+        40
+      ]
+    },
+    "studio": {
+      "kirios-background": [
+        0,
+        0,
+        1280,
+        800
+      ],
+      "kirios-today": [
+        72,
+        120,
+        560,
+        500
+      ],
+      "kirios-media": [
+        816,
+        120,
+        392,
+        300
+      ],
+      "kirios-dock": [
+        444,
+        672,
+        392,
+        128
+      ],
+      "kirios-bar": [
+        0,
+        0,
+        1280,
+        56
+      ]
+    }
+  },
+  "tests": [
+    "a new user starts in classic with no motion; unknown names are refused",
+    "tiled windows settle inside each experience's safe area after launch and after a mode switch",
+    "the compositor pointer is the teal arrow in Studio and the ink arrow in Quiet, refreshed by the switch without the pointer leaving its surface; the terminal's block cursor takes each accent",
+    "Foot follows the experience: a running terminal turns light in Quiet and dark in Studio, and one opened in Quiet turns light",
+    "layer geometry: every surface inside the screen, widgets on one top line with equal side insets, no overlap, Quiet on the 40-unit grid, Studio dock centred and clear of the widgets",
+    "classic, Quiet and Studio render the real background, bar, dock and controls",
+    "each experience maps only its own layer surfaces and sets compositor rounding and animation",
+    "bar workspace cells switch real Hyprland workspaces by pointer",
+    "Studio dock pads open the launcher and start Foot through UWSM; the rail reports running and focused",
+    "a Studio lane and a Quiet cell change experience by pointer, through the mode transition",
+    "Studio arrangement launcher: pinned track, two-dimensional arrow keys, typed filter",
+    "Quiet index launcher starts Thunar through UWSM from a typed query",
+    "D-Bus notifications are received, shown as a toast and kept as history in both experiences",
+    "Delete dismisses the selected Studio note; Quiet's Clear all empties the list by pointer",
+    "media widget reads title, length and position from a real MPRIS player (mpv)",
+    "Studio's piano roll seeks and its round button pauses and resumes by pointer; Quiet's card pauses",
+    "stopping the player returns the widget to its no-player state",
+    "a task typed into Studio's Today widget is saved by kirictl as a private regular file",
+    "a task added from the CLI appears in the shell through the file watcher; a shell-like title runs nothing",
+    "Studio's lane keyframe and Quiet's agenda row complete tasks by pointer; tasks survive a shell restart",
+    "the panel button and Escape open and close the controls in every experience",
+    "a click outside closes the controls in every experience, the Studio and Quiet launchers and Quiet's notification list",
+    "Quiet's active workspace, selected control and focused-window border follow the saved accent",
+    "the overlay surface stays mapped during the closing transition and unmaps afterwards",
+    "rapidly reversed Studio transitions leave logical state and mapped surface consistent, and the panel still closes",
+    "reduced motion gives an immediate alternative inside Studio",
+    "Studio uses its fixed accent without changing the stored preference",
+    "Studio and Quiet lock through the shell-drawn session lock; Hyprlock does not run",
+    "a wrong password keeps the lock and reports failure; the correct one unlocks through PAM",
+    "SIGKILL of the shell while locked leaves the compositor locked; the restarted shell takes the lock back",
+    "classic declines the lock and Hyprlock draws; the lock marker is removed on unlock",
+    "only the experience field is saved; the choice returns after a shell restart, a crash while locked, and a UEFI reboot with password login",
+    "rapid choices save the last one; classic removes the field; a CLI change is followed live; an accent change keeps the experience",
+    "no QML load, reference or type errors in shell journal"
+  ],
+  "limitations": [
+    "CPU figures are process ticks under virtio/llvmpipe, not frame times; no GPU or high-refresh evidence",
+    "reduced motion is session-only; an unwritable or invalid preferences file was not exercised with an experience choice",
+    "screenshots are stills; transition smoothness and timing were not observed",
+    "Performance Center is not implemented; the Today widget has tasks but no calendar source",
+    "tasks: no reminders, recurrence or sync conflict handling were exercised",
+    "lock: suspend, several monitors, display hot-plug and the shell restart rate limit are not covered",
+    "media was exercised with one player; next, previous, several players and album art are not covered",
+    "notification actions, images and urgency are not handled; history is lost when the shell restarts",
+    "controls are pointer and Escape only; no Tab traversal inside the Quiet and Studio panels",
+    "ARM graphics unqualified"
+  ]
+}

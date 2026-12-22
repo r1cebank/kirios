@@ -10,7 +10,11 @@ QtObject {
     property string source: "defaults-missing"
     property string error: ""
     property bool dirty: false
-    readonly property bool busy: writer.running
+    // Changes made while a write runs wait here, in order.
+    property var queue: []
+    readonly property bool busy: writer.running || queue.length > 0
+    // The saved document was read and no newer read or write is outstanding.
+    signal settled()
     readonly property string configBase: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
     readonly property FileView defaultsFile: FileView {
         path: Qt.resolvedUrl("defaults.json")
@@ -46,12 +50,20 @@ QtObject {
             source = "defaults-unavailable";
             error = "Preferences could not be loaded. Safe defaults are active.";
         }
+        if (!busy && !dirty)
+            settled();
     }
     function set(field, value) {
-        if (writer.running)
+        queue = queue.concat([[field, String(value)]]);
+        writeNext();
+    }
+    function writeNext() {
+        if (writer.running || queue.length === 0)
             return;
-        writer.command = ["@kirictl@", "preferences", "set", field, String(value), "--json"];
+        const next = queue[0];
+        writer.command = ["@kirictl@", "preferences", "set", next[0], next[1], "--json"];
         writer.running = true;
+        queue = queue.slice(1);
     }
     readonly property Timer refreshTimer: Timer {
         interval: 80
@@ -83,6 +95,7 @@ QtObject {
         onExited: (exitCode, exitStatus) => {
             if (exitCode === 0)
                 store.refresh();
+            Qt.callLater(store.writeNext);
         }
     }
     Component.onCompleted: refresh()

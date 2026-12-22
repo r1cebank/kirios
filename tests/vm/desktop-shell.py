@@ -211,6 +211,7 @@ machine.screenshot("06-shell-restarted")
 # Hyprland's exec binding does not forward helper stderr to the journal. Use
 # the manager's actual transaction/cancellation events as the native contract.
 logout_cursor = machine.succeed(user("journalctl --user -b -n 1 --show-cursor --no-pager")).rsplit("-- cursor: ", 1)[1].strip()
+machine.succeed(user("touch $XDG_RUNTIME_DIR/kirios-test-slow-portal"))
 machine.succeed(user("systemctl --user restart --no-block xdg-desktop-portal.service"))
 machine.wait_until_succeeds(user("test \"$(systemctl --user show xdg-desktop-portal.service -p ActiveState --value)\" = activating"), timeout=10)
 machine.send_key("meta_l-shift-e")
@@ -224,6 +225,7 @@ logout_evidence = {
     "shutdownTargetReached": any("Reached target Shutdown graphical session units." in message for message in logout_messages),
     "returnedToGreeter": True,
 }
+machine.succeed("rm -f /run/user/1000/kirios-test-slow-portal")
 assert logout_evidence["conflictAttempts"] == 5, logout_evidence
 assert logout_evidence["portalStartCancelled"] and logout_evidence["shutdownTargetReached"], logout_evidence
 machine.wait_until_fails(user("systemctl --user is-active kirios-shell.service"), timeout=30)

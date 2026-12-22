@@ -85,7 +85,7 @@ def login():
 def shell_ready():
     try:
         machine.wait_for_unit("kirios-shell.service", user="kirios")
-        machine.wait_until_succeeds(app("hyprctl -j layers | jq -e '[.[][][][]? | objects | select(.namespace? == \"kirios-panel\")] | length == 1'"), timeout=45)
+        machine.wait_until_succeeds(app("hyprctl -j layers | jq -e '[.[][][][]? | objects | select(.namespace? == \"kirios-panel\" or .namespace? == \"kirios-bar\")] | length == 1'"), timeout=45)
         # A registered layer precedes its first rendered frame in llvmpipe.
         # Let the actual scene render before interaction or framebuffer capture.
         machine.sleep(2)
@@ -127,6 +127,10 @@ def settled(name):
     wait_experience(".name == " + json.dumps(name))
     current = name
     machine.sleep(2)
+
+
+def saved_preferences():
+    return json.loads(machine.succeed(user("cat ~/.config/kirios/preferences.json")))
 
 
 def set_experience(name):
@@ -288,6 +292,12 @@ def measure(pid, cycles=6):
     return {"idleTicksPer6s": idle, "activeTicks": cpu_ticks(pid) - start, "cycles": cycles, "rssKiB": rss_kib(pid)}
 
 
+def check_journal():
+    journal = machine.succeed(user("journalctl --user -b -u kirios-shell.service --no-pager -o cat"))
+    assert "Failed to load configuration" not in journal
+    assert "ReferenceError" not in journal and "TypeError" not in journal
+
+
 def diagnose():
     """Failure evidence in the build log: shell journal, layers and a framebuffer."""
     import base64
@@ -309,13 +319,14 @@ try:
     pid = shell_pid()
     ticks_per_second = int(machine.succeed("getconf CLK_TCK").strip())
 
-    # The unchanged development style remains the default; nothing is persisted.
+    # The unchanged development style remains the default for a new user.
     first = experience()
     assert first == {"name": "classic", "reducedMotion": False, "motionMs": 0, "appearanceMapped": False}, first
     assert machine.succeed(app("quickshell --config kirios ipc call experience set neon")).strip() == "false"
     assert experience()["name"] == "classic"
     tokens = json.loads(machine.succeed("cat /etc/xdg/kirios/tokens.json"))
-    saved = machine.succeed(user("sha256sum ~/.config/kirios/preferences.json 2>/dev/null || echo absent"))
+    saved = saved_preferences()
+    assert "experience" not in saved, saved
 
     measurements = {}
     layout = {}
@@ -557,7 +568,9 @@ try:
     machine.wait_until_succeeds(user("test \"$(systemctl --user show kirios-shell.service -p MainPID --value)\" != " + str(locked_pid) + " && systemctl --user is-active kirios-shell.service"), timeout=30)
     wait_lock(".engaged and .secure")
     machine.succeed(app("hyprctl -j locked | jq -e .locked"))
-    assert experience()["name"] == "classic"
+    # The restored lock takes the saved experience without unlocking.
+    wait_experience(".name == \"studio\"")
+    machine.succeed(app("hyprctl -j locked | jq -e .locked"))
     machine.sleep(3)
     machine.screenshot("18-lock-restored-after-crash")
     private_password()
@@ -567,6 +580,7 @@ try:
     machine.succeed("test -d /proc/" + str(session_pid))
 
     # Classic declines the lock, so the accepted Hyprlock path still draws.
+    set_experience("classic")
     # The driver's root channel has no login session of its own; lock them all.
     machine.succeed("loginctl lock-sessions")
     machine.wait_until_succeeds("pgrep -u kirios -x hyprlock", timeout=30)
@@ -660,23 +674,33 @@ try:
     machine.wait_until_succeeds(app("hyprctl -j activeworkspace | jq -e '.id == 1'"), timeout=15)
     set_experience("studio")
 
-    # Session-only state: preferences bytes are unchanged and a shell restart
-    # returns to the default experience without touching the compositor.
-    assert machine.succeed(user("sha256sum ~/.config/kirios/preferences.json 2>/dev/null || echo absent")) == saved
+    # Only the experience was saved, and a shell restart returns to it.
+    assert saved_preferences() == {**saved, "experience": "studio"}, saved_preferences()
     machine.succeed(user("systemctl --user restart kirios-shell.service"))
     shell_ready()
     assert shell_pid() != pid
-    assert experience()["name"] == "classic"
+    wait_experience(".name == \"studio\"")
+    assert layer_count("kirios-bar") == 1 and layer_count("kirios-panel") == 0
     machine.succeed("test -d /proc/" + str(session_pid))
-    set_experience("quiet")
+    # Rapid choices are saved in order and end on the last one.
+    for name in ["classic", "studio", "classic", "quiet"]:
+        machine.succeed(app("quickshell --config kirios ipc call experience set " + name))
+    settled("quiet")
+    assert experience()["name"] == "quiet"
+    assert saved_preferences()["experience"] == "quiet"
+    # Classic removes the field, restoring the original document.
+    set_experience("classic")
+    assert saved_preferences() == saved
+    # A change from the CLI is followed live.
+    machine.succeed(user("kirictl preferences set experience quiet --json"))
+    settled("quiet")
     open_controls()
     # Keyboard focus reaches a freshly mapped overlay a moment after it opens.
     machine.sleep(1)
     close_controls()
 
     # Quiet follows the saved accent: the active workspace cell, the selected
-    # control cell and the focused window's border. This runs after the
-    # unchanged-preferences check because it saves a preference.
+    # control cell and the focused window's border.
     quiet = tokens["experiences"]["quiet"]["accents"]
     wait_pixel(44, 4, quiet["blue"])
     machine.succeed(app("hyprctl getoption general:col.active_border") + " | grep -qi " + quiet["blue"].lstrip("#"))
@@ -691,14 +715,29 @@ try:
     click(1100, 100)
     wait_appearance(".preferences.accent == \"blue\"")
     close_controls()
+    # An accent change leaves the experience alone.
+    assert experience()["name"] == "quiet"
+
+    # The choice survives logout, a real UEFI reboot and a password login.
+    check_journal()
+    machine.send_key("meta_l-shift-e")
+    greeter(session_pid)
+    machine.reboot()
+    machine.wait_for_unit("home-manager-kirios.service")
+    greeter()
+    session_pid = login()
+    shell_ready()
+    wait_experience(".name == \"quiet\"")
+    machine.sleep(2)
+    assert layer_count("kirios-bar") == 1 and layer_count("kirios-panel") == 0
+    assert option("decoration:rounding")["int"] == 0
+    machine.screenshot("24-quiet-after-reboot")
 
 except Exception:
     diagnose()
     raise
 
-journal = machine.succeed(user("journalctl --user -b -u kirios-shell.service --no-pager -o cat"))
-assert "Failed to load configuration" not in journal
-assert "ReferenceError" not in journal and "TypeError" not in journal
+check_journal()
 machine.succeed(user("journalctl --user -b -u kirios-shell.service --no-pager -o cat > ~/shell-journal.txt"))
 machine.copy_from_machine("/home/kirios/shell-journal.txt")
 renderer = machine.succeed(app("sh -c 'glxinfo -B 2>/dev/null | grep -m1 \"OpenGL renderer\" || echo unknown'")).strip()
@@ -716,7 +755,7 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
     "measurements": measurements,
     "layerGeometry": layout,
     "tests": [
-        "default session experience is classic with no motion; unknown names are refused",
+        "a new user starts in classic with no motion; unknown names are refused",
         "tiled windows settle inside each experience's safe area after launch and after a mode switch",
         "the compositor pointer is the teal arrow in Studio and the ink arrow in Quiet, refreshed by the switch without the pointer leaving its surface; the terminal's block cursor takes each accent",
         "Foot follows the experience: a running terminal turns light in Quiet and dark in Studio, and one opened in Quiet turns light",
@@ -747,12 +786,13 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "a wrong password keeps the lock and reports failure; the correct one unlocks through PAM",
         "SIGKILL of the shell while locked leaves the compositor locked; the restarted shell takes the lock back",
         "classic declines the lock and Hyprlock draws; the lock marker is removed on unlock",
-        "preferences bytes are unchanged; shell restart returns to classic",
+        "only the experience field is saved; the choice returns after a shell restart, a crash while locked, and a UEFI reboot with password login",
+        "rapid choices save the last one; classic removes the field; a CLI change is followed live; an accent change keeps the experience",
         "no QML load, reference or type errors in shell journal",
     ],
     "limitations": [
         "CPU figures are process ticks under virtio/llvmpipe, not frame times; no GPU or high-refresh evidence",
-        "experience and reduced motion are session-only; no preferences migration exists",
+        "reduced motion is session-only; an unwritable or invalid preferences file was not exercised with an experience choice",
         "screenshots are stills; transition smoothness and timing were not observed",
         "Performance Center is not implemented; the Today widget has tasks but no calendar source",
         "tasks: no reminders, recurrence or sync conflict handling were exercised",

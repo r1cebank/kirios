@@ -47,6 +47,14 @@
     },
     "desktopLabelVisible": {
       "type": "boolean"
+    },
+    "experience": {
+      "description": "Optional; absent means classic.",
+      "enum": [
+        "classic",
+        "quiet",
+        "studio"
+      ]
     }
   }
 }
