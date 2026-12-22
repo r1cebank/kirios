@@ -31,6 +31,15 @@ and the test fails on any QML script error in the shell journal.
   that intermittent failure is not known; reopening while the panel is still
   closing may leave it without keyboard focus.
 
+## ARM64 VM
+
+`7dc244d` was built and installed in the Parallels VM. The active Hyprlock
+configuration has `fade_on_empty=false`. The Quiet lock then engaged with no
+script error in the shell journal, and the user reported that the checks passed.
+
 ## Not tested
 
-- Both fixes, and an experience returning after a reboot, in the ARM64 VM.
+- An experience returning after a reboot in the ARM64 VM: its journal shows no
+  reboot since the install. The x86 test covers a UEFI reboot.
+- The classic lock on screen in the ARM64 VM: its journal shows no Hyprlock run
+  since the install.
