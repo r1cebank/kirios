@@ -101,6 +101,8 @@ PanelWindow {
     onWantChanged: {
         if (want) {
             hide.stop();
+            // Map afresh when reopened while closing, to regain the keyboard.
+            shown = false;
             shown = true;
             field.text = "";
             selected = 0;

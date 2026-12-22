@@ -99,6 +99,8 @@ Scope {
         onWantChanged: {
             if (want) {
                 hide.stop();
+                // Map afresh when reopened while closing, to regain the keyboard.
+                shown = false;
                 shown = true;
                 center.now = Date.now();
                 center.toastWanted = false;

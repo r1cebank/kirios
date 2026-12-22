@@ -14,11 +14,14 @@ ShellRoot {
     readonly property int notificationCount: notifications.count
     // The overlay stays mapped while its closing transition runs; "revealed"
     // drives the transition one event-loop turn after the surface is shown.
+    // Reopening during that transition maps the surface afresh: Hyprland gives
+    // on-demand keyboard focus only on map, so a kept surface would ignore Escape.
     property bool appearanceShown: false
     property bool appearanceRevealed: false
     onAppearanceOpenChanged: {
         if (appearanceOpen) {
             appearanceHide.stop();
+            appearanceShown = false;
             appearanceShown = true;
             Qt.callLater(() => { root.appearanceRevealed = root.appearanceOpen; });
         } else {

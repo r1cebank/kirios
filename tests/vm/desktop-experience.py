@@ -2,6 +2,7 @@
 
 import json
 import shlex
+import time
 from pathlib import Path
 
 
@@ -392,6 +393,36 @@ try:
     click(*TARGETS["studio"]["controls"])
     click(*TARGETS["studio"]["controls"])
     consistent()
+
+    # A popup reopened while its closing transition still runs has the keyboard:
+    # Hyprland gives on-demand focus only when a surface is mapped.
+    open_controls()
+    machine.sleep(1)
+    machine.send_monitor_command("sendkey esc 20")
+    time.sleep(0.15)
+    machine.send_monitor_command("mouse_button 1")
+    machine.send_monitor_command("mouse_button 0")
+    machine.sleep(1)
+    wait_appearance(".open")
+    close_controls()
+    ipc = "quickshell --config kirios ipc call "
+    for popup in ["launcher", "notifications"]:
+        toggle = ipc + popup + " toggle"
+        machine.succeed(app(toggle))
+        machine.sleep(1)
+        machine.succeed(app("sh -c " + shlex.quote(toggle + "; " + toggle)))
+        machine.sleep(1)
+        if popup == "launcher":
+            machine.succeed(app(ipc + "launcher isOpen") + " | grep -qx true")
+            machine.send_chars("fire")
+            machine.wait_until_succeeds(app(ipc + "launcher selected") + " | grep -qx Firefox", timeout=15)
+            machine.send_key("esc")
+            machine.wait_until_succeeds(app(ipc + "launcher isOpen") + " | grep -qx false", timeout=15)
+        else:
+            assert notifications()["open"]
+            machine.send_key("esc")
+            wait_notifications("(.open | not)")
+    machine.sleep(1)
 
     # Reduced motion is an immediate alternative in the same experience.
     machine.succeed(app("quickshell --config kirios ipc call experience setReducedMotion true"))
@@ -785,6 +816,7 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "Quiet's active workspace, selected control and focused-window border follow the saved accent",
         "the overlay surface stays mapped during the closing transition and unmaps afterwards",
         "rapidly reversed Studio transitions leave logical state and mapped surface consistent, and the panel still closes",
+        "Controls, the launcher and notifications reopened during their closing transition take the keyboard",
         "reduced motion gives an immediate alternative inside Studio",
         "Studio uses its fixed accent without changing the stored preference",
         "Studio and Quiet lock through the shell-drawn session lock; Hyprlock does not run",

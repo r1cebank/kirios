@@ -27,9 +27,8 @@ and the test fails on any QML script error in the shell journal.
   `053f9cb704184b2e9752adba564ca745`).
 - With the fix, the first run stopped earlier: Controls ignored Escape after
   rapid open/close clicks (job `e78144b6a2fe422eb8587ed8a84ee0fb`). An
-  unchanged rerun passed (job `1aafeb8fe54042eab6ccde8453f7fac1`). The cause of
-  that intermittent failure is not known; reopening while the panel is still
-  closing may leave it without keyboard focus.
+  unchanged rerun passed (job `1aafeb8fe54042eab6ccde8453f7fac1`). The cause was
+  found later: see the [popup focus report](2026-12-22-popup-reopen-focus.md).
 
 ## ARM64 VM
 
