@@ -90,6 +90,7 @@ class ProfileContracts(unittest.TestCase):
             lambda h: h.pop('name'),
             lambda h: h.update(command='id'),
             lambda h: h['files'][0].update(target='../x'),
+            lambda h: h.update(secrets=[{'name': 'x', 'source': 'x.age', 'target': '.ssh/config'}]),
         ]:
             bad = copy.deepcopy(good)
             change(bad['hosts'][0])
@@ -130,9 +131,9 @@ class ProfileContracts(unittest.TestCase):
 
     def test_report_status_and_binding_shapes(self):
         stage = load(FIXTURES / 'stages/personal/manifest.json')
-        self.validator('report').validate({'valid': True, 'staged': True, 'profile': stage, 'problems': []})
+        self.validator('report').validate({'valid': True, 'staged': True, 'profile': stage, 'secrets': ['token'], 'problems': []})
         self.validator('report').validate({
-            'valid': False, 'staged': False, 'profile': None,
+            'valid': False, 'staged': False, 'profile': None, 'secrets': [],
             'problems': [{'code': 'E_PROFILE_TARGET_RESERVED', 'layer': None, 'host': 2, 'field': 'files', 'entry': 1}],
         })
         binding = {

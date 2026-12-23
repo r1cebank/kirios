@@ -756,3 +756,107 @@ fn sync_cli_fetches_previews_backs_up_and_stages() {
     assert_eq!(value["data"]["files"][0]["layer"], "private");
     let _ = std::fs::remove_dir_all(&path);
 }
+
+#[test]
+fn secrets_cli_round_trips_without_printing_plaintext() {
+    // Unlocking needs memory-backed storage, which only Linux offers here.
+    let memory = std::path::Path::new("/dev/shm");
+    let base = if memory.is_dir() {
+        memory.to_owned()
+    } else {
+        std::env::temp_dir()
+    };
+    let path = base.join(format!("kirios-cli-secrets-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&path);
+    let (remote, run_directory) = (path.join("remote"), path.join("run"));
+    std::fs::create_dir_all(&remote).unwrap();
+    std::fs::create_dir(&run_directory).unwrap();
+    let private = std::os::unix::fs::PermissionsExt::from_mode(0o700);
+    std::fs::set_permissions(&run_directory, private).unwrap();
+    let run = |args: &[&str], input: &str, status: i32| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_kirictl"))
+            .env("HOME", &path)
+            .env_remove("XDG_DATA_HOME")
+            .env("XDG_STATE_HOME", path.join("state"))
+            .env("XDG_RUNTIME_DIR", &run_directory)
+            .env("KIRIOS_PROFILE_BINDINGS", path.join("bindings"))
+            .args(args)
+            .arg("--json")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        use std::io::Write;
+        // The command may refuse before it reads anything.
+        let _ = child.stdin.take().unwrap().write_all(input.as_bytes());
+        let result = child.wait_with_output().unwrap();
+        let text = String::from_utf8(result.stdout).unwrap();
+        assert_eq!(result.status.code(), Some(status), "{args:?}: {text}");
+        assert!(result.stderr.is_empty() && !text.contains("canary"));
+        assert!(!text.contains("SECRET-KEY"));
+        serde_json::from_str::<serde_json::Value>(&text).unwrap()
+    };
+    let code = |value: &serde_json::Value| value["error"]["code"].as_str().unwrap().to_owned();
+    let encrypted = remote.join("token.age");
+    let destination = encrypted.to_str().unwrap();
+    let encrypt = ["secrets", "encrypt", destination];
+    assert_eq!(code(&run(&encrypt, "canary", 5)), "E_SECRETS_KEY_MISSING");
+    let value = run(&["secrets", "keygen"], "", 0);
+    assert!(
+        value["data"]["recipient"]
+            .as_str()
+            .unwrap()
+            .starts_with("age1")
+    );
+    assert_eq!(
+        code(&run(&["secrets", "keygen"], "", 8)),
+        "E_SECRETS_KEY_EXISTS"
+    );
+    assert_eq!(code(&run(&encrypt, "", 5)), "E_SECRETS_INPUT");
+    assert_eq!(run(&encrypt, "canary", 0)["data"]["recipients"], 1);
+    assert_eq!(code(&run(&encrypt, "canary", 8)), "E_SECRETS_DESTINATION");
+    assert_eq!(
+        code(&run(&["secrets", "status"], "", 5)),
+        "E_SYNC_UNCONFIGURED"
+    );
+
+    std::fs::write(
+        remote.join("kirios-profile.json"),
+        r#"{"schemaVersion":1,"name":"p","packages":[],"files":[],
+            "secrets":[{"name":"token","source":"token.age"}]}"#,
+    )
+    .unwrap();
+    for args in [
+        &["init", "--quiet", "--initial-branch=main", "."][..],
+        &["add", "--all"],
+        &["commit", "--quiet", "-m", "first"],
+    ] {
+        let status = Command::new(option_env!("KIRIOS_GIT").unwrap_or("/usr/bin/git"))
+            .args(["-c", "user.name=Test", "-c", "user.email=test@example.org"])
+            .args(["-c", "commit.gpgSign=false"])
+            .args(args)
+            .current_dir(&remote)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+    run(&["sync", "init", remote.to_str().unwrap()], "", 0);
+    let plan = run(&["sync", "plan"], "", 0);
+    assert_eq!(plan["data"]["secrets"][0]["name"], "token");
+    let status = run(&["secrets", "status"], "", 0);
+    assert_eq!(status["data"]["key"], "ready");
+    assert_eq!(status["data"]["secrets"][0]["state"], "locked");
+    if memory.is_dir() {
+        assert_eq!(run(&["secrets", "unlock"], "", 0)["data"]["changed"], true);
+        let secret = run_directory.join("kirios/secrets/token");
+        assert_eq!(std::fs::read(&secret).unwrap(), b"canary");
+        assert_eq!(run(&["secrets", "lock"], "", 0)["data"]["changed"], true);
+        assert!(!secret.exists());
+    } else {
+        let refused = run(&["secrets", "unlock"], "", 8);
+        assert_eq!(code(&refused), "E_SECRETS_RUNTIME");
+    }
+    let _ = std::fs::remove_dir_all(&path);
+}

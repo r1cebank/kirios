@@ -70,7 +70,10 @@ in
       fixtures + "/stages/layered"
     );
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
-    environment.systemPackages = [ pkgs.openssh ];
+    environment.systemPackages = [
+      pkgs.expect
+      pkgs.openssh
+    ];
     # This machine's store holds only its own closure.
     environment.etc.kirios-fixtures.source = fixtures;
     boot.loader.timeout = lib.mkForce 1;
@@ -88,6 +91,7 @@ in
   testScript = ''
     fixtures = "${fixtures}"
     schema_path = "${../../contracts/sync.schema.json}"
+    secrets_schema_path = "${../../contracts/secrets.schema.json}"
   ''
   + builtins.readFile ./sync.py;
 }

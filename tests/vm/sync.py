@@ -1,12 +1,15 @@
+import base64
 import json
 import secrets
 import shlex
 
 import jsonschema  # type: ignore
 
-# `fixtures` and `schema_path` are defined by sync.nix.
+# `fixtures`, `schema_path` and `secrets_schema_path` are defined by sync.nix.
 with open(schema_path) as handle:
     schema = json.load(handle)
+with open(secrets_schema_path) as handle:
+    secrets_schema = json.load(handle)
 
 HELIX = "/home/kirios/.config/helix/config.toml"
 TMUX = "/home/kirios/.config/tmux/tmux.conf"
@@ -36,6 +39,34 @@ def sync(arguments, shape, expect=0, code=None):
     if shape and value.get("data") is not None:
         jsonschema.Draft202012Validator({**schema, "$ref": f"#/$defs/{shape}"}).validate(value["data"])
     return value.get("data")
+
+
+def vault(arguments, expect=0, code=None, runtime=True):
+    prefix = "export XDG_RUNTIME_DIR=/run/user/1000; " if runtime else ""
+    status, output = machine.execute(as_user(f"{prefix}kirictl secrets {arguments}"))
+    assert status == expect, (arguments, status, output)
+    value = json.loads(output)
+    if code:
+        assert value["error"]["code"] == code, value
+    data = value.get("data")
+    if data is not None:
+        reference = f"#/$defs/{arguments.split()[0]}"
+        jsonschema.Draft202012Validator({**secrets_schema, "$ref": reference}).validate(data)
+    return data
+
+
+def typed(command, prompts):
+    """Run a command on a terminal and type the test passphrase at each prompt."""
+    script = f"set timeout 60\nspawn sh -c {{{command}}}\n"
+    for prompt in prompts:
+        # Rules on one line would be read as a single pattern.
+        script += (
+            f'expect {{\n "{prompt}" {{ send "{passphrase}\\r" }}\n'
+            " timeout { exit 90 }\n eof { exit 91 }\n}\n"
+        )
+    script += "expect eof\nexit [lindex [wait] 3]\n"
+    encoded = base64.b64encode(script.encode()).decode()
+    return user(f"echo {encoded} | base64 -d > ~/typed.exp && expect ~/typed.exp; s=$?; rm ~/typed.exp; exit $s")
 
 
 def files(plan):
@@ -76,6 +107,7 @@ server.wait_for_unit("sshd.service")
 base = machine.succeed("readlink -f /run/current-system").strip()
 
 password = secrets.token_hex(16)
+passphrase = secrets.token_hex(16)
 server.succeed(
     "git config --global user.name Test && git config --global user.email test@example.org",
     "git config --global --add safe.directory '*'",
@@ -216,6 +248,79 @@ with subtest("a private repository and this machine's additions are laid over th
     plan = sync("plan", "plan")
     assert plan["upToDate"] and plan["conflicts"] == 0, plan
     assert sync("status", "status")["applied"]["host"] == "kirios-vm"
+
+with subtest("encrypted secrets are unlocked for this login only"):
+    machine.succeed("loginctl enable-linger kirios")
+    machine.wait_for_unit("user@1000.service")
+    # The secret is made inside the VM and never appears in a command.
+    machine.succeed("(umask 077; head -c 24 /dev/urandom | base64 > /run/canary); chown kirios /run/canary")
+    key = vault("keygen --json")
+    assert not key["protected"] and machine.succeed(f"stat -c '%U %a' {key['path']}").split() == ["kirios", "600"]
+    vault("encrypt /home/kirios/token.age --json < /run/canary")
+    encrypted = machine.succeed("base64 -w0 /home/kirios/token.age").strip()
+    with open(f"{fixtures}/private/kirios-profile.json") as handle:
+        source = json.load(handle)
+    source["secrets"] = [{"name": "token", "source": "token.age"}]
+    source = base64.b64encode(json.dumps(source).encode()).decode()
+    server.succeed(
+        "rm -rf /tmp/work && git clone -q /srv/git/private.git /tmp/work",
+        f"echo {encrypted} | base64 -d > /tmp/work/token.age",
+        f"echo {source} | base64 -d > /tmp/work/kirios-profile.json",
+        "git -C /tmp/work add --all && git -C /tmp/work commit -q -m secrets",
+        "git -C /tmp/work push -q origin HEAD:main && chown -R git:git /srv/git/private.git",
+    )
+    plan = sync("pull", "pull")["plan"]
+    assert plan["secrets"] == [{"name": "token", "layer": "private"}] and plan["upToDate"], plan
+    locked = [{"name": "token", "layer": "private", "state": "locked"}]
+    assert vault("status --json")["secrets"] == locked
+    # Outside a login session there is nowhere safe to put it.
+    vault("unlock --json", 8, "E_SECRETS_RUNTIME", runtime=False)
+    directory = vault("unlock --json")["directory"]
+    assert directory == "/run/user/1000/kirios/secrets"
+    machine.succeed(f"cmp /run/canary {directory}/token")
+    assert machine.succeed(f"stat -c '%U %a' {directory}/token").split() == ["kirios", "400"]
+    assert machine.succeed(f"stat -f -c %T {directory}").strip() == "tmpfs"
+    machine.fail(f"su -s /bin/sh nobody -c 'cat {directory}/token'")
+    assert vault("status --json")["secrets"][0]["state"] == "unlocked"
+
+with subtest("another key unlocks nothing and leaks nothing"):
+    assert vault("lock --json")["changed"]
+    machine.fail(f"test -e {directory}")
+    user(f"mv {key['path']} ~/kept-key")
+    vault("unlock --json", 5, "E_SECRETS_KEY_MISSING")
+    vault("keygen --json")
+    failed = vault("unlock --json", 5, "E_SECRETS_DECRYPT")
+    assert failed["failed"] == ["token"] and not failed["changed"], failed
+    machine.fail(f"test -e {directory}")
+    user(f"mv ~/kept-key {key['path']}")
+    assert vault("unlock --json")["changed"]
+    # Neither the secret nor its encrypted form reaches a stage, and the
+    # plaintext is nowhere on disk or in the journal.
+    sync("stage /tmp/with-secrets", None)
+    machine.fail("grep -r -e token -e age-encryption -e 'AGE ENCRYPTED' /tmp/with-secrets")
+    machine.succeed("journalctl --sync")
+    machine.fail("grep -raqF -f /run/canary /tmp /home /etc /var")
+    machine.fail("journalctl --no-pager | grep -qF -f /run/canary")
+    machine.fail(f"grep -raqF -e AGE-SECRET-KEY- /tmp /etc /var {STATE}")
+
+with subtest("a key can be protected with a passphrase"):
+    data = "XDG_DATA_HOME=/home/kirios/protected"
+    typed(f"{data} kirictl secrets keygen --passphrase --json", ["Enter passphrase", "Confirm passphrase"])
+    machine.fail("grep -q AGE-SECRET-KEY- /home/kirios/protected/kirios/age-key.txt")
+    assert json.loads(user(f"{data} kirictl secrets status --json"))["data"]["key"] == "protected"
+    typed(f"{data} kirictl secrets encrypt /home/kirios/other.age --json < /run/canary", ["Enter passphrase"])
+    machine.succeed("grep -q 'AGE ENCRYPTED' /home/kirios/other.age")
+    # Without a terminal it fails instead of waiting.
+    status, output = machine.execute(
+        as_user(f"{data} kirictl secrets encrypt /home/kirios/third.age --json < /run/canary")
+    )
+    assert status == 5 and "E_SECRETS_KEY" in output, (status, output)
+    machine.fail("test -e /home/kirios/third.age")
+
+with subtest("logging out removes unlocked secrets"):
+    machine.succeed(f"test -f {directory}/token && loginctl disable-linger kirios")
+    machine.wait_until_fails("test -e /run/user/1000")
+    machine.succeed(f"test -f {key['path']}")
 
 with subtest("offline, the last fetched revision stays available"):
     server.succeed("systemctl stop sshd.service sshd.socket || true", "pkill sshd || true")

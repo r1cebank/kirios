@@ -54,7 +54,7 @@ Use a **personal profile adapter** that reads a restricted validated manifest fr
 
 ## Encryption design
 
-- SOPS-nix (system and deployed secrets) or age for personal encrypted files. Final option depends on credential/unlock UX and privilege ownership.
+- age for personal encrypted files, unlocked in memory for one login ([ADR 0030](adr/0030-encrypted-secrets-with-age.md)). SOPS-nix remains an option for system secrets.
 - Allow account-free local usage; Git sync and secret restore are optional.
 - Never put decrypted material into environment variables exported globally if avoidable; prefer file descriptors/restricted-permission files.
 - Provide recovery documentation for lost keys and explain that encryption cannot be bypassed.

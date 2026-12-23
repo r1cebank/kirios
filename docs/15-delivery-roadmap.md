@@ -41,7 +41,7 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 - [x] M3-01 Integrated Home Manager declarative package/dotfile defaults. Passed native x86 VM tests on 2026-11-19 ([report](../tests/reports/2026-11-19-m3-01-profile.md)); [ADR 0026](adr/0026-restricted-personal-profile.md) accepted.
 - [x] M3-02 Git clone/fetch/status, dry-run and conflict-safe backup flow. Passed native x86 VM tests on 2026-12-23 ([report](../tests/reports/2026-12-23-m3-02-sync.md)); [ADR 0028](adr/0028-git-profile-sync.md) accepted.
 - [x] M3-03 Per-host overlays and public/private user profile separation. Passed native x86 VM tests and both-architecture evaluation on 2026-12-23 ([report](../tests/reports/2026-12-23-m3-03-hosts-and-private-layer.md)); [ADR 0029](adr/0029-profile-hosts-and-private-layer.md) accepted.
-- [ ] M3-04 Optional age/SOPS unlock with no plaintext store leakage.
+- [x] M3-04 Optional age unlock with no plaintext store leakage. Passed native x86 VM tests and both-architecture evaluation on 2026-12-23 ([report](../tests/reports/2026-12-23-m3-04-encrypted-secrets.md)); [ADR 0030](adr/0030-encrypted-secrets-with-age.md) proposed.
 - [ ] M3-05 Welcome integration; robust skip/offline handling.
 
 **Gate:** two clean installations from same pinned commit match declared state; conflict tests preserve originals.

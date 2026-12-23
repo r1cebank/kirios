@@ -44,6 +44,7 @@ class SyncContracts(unittest.TestCase):
                        for name in ['shared', 'private']],
             'valid': True, 'problems': [], 'profile': {}, 'upToDate': False,
             'packages': {'add': ['jq'], 'remove': []}, 'conflicts': 1,
+            'secrets': [{'name': 'token', 'layer': 'private'}],
             'files': [{'target': '.config/helix/config.toml', 'layer': 'private', 'change': 'add',
                        'local': 'modified', 'conflict': True, 'backedUp': False}],
         }
@@ -54,6 +55,7 @@ class SyncContracts(unittest.TestCase):
             lambda d: d.update(host='Not A Host'),
             lambda d: d['files'][0].update(layer='public'),
             lambda d: d.update(layers=[]),
+            lambda d: d['secrets'][0].update(value='x'),
         ])
         self.validator('pull').validate({
             'changed': False, 'plan': plan,

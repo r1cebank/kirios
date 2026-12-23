@@ -5,7 +5,7 @@
 //! bytes that were validated. Nothing from the source is executed or evaluated.
 //! A profile may add to itself on named hosts, and a private profile may be
 //! laid over a shared one (ADR 0029); the stage holds only the result.
-use crate::{Error, invalid_arguments};
+use crate::{Error, invalid_arguments, secrets};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,6 +23,7 @@ const TOTAL_LIMIT: u64 = 2 * 1024 * 1024;
 const MAX_PACKAGES: usize = 64;
 const MAX_FILES: usize = 64;
 const MAX_HOSTS: usize = 16;
+const MAX_SECRETS: usize = 32;
 const MAX_PATH: usize = 200;
 const CATALOGUE: &str = include_str!("../../../contracts/profile-catalogue.json");
 const BINDINGS: &str = "/etc/kirios/profiles";
@@ -48,6 +49,8 @@ struct Manifest {
     packages: Vec<String>,
     files: Vec<Entry>,
     #[serde(default)]
+    secrets: Vec<SecretEntry>,
+    #[serde(default)]
     hosts: Vec<Overlay>,
 }
 
@@ -60,6 +63,16 @@ struct Overlay {
     packages: Vec<String>,
     #[serde(default)]
     files: Vec<Entry>,
+    #[serde(default)]
+    secrets: Vec<SecretEntry>,
+}
+
+/// An age file in the source, unlocked under this name (`secrets.rs`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SecretEntry {
+    name: String,
+    source: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -125,6 +138,8 @@ pub struct Report {
     pub valid: bool,
     pub staged: bool,
     pub profile: Option<Staged>,
+    /// Names only. Secrets are not part of a stage.
+    pub secrets: Vec<String>,
     pub problems: Vec<Problem>,
 }
 
@@ -134,6 +149,22 @@ pub struct Validated {
     /// Where each target's content comes from.
     pub(crate) origins: BTreeMap<String, LayerName>,
     contents: BTreeMap<String, Vec<u8>>,
+    pub(crate) secrets: Vec<Secret>,
+}
+
+impl Validated {
+    pub(crate) fn secret_names(&self) -> Vec<String> {
+        self.secrets.iter().map(|s| s.name.clone()).collect()
+    }
+}
+
+/// One secret, still encrypted.
+#[derive(Clone)]
+pub struct Secret {
+    pub(crate) name: String,
+    pub(crate) layer: LayerName,
+    pub(crate) sha256: String,
+    pub(crate) encrypted: Vec<u8>,
 }
 
 /// The common part of a profile, or one host's additions.
@@ -141,6 +172,7 @@ pub struct Validated {
 struct Section {
     packages: Vec<String>,
     files: Vec<StagedFile>,
+    secrets: Vec<Secret>,
 }
 
 /// One profile source, validated in full, for every host it names.
@@ -397,6 +429,7 @@ pub(crate) fn read_layer(
     }
     let mut reader = Reader {
         source,
+        layer,
         catalogue: catalogue(),
         contents: BTreeMap::new(),
         total: 0,
@@ -408,7 +441,7 @@ pub(crate) fn read_layer(
             .push(problem("E_PROFILE_NAME_INVALID", "name", None));
     }
     let targets: Vec<&str> = manifest.files.iter().map(|f| f.target.as_str()).collect();
-    let common = reader.section(&manifest.packages, &manifest.files, &[]);
+    let common = reader.section(&manifest.packages, &manifest.files, &manifest.secrets, &[]);
     if manifest.hosts.len() > MAX_HOSTS {
         reader
             .problems
@@ -426,7 +459,12 @@ pub(crate) fn read_layer(
                 .push(problem("E_PROFILE_HOST_DUPLICATE", "hosts", Some(index)));
         }
         let first = reader.problems.len();
-        let section = reader.section(&overlay.packages, &overlay.files, &targets);
+        let section = reader.section(
+            &overlay.packages,
+            &overlay.files,
+            &overlay.secrets,
+            &targets,
+        );
         for problem in &mut reader.problems[first..] {
             problem.host = Some(index);
         }
@@ -456,6 +494,7 @@ fn nested(a: &str, b: &str) -> bool {
 
 struct Reader<'a, S: Source> {
     source: &'a S,
+    layer: LayerName,
     catalogue: Catalogue,
     contents: BTreeMap<String, Vec<u8>>,
     total: u64,
@@ -465,7 +504,13 @@ struct Reader<'a, S: Source> {
 impl<S: Source> Reader<'_, S> {
     /// `common` holds the targets this section is laid over: it may replace
     /// one, but not turn one into a directory or the reverse.
-    fn section(&mut self, packages: &[String], entries: &[Entry], common: &[&str]) -> Section {
+    fn section(
+        &mut self,
+        packages: &[String],
+        entries: &[Entry],
+        secrets: &[SecretEntry],
+        common: &[&str],
+    ) -> Section {
         if packages.len() > MAX_PACKAGES {
             self.problems
                 .push(problem("E_PROFILE_TOO_MANY", "packages", None));
@@ -514,35 +559,84 @@ impl<S: Source> Reader<'_, S> {
                 continue;
             }
             match self.file(&entry.source) {
-                Ok((sha256, bytes)) => files.push(StagedFile {
-                    target: entry.target.clone(),
-                    sha256,
-                    bytes,
-                }),
+                Ok(bytes) => {
+                    let sha256 = sha(&bytes);
+                    files.push(StagedFile {
+                        target: entry.target.clone(),
+                        sha256: sha256.clone(),
+                        bytes: bytes.len() as u64,
+                    });
+                    self.contents.insert(sha256, bytes);
+                }
                 Err(code) => self.problems.push(problem(code, "files", Some(index))),
             }
         }
         Section {
             packages: packages.to_vec(),
             files,
+            secrets: self.secrets(secrets),
         }
     }
 
-    fn file(&mut self, path: &str) -> Result<(String, u64), &'static str> {
-        let bytes = match self.source.read(path, FILE_LIMIT, true) {
+    fn secrets(&mut self, entries: &[SecretEntry]) -> Vec<Secret> {
+        if entries.len() > MAX_SECRETS {
+            self.problems
+                .push(problem("E_PROFILE_TOO_MANY", "secrets", None));
+        }
+        let mut result: Vec<Secret> = Vec::new();
+        for (index, entry) in entries.iter().enumerate().take(MAX_SECRETS) {
+            let checked = if !valid_name(&entry.name) {
+                Err("E_PROFILE_SECRET_NAME")
+            } else if entries[..index].iter().any(|e| e.name == entry.name) {
+                Err("E_PROFILE_SECRET_DUPLICATE")
+            } else if !valid_path(&entry.source) {
+                Err("E_PROFILE_SOURCE_PATH")
+            } else if self.total > TOTAL_LIMIT {
+                continue;
+            } else {
+                self.load(&entry.source, secrets::CIPHER_LIMIT)
+                    .and_then(|bytes| {
+                        secrets::encrypted(&bytes)
+                            .then_some(bytes)
+                            .ok_or("E_PROFILE_SECRET_PLAINTEXT")
+                    })
+            };
+            match checked {
+                Ok(encrypted) => result.push(Secret {
+                    name: entry.name.clone(),
+                    layer: self.layer,
+                    sha256: sha(&encrypted),
+                    encrypted,
+                }),
+                Err(code) => self.problems.push(problem(code, "secrets", Some(index))),
+            }
+        }
+        result
+    }
+
+    fn load(&mut self, path: &str, limit: u64) -> Result<Vec<u8>, &'static str> {
+        let bytes = match self.source.read(path, limit, true) {
             Loaded::Bytes(bytes) => bytes,
             Loaded::Missing => return Err("E_PROFILE_SOURCE_MISSING"),
             Loaded::Unsafe => return Err("E_PROFILE_SOURCE_UNSAFE"),
             Loaded::Executable => return Err("E_PROFILE_SOURCE_EXECUTABLE"),
             Loaded::TooLarge => return Err("E_PROFILE_TOO_LARGE"),
         };
-        if contains(&bytes, b"PRIVATE KEY-----") || contains(&bytes, b"PRIVATE KEY BLOCK-----") {
+        self.total += bytes.len() as u64;
+        Ok(bytes)
+    }
+
+    fn file(&mut self, path: &str) -> Result<Vec<u8>, &'static str> {
+        let bytes = self.load(path, FILE_LIMIT)?;
+        let markers: [&[u8]; 3] = [
+            b"PRIVATE KEY-----",
+            b"PRIVATE KEY BLOCK-----",
+            b"AGE-SECRET-KEY-",
+        ];
+        if markers.iter().any(|marker| contains(&bytes, marker)) {
             return Err("E_PROFILE_SECRET");
         }
-        let (digest, length) = (sha(&bytes), bytes.len() as u64);
-        self.total += length;
-        self.contents.insert(digest.clone(), bytes);
-        Ok((digest, length))
+        Ok(bytes)
     }
 }
 
@@ -559,6 +653,7 @@ pub(crate) fn compose(layers: &[Layer], host: Option<&str>) -> Result<Validated,
     let first = layers.first().expect("at least one profile");
     let mut packages = BTreeSet::new();
     let mut files: BTreeMap<&str, (&StagedFile, &Layer)> = BTreeMap::new();
+    let mut secrets: BTreeMap<&str, &Secret> = BTreeMap::new();
     let distinguishes_hosts = layers.iter().find(|layer| !layer.hosts.is_empty());
     if let (Some(layer), None) = (distinguishes_hosts, host) {
         return refuse("E_PROFILE_HOST_UNKNOWN", layer, "hosts");
@@ -577,6 +672,10 @@ pub(crate) fn compose(layers: &[Layer], host: Option<&str>) -> Result<Validated,
                 }
                 files.insert(&file.target, (file, layer));
             }
+            secrets.extend(section.secrets.iter().map(|s| (s.name.as_str(), s)));
+        }
+        if secrets.len() > MAX_SECRETS {
+            return refuse("E_PROFILE_TOO_MANY", layer, "secrets");
         }
         if packages.len() > MAX_PACKAGES {
             return refuse("E_PROFILE_TOO_MANY", layer, "packages");
@@ -591,6 +690,7 @@ pub(crate) fn compose(layers: &[Layer], host: Option<&str>) -> Result<Validated,
     let packages: Vec<String> = packages.into_iter().collect();
     let staged: Vec<StagedFile> = files.values().map(|(file, _)| (*file).clone()).collect();
     Ok(Validated {
+        secrets: secrets.into_values().cloned().collect(),
         origins: files
             .iter()
             .map(|(target, (_, layer))| ((*target).to_owned(), layer.layer))
@@ -881,6 +981,7 @@ fn stage_command(
                 Outcome::Report(Report {
                     valid: true,
                     staged: true,
+                    secrets: validated.secret_names(),
                     profile: Some(validated.profile),
                     problems: Vec::new(),
                 }),
@@ -897,6 +998,7 @@ fn report(result: Result<Validated, Vec<Problem>>) -> (Outcome, Option<Error>) {
             Outcome::Report(Report {
                 valid: true,
                 staged: false,
+                secrets: validated.secret_names(),
                 profile: Some(validated.profile),
                 problems: Vec::new(),
             }),
@@ -907,6 +1009,7 @@ fn report(result: Result<Validated, Vec<Problem>>) -> (Outcome, Option<Error>) {
                 valid: false,
                 staged: false,
                 profile: None,
+                secrets: Vec::new(),
                 problems,
             }),
             Some(invalid_profile()),

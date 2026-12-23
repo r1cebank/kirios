@@ -15,6 +15,7 @@ kirictl widgets list | enable NAME | disable NAME | layout export|import FILE
 kirictl performance status|capabilities|mode MODE|auto on|off [--json]
 kirictl gaming status|diagnose|session list
 kirictl sync status|init URL|plan|pull|backup|stage DEST|push|apply|export|restore
+kirictl secrets status|unlock|lock|keygen|encrypt DEST
 kirictl apply [--dry-run] [--host NAME]
 kirictl generations list | diff A B | rollback [--to GEN]
 kirictl update check|plan|apply
@@ -119,3 +120,10 @@ and [doctor schema](../contracts/doctor.schema.json) for scope, recovery and exi
 [ADR 0028](adr/0028-git-profile-sync.md). `init --private` connects a second
 repository, and a profile can hold settings for named machines
 ([ADR 0029](adr/0029-profile-hosts-and-private-layer.md)).
+
+## M3-04 secrets subset
+
+`kirictl secrets status|unlock|lock|keygen|encrypt` are implemented, with
+`--json`. No command prints a decrypted value. See the
+[secrets runbook](implementation/secrets.md) and
+[ADR 0030](adr/0030-encrypted-secrets-with-age.md).

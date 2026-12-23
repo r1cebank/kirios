@@ -5,6 +5,7 @@ pub mod install_plan;
 pub mod preferences;
 mod preflight;
 pub mod profile;
+pub mod secrets;
 pub mod sync;
 pub mod tasks;
 pub mod vm_format;

@@ -626,3 +626,65 @@ fn a_private_layer_wins_and_combined_limits_hold() {
     }));
     assert_eq!(combine().err().unwrap()[0].code, "E_PROFILE_TOO_MANY");
 }
+
+#[test]
+fn secrets_must_be_encrypted_and_stay_out_of_the_stage() {
+    let fixture = good();
+    let armored = b"-----BEGIN AGE ENCRYPTED FILE-----\nx\n";
+    fixture.write("a.age", b"age-encryption.org/v1\nx");
+    fixture.write("b.age", armored);
+    fixture.write("plain", b"token\n");
+    // Built here so that no source file holds a key marker.
+    let key = format!("AGE-SECRET-{}-1X\n", "KEY");
+    fixture.write("key", key.as_bytes());
+    let manifest = |secrets: serde_json::Value| {
+        serde_json::json!({
+            "schemaVersion": 1, "name": "p", "packages": [], "files": [], "secrets": secrets,
+            "hosts": [{"name": "desk", "secrets": [{"name": "token", "source": "b.age"}]}]
+        })
+    };
+    fixture.manifest(manifest(serde_json::json!([
+        {"name": "token", "source": "a.age"}, {"name": "other", "source": "a.age"}
+    ])));
+    let on = |host| validate(&fixture.src(), None, Some(host)).ok().unwrap();
+    let desk = on("desk");
+    assert_eq!(desk.secret_names(), ["other", "token"]);
+    assert_eq!(desk.secrets[1].encrypted, armored);
+    assert_eq!(
+        on("laptop").secrets[1].encrypted,
+        b"age-encryption.org/v1\nx"
+    );
+    assert!(desk.contents.is_empty() && desk.profile.files.is_empty());
+    let destination = fixture.0.join("stage");
+    stage(&desk, &destination).unwrap();
+    let staged = fs::read_to_string(destination.join("manifest.json")).unwrap();
+    assert!(!staged.contains("token"));
+    assert_eq!(fs::read_dir(destination.join("files")).unwrap().count(), 0);
+
+    fixture.manifest(manifest(serde_json::json!([
+        {"name": "one", "source": "plain"},
+        {"name": "../one", "source": "a.age"},
+        {"name": "two", "source": "a.age"},
+        {"name": "two", "source": "a.age"},
+        {"name": "three", "source": "../a.age"},
+        {"name": "four", "source": "absent.age"}
+    ])));
+    let found: Vec<_> = fixture
+        .problems()
+        .into_iter()
+        .map(|p| (p.code, p.field, p.entry.unwrap()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("E_PROFILE_SECRET_PLAINTEXT", "secrets", 0),
+            ("E_PROFILE_SECRET_NAME", "secrets", 1),
+            ("E_PROFILE_SECRET_DUPLICATE", "secrets", 3),
+            ("E_PROFILE_SOURCE_PATH", "secrets", 4),
+            ("E_PROFILE_SOURCE_MISSING", "secrets", 5),
+        ]
+    );
+    let leaked = with_file("key", ".config/bat/config");
+    leaked.write("key", key.as_bytes());
+    assert_eq!(leaked.codes(), ["E_PROFILE_SECRET"]);
+}

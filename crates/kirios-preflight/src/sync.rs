@@ -453,6 +453,14 @@ pub struct Plan {
     pub packages: PackagePlan,
     pub files: Vec<FilePlan>,
     pub conflicts: usize,
+    /// Unlocked with `kirictl secrets`, never applied.
+    pub secrets: Vec<SecretPlan>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SecretPlan {
+    pub name: String,
+    pub layer: LayerName,
 }
 
 #[derive(Debug, Serialize)]
@@ -642,7 +650,7 @@ fn sync_directory(path: &Path) -> Result<(), Error> {
         .map_err(io_error)
 }
 
-fn read_bounded(path: &Path, limit: u64) -> io::Result<Option<Vec<u8>>> {
+pub(crate) fn read_bounded(path: &Path, limit: u64) -> io::Result<Option<Vec<u8>>> {
     let file = match OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
@@ -996,9 +1004,20 @@ impl Store {
             packages: PackagePlan::default(),
             files: Vec::new(),
             conflicts: 0,
+            secrets: Vec::new(),
         };
         let (staged, origins) = match result {
-            Ok(validated) => (validated.profile, validated.origins),
+            Ok(validated) => {
+                plan.secrets = validated
+                    .secrets
+                    .iter()
+                    .map(|secret| SecretPlan {
+                        name: secret.name.clone(),
+                        layer: secret.layer,
+                    })
+                    .collect();
+                (validated.profile, validated.origins)
+            }
             Err(problems) => {
                 plan.problems = problems;
                 return Ok(plan);
@@ -1218,6 +1237,14 @@ impl Store {
         result.map(|()| destination)
     }
 
+    /// The encrypted secrets of the fetched revisions, for this machine.
+    pub(crate) fn secrets(&self) -> Result<Vec<profile::Secret>, Error> {
+        match self.validate(&self.connected()?)?.1 {
+            Ok(validated) => Ok(validated.secrets),
+            Err(_) => Err(profile::invalid_profile()),
+        }
+    }
+
     /// Write a stage for the administrator from the fetched revisions.
     pub fn stage(&self, destination: &Path) -> Result<profile::Report, Error> {
         Ok(match self.validate(&self.connected()?)?.1 {
@@ -1226,6 +1253,7 @@ impl Store {
                 profile::Report {
                     valid: true,
                     staged: true,
+                    secrets: validated.secret_names(),
                     profile: Some(validated.profile),
                     problems: Vec::new(),
                 }
@@ -1234,6 +1262,7 @@ impl Store {
                 valid: false,
                 staged: false,
                 profile: None,
+                secrets: Vec::new(),
                 problems,
             },
         })

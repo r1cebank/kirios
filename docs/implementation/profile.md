@@ -3,8 +3,8 @@
 [ADR 0026](../adr/0026-restricted-personal-profile.md) and
 [ADR 0029](../adr/0029-profile-hosts-and-private-layer.md) record the decisions.
 This page is the working contract: commands, files, ownership and tests. Git
-fetching and the private layer are in [sync.md](sync.md). Secrets (M3-04) and
-the privileged apply step (M4-03) come later.
+fetching and the private layer are in [sync.md](sync.md). Encrypted secrets
+are in [secrets.md](secrets.md). The privileged apply step (M4-03) comes later.
 
 ## Files
 
@@ -89,7 +89,7 @@ Problem codes: `E_PROFILE_MANIFEST_MISSING`, `_MANIFEST_INVALID`,
 `_SOURCE_UNSAFE`, `_SOURCE_EXECUTABLE`, `_TARGET_PATH`, `_TARGET_NOT_ALLOWED`,
 `_TARGET_RESERVED`, `_TARGET_DUPLICATE`, `_TARGET_NESTED`, `_SECRET`,
 `_HOST_INVALID`, `_HOST_DUPLICATE`, `_HOST_UNKNOWN` (this machine has no usable
-name). `entry` is an index into `packages`, `files` or `hosts`; `host` is an index
+name). `entry` is an index into `packages`, `files`, `secrets` or `hosts`; `host` is an index
 into `hosts` when the entry belongs to one. No text from the source is echoed.
 
 ## Binding a stage
@@ -121,7 +121,7 @@ installs `kirictl` system-wide when any user is bound.
 - Runtime preferences, tasks and other `kirios` state are reserved and are never
   touched by a profile switch.
 - Staged files are world-readable once in the store. The secret guard refuses
-  PEM and OpenSSH private-key headers only; it is not a scanner.
+  PEM, OpenSSH and age private keys only; it is not a scanner.
 
 ## Tests
 

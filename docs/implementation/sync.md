@@ -44,8 +44,8 @@ up. For the same target the private file wins, and additions for this machine
 win over the common part of the same repository.
 
 **Private describes the repository, not the applied files.** Once applied they
-are readable by every local user, like all profile files. Do not put passwords
-or keys in either repository.
+are readable by every local user, like all profile files. Put passwords and
+tokens in a repository only as encrypted [secrets](secrets.md).
 
 ## Reading a plan
 

@@ -107,9 +107,14 @@ fn main() {
         emit_reviewed(kirios_preflight::sync::command(&args[1..]), json);
         return;
     }
+    if args.first().is_some_and(|arg| arg == "secrets") {
+        let json = args.iter().any(|arg| arg == "--json");
+        emit_reviewed(kirios_preflight::secrets::command(&args[1..]), json);
+        return;
+    }
     if args == ["--help"] {
         println!(
-            "kirictl status [--json]\nkirictl doctor [--json]\nRead-only local observations; no fixes or Internet reachability test.\nkirictl welcome get [--json]\nkirictl welcome dismiss skipped|completed [--dry-run] [--json]\nUnprivileged, create-only first-run receipt.\nkirictl hardware probe [--json]\nRead-only Linux hardware and preliminary disk observations.\nkirictl preferences get [--json]\nkirictl preferences init [--dry-run] [--json]\nkirictl preferences set FIELD VALUE [--dry-run] [--json]\nUnprivileged runtime appearance preferences.\nkirictl tasks list [--json]\nkirictl tasks add TITLE [--due YYYY-MM-DD[THH:MM]] [--dry-run] [--json]\nkirictl tasks done|undone|remove ID [--dry-run] [--json]\nUnprivileged personal task list.\nkirictl profile check SOURCE [--host NAME] [--json]\nkirictl profile stage SOURCE DEST [--revision REV] [--host NAME] [--json]\nkirictl profile status [--json]\nRestricted personal profile: validate, stage a copy, show the bound profile.\nkirictl sync init URL [--branch NAME] [--private] [--json]\nkirictl sync pull [--json]\nkirictl sync status|plan [--json]\nkirictl sync backup [--dry-run] [--json]\nkirictl sync stage DEST [--json]\nFetch a profile from Git and preview it; nothing in your home is changed."
+            "kirictl status [--json]\nkirictl doctor [--json]\nRead-only local observations; no fixes or Internet reachability test.\nkirictl welcome get [--json]\nkirictl welcome dismiss skipped|completed [--dry-run] [--json]\nUnprivileged, create-only first-run receipt.\nkirictl hardware probe [--json]\nRead-only Linux hardware and preliminary disk observations.\nkirictl preferences get [--json]\nkirictl preferences init [--dry-run] [--json]\nkirictl preferences set FIELD VALUE [--dry-run] [--json]\nUnprivileged runtime appearance preferences.\nkirictl tasks list [--json]\nkirictl tasks add TITLE [--due YYYY-MM-DD[THH:MM]] [--dry-run] [--json]\nkirictl tasks done|undone|remove ID [--dry-run] [--json]\nUnprivileged personal task list.\nkirictl profile check SOURCE [--host NAME] [--json]\nkirictl profile stage SOURCE DEST [--revision REV] [--host NAME] [--json]\nkirictl profile status [--json]\nRestricted personal profile: validate, stage a copy, show the bound profile.\nkirictl sync init URL [--branch NAME] [--private] [--json]\nkirictl sync pull [--json]\nkirictl sync status|plan [--json]\nkirictl sync backup [--dry-run] [--json]\nkirictl sync stage DEST [--json]\nFetch a profile from Git and preview it; nothing in your home is changed.\nkirictl secrets status|unlock|lock [--json]\nkirictl secrets keygen [--passphrase] [--json]\nkirictl secrets encrypt DEST [--recipient KEY]... [--json]\nDecrypt the profile's age files for this login only, into memory."
         );
         return;
     }
