@@ -190,6 +190,23 @@ def pointer_at(x, y, expected):
     wait_pixel(x + 3, y + 8, expected, pointer=True)
 
 
+# A pixel inside each experience's arrow. Classic's is Bibata Modern Ice.
+POINTERS = {"classic": "#ffffff", "quiet": "#141c24", "studio": "#39c5bb"}
+
+
+def switch_while_stalled(name, compositor):
+    """Switch while the compositor answers nothing for two seconds. Its requests
+    then arrive together, which once let the old pointer survive the switch."""
+    machine.succeed(
+        "kill -STOP " + str(compositor) + "; "
+        + app("quickshell --config kirios ipc call experience set " + name)
+        + "; result=$?; sleep 2; kill -CONT " + str(compositor) + "; exit $result"
+    )
+    settled(name)
+    wait_pixel(703, 628, POINTERS[name], pointer=True)
+    machine.wait_until_succeeds(app("hyprctl -j getoption cursor:invisible | jq -e '.int == 0'"), timeout=15)
+
+
 def lock_state():
     return json.loads(machine.succeed(app("quickshell --config kirios ipc call lock state")))
 
@@ -510,6 +527,13 @@ try:
     # On an empty workspace the pointer is Studio's teal arrow.
     pointer_at(700, 620, "#39c5bb")
     machine.screenshot("12b-studio-pointer")
+    # Every switch replaces the pointer without moving it, however late the
+    # compositor answers. Reduced motion makes the switch itself immediate, so
+    # its requests are sent while the compositor is stopped.
+    machine.succeed(app("quickshell --config kirios ipc call experience setReducedMotion true"))
+    for name in ["quiet", "studio", "classic", "quiet", "classic", "studio"]:
+        switch_while_stalled(name, session_pid)
+    machine.succeed(app("quickshell --config kirios ipc call experience setReducedMotion false"))
     machine.sleep(1)
     machine.screenshot("12-studio-no-player")
     machine.succeed(user("python3 -c \"import wave; w = wave.open('/tmp/kirios-tone.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(bytes(2 * 8000 * 120)); w.close()\""))
@@ -830,6 +854,7 @@ Path(machine.out_dir, "evidence.json").write_text(json.dumps({
         "a new user starts in classic with no motion; unknown names are refused",
         "tiled windows settle inside each experience's safe area after launch and after a mode switch",
         "the compositor pointer is the teal arrow in Studio and the ink arrow in Quiet, refreshed by the switch without the pointer leaving its surface; the terminal's block cursor takes each accent",
+        "every switch between classic, Quiet and Studio replaces the pointer while the compositor is stalled for two seconds",
         "Foot follows the experience: a running terminal turns light in Quiet and dark in Studio, and one opened in Quiet turns light",
         "layer geometry: every surface inside the screen, widgets on one top line with equal side insets, no overlap, Quiet on the 40-unit grid, Studio dock centred and clear of the widgets",
         "classic, Quiet and Studio render the real background, bar, dock and controls",

@@ -137,10 +137,8 @@ ShellRoot {
         return "keyword general:col.active_border rgba(" + hex.replace(/[^0-9a-fA-F]/g, "").slice(0, 6) + "ff)";
     }
     function applyCompositor() {
-        if (Experience.name === "classic")
-            Quickshell.execDetached(["hyprctl", "reload"]);
-        else
-            Quickshell.execDetached(["hyprctl", "--batch", compositorBatch()]);
+        compositorDue = true;
+        nextRequest();
     }
     // Foot switches between its two packaged palettes on a signal: light for
     // Quiet, dark for Studio and classic. A terminal opened later starts dark,
@@ -150,28 +148,81 @@ ShellRoot {
         Quickshell.execDetached(["pkill", Experience.name === "quiet" ? "-USR2" : "-USR1", "-x", "foot"]);
     }
     // The compositor's pointer theme follows the experience. Theme names come
-    // from the packaged tokens. The pinned Hyprland caches the last cursor name
-    // and keeps showing the old theme's image for a repeated name, so the
-    // pointer is hidden briefly: re-showing it re-applies the cursor from the
-    // new theme. Its 500 ms visibility tick sets the minimum hidden time.
-    function applyPointer() {
+    // from the packaged tokens. The pinned Hyprland keeps the old theme's image
+    // for a repeated cursor name; only showing a hidden cursor again reads the
+    // new theme, and it notices cursor:invisible on a 500 ms tick.
+    function pointerBatch() {
         const name = Experience.name === "classic" ? Theme.tokens.pointer : Theme.tokens.experiences[Experience.name].pointer;
-        Quickshell.execDetached(["hyprctl", "--batch", "setcursor " + name + " " + Theme.tokens.pointerSize + " ; keyword cursor:invisible true"]);
-        pointerReveal.restart();
+        return "setcursor " + name + " " + Theme.tokens.pointerSize + " ; keyword cursor:invisible true";
     }
-    // Runs after the compositor batch, because classic's configuration reload
-    // would otherwise clear the hidden state before it is observed.
-    Timer { id: pointerApply; interval: 150; onTriggered: root.applyPointer() }
+    function applyPointer() {
+        pointerDue = true;
+        nextRequest();
+    }
+    // Compositor requests run one at a time, each after Hyprland answered the
+    // one before: classic's reload clears cursor:invisible, so it must come
+    // before the hide, and the hold must start when the hide took effect, not
+    // when hyprctl was started. A slow machine can then only lengthen the hide.
+    property bool compositorDue: false
+    property bool pointerDue: false
+    property bool revealDue: false
+    property string request: ""
+    function nextRequest() {
+        if (request !== "" || requestRetry.running)
+            return;
+        if (compositorDue) {
+            compositorDue = false;
+            send("compositor", Experience.name === "classic" ? ["reload"] : ["--batch", compositorBatch()]);
+        } else if (pointerDue) {
+            pointerDue = false;
+            revealDue = false;
+            pointerHold.stop();
+            send("hide", ["--batch", pointerBatch()]);
+        } else if (revealDue) {
+            revealDue = false;
+            send("reveal", ["keyword", "cursor:invisible", "false"]);
+        }
+    }
+    function send(kind, args) {
+        request = kind;
+        hyprctl.command = ["hyprctl"].concat(args);
+        hyprctl.running = true;
+    }
+    function requestDone(exitCode) {
+        const kind = request;
+        request = "";
+        if (exitCode !== 0) {
+            // hyprctl gives up after five seconds without an answer. Ask again:
+            // every request may be repeated, and a hide without its reveal
+            // would leave no pointer.
+            if (kind === "compositor") compositorDue = true;
+            else if (kind === "hide") pointerDue = true;
+            else revealDue = true;
+            requestRetry.restart();
+            return;
+        }
+        if (kind === "hide")
+            pointerHold.restart();
+        nextRequest();
+    }
+    Process {
+        id: hyprctl
+        onExited: (exitCode, exitStatus) => Qt.callLater(root.requestDone, exitStatus === 0 ? exitCode : 1)
+    }
+    Timer { id: requestRetry; interval: 1000; onTriggered: root.nextRequest() }
+    // Longer than one tick. The tick is due within 500 ms of the answered hide,
+    // and Hyprland's event loop runs due timers before it reads a new request,
+    // so the reveal is always handled after a tick saw the pointer hidden.
     Timer {
-        id: pointerReveal
-        interval: 700
-        onTriggered: Quickshell.execDetached(["hyprctl", "keyword", "cursor:invisible", "false"])
+        id: pointerHold
+        interval: 600
+        onTriggered: { root.revealDue = true; root.nextRequest(); }
     }
     onTerminalCountChanged: if (Experience.name === "quiet" && terminalCount > 0) applyTerminal()
-    Component.onCompleted: { applyTerminal(); pointerApply.restart(); }
+    Component.onCompleted: { applyTerminal(); applyPointer(); }
     Connections {
         target: Experience
-        function onNameChanged() { root.applyCompositor(); root.applyTerminal(); pointerApply.restart(); }
+        function onNameChanged() { root.applyCompositor(); root.applyTerminal(); root.applyPointer(); }
         function onReducedMotionChanged() { if (Experience.name !== "classic") root.applyCompositor(); }
     }
     Connections {
