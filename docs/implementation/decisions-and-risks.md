@@ -46,7 +46,7 @@ Date: 2026-11-10. This register separates specification decisions from implement
 | Concrete greeter and basic apps | M2-02 accepted | [ADR 0018](../adr/0018-password-greeter-and-offline-apps.md) and [acceptance](../../tests/reports/2026-11-09-m2-02-acceptance.md): greetd/tuigreet named UWSM entry, Foot/Thunar/Firefox, real password login, compositor crash recovery, independent TTY/password sudo recovery and UEFI reboot |
 | Human-editable manifest format | Before M3 | Prefer TOML with preserving edits; supplied YAML is illustrative and must map to a strict versioned schema |
 | Personal profile schema and package allowlist | M3 | Architecture checks, path/size/ownership validation and no arbitrary Nix/hook execution |
-| age versus SOPS and unlock ownership | M3-04 proposed | [ADR 0030](../adr/0030-encrypted-secrets-with-age.md) and [report](../../tests/reports/2026-12-23-m3-04-encrypted-secrets.md): age only, unlocked by the user into memory for one login; SOPS can be added later |
+| age versus SOPS and unlock ownership | M3-04 accepted | [ADR 0030](../adr/0030-encrypted-secrets-with-age.md) and [report](../../tests/reports/2026-12-23-m3-04-encrypted-secrets.md): age only, unlocked by the user into memory for one login; SOPS can be added later |
 | Performance orchestration/API | M5 | Reuse upstream power service; custom privileged API only when required and tested |
 | Signing and update custody | Before M8 publishing | Owner, trusted public keys, private-key handling and revocation/recovery process |
 

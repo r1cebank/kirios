@@ -7,7 +7,7 @@ Date: 2026-11-15. M0 and M1-01 through M1-07 passed for the fixed disposable VM 
 M3-04 passed on 2026-12-23: a profile can carry age-encrypted secrets, which
 `kirictl secrets unlock` decrypts into memory for one login
 ([report](../../tests/reports/2026-12-23-m3-04-encrypted-secrets.md), [runbook](secrets.md)).
-[ADR 0030](../adr/0030-encrypted-secrets-with-age.md) is proposed.
+[ADR 0030](../adr/0030-encrypted-secrets-with-age.md) is accepted.
 
 M3-03 passed on 2026-12-23: a profile can hold settings for named machines, and
 a private repository can be laid over a shared one

@@ -1,6 +1,6 @@
 # ADR 0030: Optional encrypted secrets, unlocked in memory with age
 
-Date: 2026-12-23. Status: proposed. Extends
+Date: 2026-12-23. Status: accepted. Extends
 [ADR 0029](0029-profile-hosts-and-private-layer.md) and settles the open choice
 in [Home sync](../07-home-sync-and-secrets.md).
 

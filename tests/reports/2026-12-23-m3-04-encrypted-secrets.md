@@ -3,7 +3,7 @@
 Run: December 23, 2026. Status: **passed** in the x86_64 test VMs and in
 evaluation for both architectures.
 Decision: [ADR 0030](../../docs/adr/0030-encrypted-secrets-with-age.md)
-(proposed). Runbook: [secrets.md](../../docs/implementation/secrets.md).
+(accepted). Runbook: [secrets.md](../../docs/implementation/secrets.md).
 
 ## Change
 
