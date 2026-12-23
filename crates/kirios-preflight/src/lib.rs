@@ -5,6 +5,7 @@ pub mod install_plan;
 pub mod preferences;
 mod preflight;
 pub mod profile;
+pub mod sync;
 pub mod tasks;
 pub mod vm_format;
 pub mod welcome;
@@ -13,6 +14,9 @@ pub use hardware::{BlockDevice, HardwareProbe, assess_disks, hardware_probe};
 pub use preflight::{Check, CheckStatus, Preflight, collect_preflight, validate_metadata};
 
 use serde::Serialize;
+use std::fs::File;
+use std::io;
+use std::os::fd::AsRawFd;
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -102,6 +106,35 @@ pub(crate) fn command_result(program: &str, arguments: &[&str]) -> Option<(i32, 
     ))
 }
 
+/// An exclusive advisory lock on an open file, never waited for. Closing the
+/// file is not enough to release it: a child forked by another thread shares
+/// the lock until it executes its program, so dropping the guard unlocks.
+#[derive(Debug)]
+pub(crate) struct FileLock(File);
+
+impl FileLock {
+    /// `None` when another holder has the lock.
+    pub(crate) fn acquire(file: File) -> io::Result<Option<Self>> {
+        // SAFETY: a valid descriptor.
+        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+            return Ok(Some(Self(file)));
+        }
+        let error = io::Error::last_os_error();
+        if error.kind() == io::ErrorKind::WouldBlock {
+            Ok(None)
+        } else {
+            Err(error)
+        }
+    }
+}
+
+impl Drop for FileLock {
+    fn drop(&mut self) {
+        // SAFETY: a valid descriptor.
+        unsafe { libc::flock(self.0.as_raw_fd(), libc::LOCK_UN) };
+    }
+}
+
 pub fn display_safe(value: &str) -> String {
     value
         .chars()
@@ -124,4 +157,31 @@ pub fn invalid_arguments() -> Error {
         "E_ARGUMENTS",
         "Unsupported command or arguments; use --help.",
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dropped_lock_is_released_even_if_a_child_inherited_it() {
+        let path = std::env::temp_dir().join(format!("kirios-lock-test-{}", std::process::id()));
+        let file = File::create(&path).unwrap();
+        // Shares the open file, as a forked child does before it executes.
+        let inherited = file.try_clone().unwrap();
+        let lock = FileLock::acquire(file).unwrap().unwrap();
+        assert!(
+            FileLock::acquire(File::open(&path).unwrap())
+                .unwrap()
+                .is_none()
+        );
+        drop(lock);
+        assert!(
+            FileLock::acquire(File::open(&path).unwrap())
+                .unwrap()
+                .is_some()
+        );
+        drop(inherited);
+        std::fs::remove_file(path).unwrap();
+    }
 }

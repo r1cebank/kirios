@@ -12,6 +12,8 @@ pkgs.rustPlatform.buildRustPackage {
   cargoLock.lockFile = ../Cargo.lock;
   strictDeps = true;
   KIRIOS_TIMEOUT = "${pkgs.coreutils}/bin/timeout";
+  KIRIOS_GIT = "${pkgs.gitMinimal}/bin/git";
+  KIRIOS_SSH = "${pkgs.openssh}/bin/ssh";
   KIRIOS_NIX = "${pkgs.nix}/bin/nix";
   KIRIOS_LSBLK = "${pkgs.util-linux}/bin/lsblk";
   KIRIOS_CURL = "${pkgs.curl}/bin/curl";

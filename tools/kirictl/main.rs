@@ -92,48 +92,24 @@ fn main() {
     }
     if args.first().is_some_and(|arg| arg == "profile") {
         let json = args.iter().any(|arg| arg == "--json");
-        match kirios_preflight::profile::command(&args[1..]) {
-            Ok((outcome, refusal)) => {
-                let data = match outcome {
-                    kirios_preflight::profile::Outcome::Report(report) => {
-                        serde_json::to_value(report)
-                    }
-                    kirios_preflight::profile::Outcome::Status(status) => {
-                        serde_json::to_value(status)
-                    }
-                }
-                .expect("serializable profile result");
-                let exit = refusal.as_ref().map(|error| error.exit);
-                if json {
-                    print_json(&envelope(Some(data), refusal).with_warnings(Vec::new()));
-                } else {
-                    println!(
-                        "{}",
-                        serde_json::to_string_pretty(&data).expect("serializable profile result")
-                    );
-                    if let Some(error) = refusal {
-                        eprintln!("{}: {}", error.code, error.message);
-                    }
-                }
-                if let Some(exit) = exit {
-                    std::process::exit(exit);
-                }
-            }
-            Err(error) => {
-                let exit = error.exit;
-                if json {
-                    print_json(&envelope::<()>(None, Some(error)).with_warnings(Vec::new()));
-                } else {
-                    eprintln!("{}: {}", error.code, error.message);
-                }
-                std::process::exit(exit);
-            }
-        }
+        let result = kirios_preflight::profile::command(&args[1..]).map(|(outcome, refusal)| {
+            let data = match outcome {
+                kirios_preflight::profile::Outcome::Report(report) => serde_json::to_value(report),
+                kirios_preflight::profile::Outcome::Status(status) => serde_json::to_value(status),
+            };
+            (data.expect("serializable profile result"), refusal)
+        });
+        emit_reviewed(result, json);
+        return;
+    }
+    if args.first().is_some_and(|arg| arg == "sync") {
+        let json = args.iter().any(|arg| arg == "--json");
+        emit_reviewed(kirios_preflight::sync::command(&args[1..]), json);
         return;
     }
     if args == ["--help"] {
         println!(
-            "kirictl status [--json]\nkirictl doctor [--json]\nRead-only local observations; no fixes or Internet reachability test.\nkirictl welcome get [--json]\nkirictl welcome dismiss skipped|completed [--dry-run] [--json]\nUnprivileged, create-only first-run receipt.\nkirictl hardware probe [--json]\nRead-only Linux hardware and preliminary disk observations.\nkirictl preferences get [--json]\nkirictl preferences init [--dry-run] [--json]\nkirictl preferences set FIELD VALUE [--dry-run] [--json]\nUnprivileged runtime appearance preferences.\nkirictl tasks list [--json]\nkirictl tasks add TITLE [--due YYYY-MM-DD[THH:MM]] [--dry-run] [--json]\nkirictl tasks done|undone|remove ID [--dry-run] [--json]\nUnprivileged personal task list.\nkirictl profile check SOURCE [--json]\nkirictl profile stage SOURCE DEST [--revision REV] [--json]\nkirictl profile status [--json]\nRestricted personal profile: validate, stage a copy, show the bound profile."
+            "kirictl status [--json]\nkirictl doctor [--json]\nRead-only local observations; no fixes or Internet reachability test.\nkirictl welcome get [--json]\nkirictl welcome dismiss skipped|completed [--dry-run] [--json]\nUnprivileged, create-only first-run receipt.\nkirictl hardware probe [--json]\nRead-only Linux hardware and preliminary disk observations.\nkirictl preferences get [--json]\nkirictl preferences init [--dry-run] [--json]\nkirictl preferences set FIELD VALUE [--dry-run] [--json]\nUnprivileged runtime appearance preferences.\nkirictl tasks list [--json]\nkirictl tasks add TITLE [--due YYYY-MM-DD[THH:MM]] [--dry-run] [--json]\nkirictl tasks done|undone|remove ID [--dry-run] [--json]\nUnprivileged personal task list.\nkirictl profile check SOURCE [--json]\nkirictl profile stage SOURCE DEST [--revision REV] [--json]\nkirictl profile status [--json]\nRestricted personal profile: validate, stage a copy, show the bound profile.\nkirictl sync init URL [--branch NAME] [--json]\nkirictl sync pull [--json]\nkirictl sync status|plan [--json]\nkirictl sync backup [--dry-run] [--json]\nkirictl sync stage DEST [--json]\nFetch a profile from Git and preview it; nothing in your home is changed."
         );
         return;
     }
@@ -197,5 +173,32 @@ fn emit<T: serde::Serialize>(result: Result<T, kirios_preflight::Error>, json: b
             }
             std::process::exit(exit);
         }
+    }
+}
+
+/// A refusal that still has data to review, such as a problem or conflict
+/// list, prints both and exits with the refusal's status.
+fn emit_reviewed(
+    result: Result<(serde_json::Value, Option<kirios_preflight::Error>), kirios_preflight::Error>,
+    json: bool,
+) {
+    let (data, refusal) = match result {
+        Ok(value) => value,
+        Err(error) => return emit::<()>(Err(error), json),
+    };
+    let exit = refusal.as_ref().map(|error| error.exit);
+    if json {
+        print_json(&envelope(Some(data), refusal).with_warnings(Vec::new()));
+    } else {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&data).expect("serializable result")
+        );
+        if let Some(error) = refusal {
+            eprintln!("{}: {}", error.code, error.message);
+        }
+    }
+    if let Some(exit) = exit {
+        std::process::exit(exit);
     }
 }

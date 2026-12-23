@@ -14,7 +14,7 @@ kirictl theme list | set NAME | preview NAME
 kirictl widgets list | enable NAME | disable NAME | layout export|import FILE
 kirictl performance status|capabilities|mode MODE|auto on|off [--json]
 kirictl gaming status|diagnose|session list
-kirictl sync status|init URL|plan|pull|push|apply|export|restore
+kirictl sync status|init URL|plan|pull|backup|stage DEST|push|apply|export|restore
 kirictl apply [--dry-run] [--host NAME]
 kirictl generations list | diff A B | rollback [--to GEN]
 kirictl update check|plan|apply
@@ -110,3 +110,10 @@ envelope; dismissal supports `--dry-run`. They operate only on a separate
 create-only, user-owned first-run receipt under XDG state. See the
 [Welcome runbook](implementation/welcome.md), [status schema](../contracts/status.schema.json)
 and [doctor schema](../contracts/doctor.schema.json) for scope, recovery and exits.
+
+## M3-02 profile sync subset
+
+`kirictl sync init|pull|status|plan|backup|stage` are implemented, with
+`--json`. `push`, `apply`, `export` and `restore` remain proposed. See the
+[sync runbook](implementation/sync.md) and
+[ADR 0028](adr/0028-git-profile-sync.md).

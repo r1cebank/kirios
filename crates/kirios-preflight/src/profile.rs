@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 
 pub const MANIFEST: &str = "kirios-profile.json";
 const MANIFEST_LIMIT: u64 = 64 * 1024;
-const FILE_LIMIT: u64 = 256 * 1024;
+pub(crate) const FILE_LIMIT: u64 = 256 * 1024;
 const TOTAL_LIMIT: u64 = 2 * 1024 * 1024;
 const MAX_PACKAGES: usize = 64;
 const MAX_FILES: usize = 64;
@@ -163,7 +163,7 @@ pub fn target_allowed(target: &str, catalogue: &Catalogue) -> Result<(), &'stati
     }
 }
 
-fn open_at(directory: RawFd, name: &str, want_directory: bool) -> io::Result<File> {
+pub(crate) fn open_at(directory: RawFd, name: &str, want_directory: bool) -> io::Result<File> {
     let name = CString::new(name).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
     let mut flags = libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK;
     if want_directory {
@@ -180,7 +180,7 @@ fn open_at(directory: RawFd, name: &str, want_directory: bool) -> io::Result<Fil
 
 /// Open a directory the caller named. Its ancestors are the caller's choice;
 /// only paths inside the profile are walked without following symlinks.
-fn open_root(path: &Path) -> Option<File> {
+pub(crate) fn open_root(path: &Path) -> Option<File> {
     let file = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_DIRECTORY | libc::O_CLOEXEC)
@@ -189,12 +189,24 @@ fn open_root(path: &Path) -> Option<File> {
     file.metadata().ok()?.is_dir().then_some(file)
 }
 
-enum Loaded {
+pub(crate) enum Loaded {
     Bytes(Vec<u8>),
     Missing,
     Unsafe,
     TooLarge,
     Executable,
+}
+
+/// Where a profile is read from: an opened directory, or a commit in the sync
+/// cache (`sync.rs`). Paths passed to `read` have already been validated.
+pub(crate) trait Source {
+    fn read(&self, path: &str, limit: u64, refuse_executable: bool) -> Loaded;
+}
+
+impl Source for File {
+    fn read(&self, path: &str, limit: u64, refuse_executable: bool) -> Loaded {
+        read_relative(self, path, limit, refuse_executable)
+    }
 }
 
 /// Walk a validated relative path from the root without following symlinks
@@ -248,7 +260,7 @@ pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn sha(bytes: &[u8]) -> String {
+pub(crate) fn sha(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes))
 }
 
@@ -265,11 +277,18 @@ pub fn content_sha256(name: &str, packages: &[String], files: &[StagedFile]) -> 
 /// Validate a profile source. Problems name a field and an entry index, never
 /// path text from the source.
 pub fn validate(source: &Path, revision: Option<&str>) -> Result<Validated, Vec<Problem>> {
-    let catalogue = catalogue();
     let Some(root) = open_root(source) else {
         return Err(vec![problem("E_PROFILE_SOURCE_UNSAFE", "manifest", None)]);
     };
-    let bytes = match read_relative(&root, MANIFEST, MANIFEST_LIMIT, false) {
+    validate_from(&root, revision)
+}
+
+pub(crate) fn validate_from(
+    source: &impl Source,
+    revision: Option<&str>,
+) -> Result<Validated, Vec<Problem>> {
+    let catalogue = catalogue();
+    let bytes = match source.read(MANIFEST, MANIFEST_LIMIT, false) {
         Loaded::Bytes(bytes) => bytes,
         Loaded::Missing => {
             return Err(vec![problem(
@@ -350,7 +369,7 @@ pub fn validate(source: &Path, revision: Option<&str>) -> Result<Validated, Vec<
         if problems.len() != entry_problems {
             continue;
         }
-        let bytes = match read_relative(&root, &entry.source, FILE_LIMIT, true) {
+        let bytes = match source.read(&entry.source, FILE_LIMIT, true) {
             Loaded::Bytes(bytes) => bytes,
             Loaded::Missing => {
                 problems.push(problem("E_PROFILE_SOURCE_MISSING", "files", Some(index)));
@@ -528,7 +547,7 @@ pub fn valid_user(value: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-'))
 }
 
-fn current_user() -> Option<String> {
+pub(crate) fn current_user() -> Option<String> {
     // SAFETY: getpwuid returns a pointer into static storage or null.
     let entry = unsafe { libc::getpwuid(libc::geteuid()) };
     if entry.is_null() {
@@ -587,7 +606,7 @@ pub enum Outcome {
     Status(Status),
 }
 
-fn bindings_directory() -> PathBuf {
+pub(crate) fn bindings_directory() -> PathBuf {
     // Test-only override; the record is read-only data either way.
     std::env::var_os("KIRIOS_PROFILE_BINDINGS")
         .map(PathBuf::from)

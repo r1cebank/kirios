@@ -629,3 +629,110 @@ fn profile_cli_stages_fixtures_reproducibly_and_refuses_hostile_input() {
     assert_eq!(bad["error"]["code"], "E_ARGUMENTS");
     let _ = std::fs::remove_dir_all(&path);
 }
+
+#[test]
+fn sync_cli_fetches_previews_backs_up_and_stages() {
+    let path = std::env::temp_dir().join(format!("kirios-cli-sync-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&path);
+    let home = path.join("home");
+    let remote = path.join("remote");
+    std::fs::create_dir_all(home.join(".config/helix")).unwrap();
+    std::fs::create_dir_all(remote.join("files")).unwrap();
+    let git = |args: &[&str]| {
+        let status = Command::new(option_env!("KIRIOS_GIT").unwrap_or("/usr/bin/git"))
+            .args(["-c", "user.name=Test", "-c", "user.email=test@example.org"])
+            .args(["-c", "commit.gpgSign=false"])
+            .args(args)
+            .current_dir(&remote)
+            .env("HOME", &home)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .status()
+            .unwrap();
+        assert!(status.success());
+    };
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kirictl"))
+            .env("HOME", &home)
+            .env("XDG_STATE_HOME", path.join("state"))
+            .env("KIRIOS_PROFILE_BINDINGS", path.join("bindings"))
+            // Must not reach Git.
+            .env("GIT_DIR", "/nonexistent")
+            .env("GIT_CONFIG_GLOBAL", "/nonexistent")
+            .arg("sync")
+            .args(args)
+            .arg("--json")
+            .output()
+            .unwrap()
+    };
+    let decode = |result: std::process::Output, status: i32| {
+        let text = String::from_utf8(result.stdout).unwrap();
+        assert_eq!(result.status.code(), Some(status), "{text}");
+        assert!(result.stderr.is_empty());
+        assert_eq!(text.lines().count(), 1);
+        assert!(!text.contains("canary"));
+        serde_json::from_str::<serde_json::Value>(&text).unwrap()
+    };
+    std::fs::write(remote.join("files/helix"), "theme = \"profile\"\n").unwrap();
+    std::fs::write(
+        remote.join("kirios-profile.json"),
+        r#"{"schemaVersion":1,"name":"p","packages":["jq"],"files":[
+            {"source":"files/helix","target":".config/helix/config.toml"}]}"#,
+    )
+    .unwrap();
+    git(&["init", "--quiet", "--initial-branch=main", "."]);
+    git(&["add", "--all"]);
+    git(&["commit", "--quiet", "-m", "first"]);
+
+    let value = decode(run(&["status"]), 0);
+    assert_eq!(value["data"]["configured"], false);
+    let value = decode(run(&["plan"]), 5);
+    assert_eq!(value["error"]["code"], "E_SYNC_UNCONFIGURED");
+    // A credential in the address is refused without being repeated.
+    let credential = format!("https://{}@example.org/x", "me:canary");
+    let value = decode(run(&["init", &credential]), 2);
+    assert_eq!(value["error"]["code"], "E_SYNC_URL");
+    for bad in [
+        &["init"][..],
+        &["push"],
+        &["pull", "--force"],
+        &["stage"],
+        &["init", "/x", "--branch", "--canary"],
+    ] {
+        assert_eq!(decode(run(bad), 2)["error"]["code"], "E_ARGUMENTS");
+    }
+
+    let url = remote.to_str().unwrap();
+    let value = decode(run(&["init", url]), 0);
+    assert_eq!(value["data"]["branch"], "main");
+    let value = decode(run(&["plan"]), 0);
+    assert_eq!(value["data"]["packages"]["add"][0], "jq");
+    assert_eq!(value["data"]["files"][0]["local"], "absent");
+
+    let mine = home.join(".config/helix/config.toml");
+    std::fs::write(&mine, "canary = 1\n").unwrap();
+    let value = decode(run(&["pull"]), 5);
+    assert_eq!(value["ok"], false);
+    assert_eq!(value["error"]["code"], "E_SYNC_CONFLICT");
+    assert_eq!(value["data"]["changed"], false);
+    assert_eq!(value["data"]["plan"]["files"][0]["local"], "modified");
+    let value = decode(run(&["backup", "--dry-run"]), 0);
+    assert_eq!(value["data"]["changed"], false);
+    let value = decode(run(&["backup"]), 0);
+    let directory = std::path::PathBuf::from(value["data"]["directory"].as_str().unwrap());
+    assert_eq!(
+        std::fs::read(directory.join("files/.config/helix/config.toml")).unwrap(),
+        std::fs::read(&mine).unwrap()
+    );
+    let value = decode(run(&["plan"]), 5);
+    assert_eq!(value["data"]["files"][0]["backedUp"], true);
+
+    let stage = path.join("stage");
+    let value = decode(run(&["stage", stage.to_str().unwrap()]), 0);
+    assert_eq!(value["data"]["staged"], true);
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(stage.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest, value["data"]["profile"]);
+    let status = decode(run(&["status"]), 0);
+    assert_eq!(manifest["revision"], status["data"]["revision"]);
+    let _ = std::fs::remove_dir_all(&path);
+}

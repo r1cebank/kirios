@@ -299,7 +299,7 @@
             import ./tests/vm/desktop-experience.nix { inherit self; }
           );
           profile-vm = pkgs.testers.runNixOSTest (import ./tests/vm/profile.nix { inherit self; });
-
+          sync-vm = pkgs.testers.runNixOSTest (import ./tests/vm/sync.nix { inherit self; });
         }
       );
     };

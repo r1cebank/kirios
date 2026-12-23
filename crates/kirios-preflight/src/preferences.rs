@@ -1,10 +1,9 @@
 //! Unprivileged, bounded runtime preferences. Declarative defaults never own
 //! the user's file; readers fail safely and writers preserve invalid input.
-use crate::{Error, invalid_arguments};
+use crate::{Error, FileLock, invalid_arguments};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -230,17 +229,13 @@ impl Store {
             .open("preferences.lock", true)?
             .ok_or_else(unsafe_path)?;
         // Cooperating writers serialize complete read-modify-replace operations.
-        if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-            let error = std::io::Error::last_os_error();
-            if error.kind() != std::io::ErrorKind::WouldBlock {
-                return Err(io_error(error));
-            }
-            return Err(Error::new(
+        let _lock = FileLock::acquire(lock)
+            .map_err(io_error)?
+            .ok_or(Error::new(
                 5,
                 "E_PREFERENCES_BUSY",
                 "Another preferences writer is active; retry the change.",
-            ));
-        }
+            ))?;
         let result = self.preview(change)?;
         if result.changed {
             self.replace(&result.preferences, result.source == "defaults-missing")?;

@@ -39,7 +39,7 @@ Use these as a **sequential implementation backlog**. Do not begin a later miles
 ## M3 · Home Sync and restore
 
 - [x] M3-01 Integrated Home Manager declarative package/dotfile defaults. Passed native x86 VM tests on 2026-11-19 ([report](../tests/reports/2026-11-19-m3-01-profile.md)); [ADR 0026](adr/0026-restricted-personal-profile.md) accepted.
-- [ ] M3-02 Git clone/fetch/status, dry-run and conflict-safe backup flow.
+- [x] M3-02 Git clone/fetch/status, dry-run and conflict-safe backup flow. Passed native x86 VM tests on 2026-12-23 ([report](../tests/reports/2026-12-23-m3-02-sync.md)); [ADR 0028](adr/0028-git-profile-sync.md) proposed.
 - [ ] M3-03 Per-host overlays and public/private user profile separation.
 - [ ] M3-04 Optional age/SOPS unlock with no plaintext store leakage.
 - [ ] M3-05 Welcome integration; robust skip/offline handling.

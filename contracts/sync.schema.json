@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kirios:sync:1",
+  "title": "KiriOS profile sync v1",
+  "description": "ADR 0028. $defs.status is the data of kirictl sync status|init; $defs.plan of plan; $defs.pull of pull; $defs.backup of backup; $defs.state is sync/state.json; $defs.record is manifest.json in a backup. sync stage returns the report shape of profile.schema.json, which also defines the profile, problem and applied shapes left open here.",
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "stamp": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" },
+    "branch": { "type": "string", "maxLength": 100, "pattern": "^[A-Za-z0-9_][A-Za-z0-9._+-]*(/[A-Za-z0-9_][A-Za-z0-9._+-]*)*$" },
+    "url": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "target": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$" },
+    "packages": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" } },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "url", "branch", "revision", "fetchedAt"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "url": { "$ref": "#/$defs/url" },
+        "branch": { "$ref": "#/$defs/branch" },
+        "revision": { "$ref": "#/$defs/commit" },
+        "fetchedAt": { "$ref": "#/$defs/stamp" }
+      }
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["configured", "url", "branch", "revision", "fetchedAt", "applied"],
+      "properties": {
+        "configured": { "type": "boolean" },
+        "url": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/url" }] },
+        "branch": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/branch" }] },
+        "revision": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/commit" }] },
+        "fetchedAt": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/stamp" }] },
+        "applied": { "type": ["object", "null"] }
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "change", "local", "conflict", "backedUp"],
+      "properties": {
+        "target": { "$ref": "#/$defs/target" },
+        "change": { "enum": ["add", "update", "unchanged", "remove"] },
+        "local": { "enum": ["absent", "managed", "identical", "modified", "blocked"] },
+        "conflict": { "type": "boolean" },
+        "backedUp": { "type": "boolean" }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["branch", "revision", "fetchedAt", "valid", "problems", "profile", "upToDate", "packages", "files", "conflicts"],
+      "properties": {
+        "branch": { "$ref": "#/$defs/branch" },
+        "revision": { "$ref": "#/$defs/commit" },
+        "fetchedAt": { "$ref": "#/$defs/stamp" },
+        "valid": { "type": "boolean" },
+        "problems": { "type": "array", "items": { "type": "object" } },
+        "profile": { "type": ["object", "null"] },
+        "upToDate": { "type": "boolean" },
+        "packages": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["add", "remove"],
+          "properties": { "add": { "$ref": "#/$defs/packages" }, "remove": { "$ref": "#/$defs/packages" } }
+        },
+        "files": { "type": "array", "items": { "$ref": "#/$defs/file" } },
+        "conflicts": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "pull": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["previousRevision", "changed", "rewritten", "plan"],
+      "properties": {
+        "previousRevision": { "$ref": "#/$defs/commit" },
+        "changed": { "type": "boolean" },
+        "rewritten": { "type": "boolean" },
+        "plan": { "$ref": "#/$defs/plan" }
+      }
+    },
+    "saved": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "kind", "sha256", "bytes", "mode"],
+      "properties": {
+        "target": { "$ref": "#/$defs/target" },
+        "kind": { "enum": ["file", "link"] },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "bytes": { "type": "integer", "minimum": 0, "maximum": 16777216 },
+        "mode": { "type": ["string", "null"], "pattern": "^[0-7]{4}$" }
+      }
+    },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "dryRun", "changed", "directory", "saved", "blocked"],
+      "properties": {
+        "revision": { "$ref": "#/$defs/commit" },
+        "dryRun": { "type": "boolean" },
+        "changed": { "type": "boolean" },
+        "directory": { "type": ["string", "null"], "pattern": "^/" },
+        "saved": { "type": "array", "items": { "$ref": "#/$defs/saved" } },
+        "blocked": { "type": "array", "items": { "$ref": "#/$defs/target" } }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "createdAt", "revision", "entries"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "createdAt": { "$ref": "#/$defs/stamp" },
+        "revision": { "$ref": "#/$defs/commit" },
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/saved" } }
+      }
+    }
+  }
+}

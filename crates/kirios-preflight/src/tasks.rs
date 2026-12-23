@@ -1,12 +1,11 @@
 //! Unprivileged personal task list (ADR 0025). One user-owned JSON Lines file,
 //! one task per line so independent edits merge by line. Readers fail safely;
 //! writers serialize, replace atomically and preserve invalid input.
-use crate::{Error, invalid_arguments};
+use crate::{Error, FileLock, invalid_arguments};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -69,7 +68,7 @@ pub fn valid_due(value: &str) -> bool {
     }
 }
 
-fn valid_stamp(value: &str) -> bool {
+pub(crate) fn valid_stamp(value: &str) -> bool {
     let bytes = value.as_bytes();
     bytes.len() == 20
         && valid_date(&bytes[..10])
@@ -136,7 +135,7 @@ fn serialize(tasks: &[Task]) -> Vec<u8> {
 }
 
 /// UTC timestamp from seconds since the epoch, without a date-time dependency.
-fn stamp(seconds: u64) -> String {
+pub(crate) fn stamp(seconds: u64) -> String {
     let days = (seconds / 86_400) as i64;
     let rest = seconds % 86_400;
     // Civil-from-days, proleptic Gregorian calendar.
@@ -392,17 +391,13 @@ impl Store {
         }
         self.check_directory(true)?;
         let lock = self.open("tasks.lock", true)?.ok_or_else(unsafe_path)?;
-        if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-            let error = std::io::Error::last_os_error();
-            if error.kind() != std::io::ErrorKind::WouldBlock {
-                return Err(io_error(error));
-            }
-            return Err(Error::new(
+        let _lock = FileLock::acquire(lock)
+            .map_err(io_error)?
+            .ok_or(Error::new(
                 5,
                 "E_TASKS_BUSY",
                 "Another task writer is active; retry the change.",
-            ));
-        }
+            ))?;
         let result = self.preview(change)?;
         if result.changed {
             self.replace(&result.tasks, result.source == "missing")?;
