@@ -7,7 +7,7 @@ Date: 2026-11-15. M0 and M1-01 through M1-07 passed for the fixed disposable VM 
 M3-03 passed on 2026-12-23: a profile can hold settings for named machines, and
 a private repository can be laid over a shared one
 ([report](../../tests/reports/2026-12-23-m3-03-hosts-and-private-layer.md)).
-[ADR 0029](../adr/0029-profile-hosts-and-private-layer.md) is proposed.
+[ADR 0029](../adr/0029-profile-hosts-and-private-layer.md) is accepted.
 
 M3-02 passed on 2026-12-23: `kirictl sync` fetches a profile repository,
 previews it, backs up conflicting files and writes a stage

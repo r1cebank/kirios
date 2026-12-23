@@ -1,6 +1,6 @@
 # ADR 0029: Host additions and a private profile layer
 
-Date: 2026-12-23. Status: proposed. Extends
+Date: 2026-12-23. Status: accepted. Extends
 [ADR 0026](0026-restricted-personal-profile.md) and
 [ADR 0028](0028-git-profile-sync.md).
 

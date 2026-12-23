@@ -3,7 +3,7 @@
 Run: December 23, 2026. Status: **passed** in the x86_64 test VMs and in
 evaluation for both architectures.
 Decision: [ADR 0029](../../docs/adr/0029-profile-hosts-and-private-layer.md)
-(proposed). Runbooks: [profile.md](../../docs/implementation/profile.md),
+(accepted). Runbooks: [profile.md](../../docs/implementation/profile.md),
 [sync.md](../../docs/implementation/sync.md).
 
 ## Change
