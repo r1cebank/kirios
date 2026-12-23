@@ -23,7 +23,14 @@ Classic to Quiet and to Studio, and choose every saved setting in Classic.
 A first run (job `59790a4f3d204e0cb33f1dc2a22ab9ae`) failed because the new
 `OptionRow` type was missing from `qmldir`, so the shell did not load.
 
+## Parallels ARM64 VM
+
+The user installed `bfd771a` with `nixos-rebuild switch` on 23 December
+(system `fr2wp05b…`). The shell restarted at 00:57 UTC without errors and kept
+the saved Studio experience, no units failed, and the running QML files match
+the repository apart from the `kirictl` path substituted at build time.
+
 ## Not tested
 
-- The Parallels ARM64 VM.
+- Choosing the named options on screen in the ARM64 VM.
 - Keyboard selection inside Studio's and Quiet's controls, which is not offered.
