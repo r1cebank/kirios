@@ -30,7 +30,10 @@ The user installed `bfd771a` with `nixos-rebuild switch` on 23 December
 the saved Studio experience, no units failed, and the running QML files match
 the repository apart from the `kirictl` path substituted at build time.
 
+The user then switched between Studio, Quiet and Classic by name in the VM and
+reported that it works.
+
 ## Not tested
 
-- Choosing the named options on screen in the ARM64 VM.
+- The other named settings on screen in the ARM64 VM.
 - Keyboard selection inside Studio's and Quiet's controls, which is not offered.
