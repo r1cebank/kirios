@@ -3,6 +3,8 @@
 //! names, walked component by component without following symlinks. A stage
 //! holds the normalized manifest and content-addressed copies of exactly the
 //! bytes that were validated. Nothing from the source is executed or evaluated.
+//! A profile may add to itself on named hosts, and a private profile may be
+//! laid over a shared one (ADR 0029); the stage holds only the result.
 use crate::{Error, invalid_arguments};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -20,6 +22,7 @@ pub(crate) const FILE_LIMIT: u64 = 256 * 1024;
 const TOTAL_LIMIT: u64 = 2 * 1024 * 1024;
 const MAX_PACKAGES: usize = 64;
 const MAX_FILES: usize = 64;
+const MAX_HOSTS: usize = 16;
 const MAX_PATH: usize = 200;
 const CATALOGUE: &str = include_str!("../../../contracts/profile-catalogue.json");
 const BINDINGS: &str = "/etc/kirios/profiles";
@@ -43,6 +46,19 @@ struct Manifest {
     schema_version: u8,
     name: String,
     packages: Vec<String>,
+    files: Vec<Entry>,
+    #[serde(default)]
+    hosts: Vec<Overlay>,
+}
+
+/// What a profile adds, or replaces by target, on one named host.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Overlay {
+    name: String,
+    #[serde(default)]
+    packages: Vec<String>,
+    #[serde(default)]
     files: Vec<Entry>,
 }
 
@@ -79,11 +95,26 @@ pub struct Staged {
     pub files: Vec<StagedFile>,
     pub content_sha256: String,
     pub revision: Option<String>,
+    /// Of the private profile laid over the shared one, if any.
+    pub private_revision: Option<String>,
+    /// Set when the profile distinguishes hosts; the stage is for this one.
+    pub host: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LayerName {
+    Shared,
+    Private,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Problem {
     pub code: &'static str,
+    /// The connected profile it is in; none for a plain directory.
+    pub layer: Option<LayerName>,
+    /// Index into `hosts`; none for the common part.
+    pub host: Option<usize>,
     pub field: &'static str,
     pub entry: Option<usize>,
 }
@@ -100,11 +131,44 @@ pub struct Report {
 /// A validated profile: the normalized manifest plus the exact validated bytes.
 pub struct Validated {
     pub profile: Staged,
+    /// Where each target's content comes from.
+    pub(crate) origins: BTreeMap<String, LayerName>,
     contents: BTreeMap<String, Vec<u8>>,
 }
 
+/// The common part of a profile, or one host's additions.
+#[derive(Default)]
+struct Section {
+    packages: Vec<String>,
+    files: Vec<StagedFile>,
+}
+
+/// One profile source, validated in full, for every host it names.
+pub(crate) struct Layer {
+    layer: LayerName,
+    name: String,
+    revision: Option<String>,
+    common: Section,
+    hosts: Vec<(String, Section)>,
+    contents: BTreeMap<String, Vec<u8>>,
+}
+
+impl Layer {
+    pub(crate) fn names_host(&self, host: Option<&str>) -> bool {
+        self.hosts
+            .iter()
+            .any(|(name, _)| Some(name.as_str()) == host)
+    }
+}
+
 fn problem(code: &'static str, field: &'static str, entry: Option<usize>) -> Problem {
-    Problem { code, field, entry }
+    Problem {
+        code,
+        layer: None,
+        host: None,
+        field,
+        entry,
+    }
 }
 
 /// Home- or source-relative path: conservative characters, no empty, `.`,
@@ -131,6 +195,29 @@ pub fn valid_name(value: &str) -> bool {
         && bytes
             .iter()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-')
+}
+
+/// A lowercase host name without a domain.
+pub fn valid_host(value: &str) -> bool {
+    value.len() <= 63
+        && !value.is_empty()
+        && !value.starts_with('-')
+        && !value.ends_with('-')
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+/// This machine's name, as `networking.hostName` sets it.
+pub(crate) fn current_host() -> Option<String> {
+    let mut buffer = [0u8; 256];
+    // SAFETY: a valid buffer and its length.
+    if unsafe { libc::gethostname(buffer.as_mut_ptr().cast(), buffer.len()) } != 0 {
+        return None;
+    }
+    let name = std::ffi::CStr::from_bytes_until_nul(&buffer).ok()?;
+    let name = name.to_str().ok()?.split('.').next()?.to_ascii_lowercase();
+    valid_host(&name).then_some(name)
 }
 
 pub fn valid_revision(value: &str) -> bool {
@@ -274,153 +361,257 @@ pub fn content_sha256(name: &str, packages: &[String], files: &[StagedFile]) -> 
     sha(&serde_json::to_vec(&canonical).expect("serializable canonical profile"))
 }
 
-/// Validate a profile source. Problems name a field and an entry index, never
-/// path text from the source.
-pub fn validate(source: &Path, revision: Option<&str>) -> Result<Validated, Vec<Problem>> {
+/// Validate a profile source for one host. Problems name a field and an entry
+/// index, never path text from the source.
+pub fn validate(
+    source: &Path,
+    revision: Option<&str>,
+    host: Option<&str>,
+) -> Result<Validated, Vec<Problem>> {
     let Some(root) = open_root(source) else {
         return Err(vec![problem("E_PROFILE_SOURCE_UNSAFE", "manifest", None)]);
     };
-    validate_from(&root, revision)
+    let layer = read_layer(&root, LayerName::Shared, revision)?;
+    compose(&[layer], host)
 }
 
-pub(crate) fn validate_from(
+/// Read and validate everything a profile holds, including the parts for other
+/// hosts, so a mistake shows on every machine.
+pub(crate) fn read_layer(
     source: &impl Source,
+    layer: LayerName,
     revision: Option<&str>,
-) -> Result<Validated, Vec<Problem>> {
-    let catalogue = catalogue();
+) -> Result<Layer, Vec<Problem>> {
+    let refuse = |code| Err(vec![problem(code, "manifest", None)]);
     let bytes = match source.read(MANIFEST, MANIFEST_LIMIT, false) {
         Loaded::Bytes(bytes) => bytes,
-        Loaded::Missing => {
-            return Err(vec![problem(
-                "E_PROFILE_MANIFEST_MISSING",
-                "manifest",
-                None,
-            )]);
-        }
-        Loaded::TooLarge => return Err(vec![problem("E_PROFILE_TOO_LARGE", "manifest", None)]),
-        Loaded::Unsafe | Loaded::Executable => {
-            return Err(vec![problem("E_PROFILE_SOURCE_UNSAFE", "manifest", None)]);
-        }
+        Loaded::Missing => return refuse("E_PROFILE_MANIFEST_MISSING"),
+        Loaded::TooLarge => return refuse("E_PROFILE_TOO_LARGE"),
+        Loaded::Unsafe | Loaded::Executable => return refuse("E_PROFILE_SOURCE_UNSAFE"),
     };
     let Ok(manifest) = serde_json::from_slice::<Manifest>(&bytes) else {
-        return Err(vec![problem(
-            "E_PROFILE_MANIFEST_INVALID",
-            "manifest",
-            None,
-        )]);
+        return refuse("E_PROFILE_MANIFEST_INVALID");
     };
     if manifest.schema_version != 1 {
-        return Err(vec![problem(
-            "E_PROFILE_SCHEMA_UNSUPPORTED",
-            "manifest",
-            None,
-        )]);
+        return refuse("E_PROFILE_SCHEMA_UNSUPPORTED");
     }
-    let mut problems = Vec::new();
+    let mut reader = Reader {
+        source,
+        catalogue: catalogue(),
+        contents: BTreeMap::new(),
+        total: 0,
+        problems: Vec::new(),
+    };
     if !valid_name(&manifest.name) {
-        problems.push(problem("E_PROFILE_NAME_INVALID", "name", None));
+        reader
+            .problems
+            .push(problem("E_PROFILE_NAME_INVALID", "name", None));
     }
-    if manifest.packages.len() > MAX_PACKAGES {
-        problems.push(problem("E_PROFILE_TOO_MANY", "packages", None));
+    let targets: Vec<&str> = manifest.files.iter().map(|f| f.target.as_str()).collect();
+    let common = reader.section(&manifest.packages, &manifest.files, &[]);
+    if manifest.hosts.len() > MAX_HOSTS {
+        reader
+            .problems
+            .push(problem("E_PROFILE_TOO_MANY", "hosts", None));
     }
-    let mut seen = BTreeSet::new();
-    for (index, package) in manifest.packages.iter().enumerate() {
-        if !catalogue.packages.contains_key(package) {
-            problems.push(problem(
-                "E_PROFILE_PACKAGE_UNKNOWN",
-                "packages",
-                Some(index),
-            ));
-        } else if !seen.insert(package.clone()) {
-            problems.push(problem(
-                "E_PROFILE_PACKAGE_DUPLICATE",
-                "packages",
-                Some(index),
-            ));
+    let mut hosts: Vec<(String, Section)> = Vec::new();
+    for (index, overlay) in manifest.hosts.iter().enumerate().take(MAX_HOSTS) {
+        if !valid_host(&overlay.name) {
+            reader
+                .problems
+                .push(problem("E_PROFILE_HOST_INVALID", "hosts", Some(index)));
+        } else if hosts.iter().any(|(name, _)| name == &overlay.name) {
+            reader
+                .problems
+                .push(problem("E_PROFILE_HOST_DUPLICATE", "hosts", Some(index)));
         }
-    }
-    if manifest.files.len() > MAX_FILES {
-        problems.push(problem("E_PROFILE_TOO_MANY", "files", None));
-    }
-    let mut files = Vec::new();
-    let mut contents = BTreeMap::new();
-    let mut targets: Vec<&str> = Vec::new();
-    let mut total = 0u64;
-    for (index, entry) in manifest.files.iter().enumerate().take(MAX_FILES) {
-        let entry_problems = problems.len();
-        if !valid_path(&entry.source) {
-            problems.push(problem("E_PROFILE_SOURCE_PATH", "files", Some(index)));
+        let first = reader.problems.len();
+        let section = reader.section(&overlay.packages, &overlay.files, &targets);
+        for problem in &mut reader.problems[first..] {
+            problem.host = Some(index);
         }
-        if !valid_path(&entry.target) {
-            problems.push(problem("E_PROFILE_TARGET_PATH", "files", Some(index)));
-        } else if let Err(code) = target_allowed(&entry.target, &catalogue) {
-            problems.push(problem(code, "files", Some(index)));
-        } else {
-            if targets.contains(&entry.target.as_str()) {
-                problems.push(problem("E_PROFILE_TARGET_DUPLICATE", "files", Some(index)));
-            } else if targets.iter().any(|earlier| {
-                entry.target.starts_with(&format!("{earlier}/"))
-                    || earlier.starts_with(&format!("{}/", entry.target))
-            }) {
-                problems.push(problem("E_PROFILE_TARGET_NESTED", "files", Some(index)));
+        hosts.push((overlay.name.clone(), section));
+    }
+    if reader.total > TOTAL_LIMIT {
+        reader
+            .problems
+            .push(problem("E_PROFILE_TOO_LARGE", "files", None));
+    }
+    if !reader.problems.is_empty() {
+        return Err(reader.problems);
+    }
+    Ok(Layer {
+        layer,
+        name: manifest.name,
+        revision: revision.map(str::to_owned),
+        common,
+        hosts,
+        contents: reader.contents,
+    })
+}
+
+fn nested(a: &str, b: &str) -> bool {
+    a.starts_with(&format!("{b}/")) || b.starts_with(&format!("{a}/"))
+}
+
+struct Reader<'a, S: Source> {
+    source: &'a S,
+    catalogue: Catalogue,
+    contents: BTreeMap<String, Vec<u8>>,
+    total: u64,
+    problems: Vec<Problem>,
+}
+
+impl<S: Source> Reader<'_, S> {
+    /// `common` holds the targets this section is laid over: it may replace
+    /// one, but not turn one into a directory or the reverse.
+    fn section(&mut self, packages: &[String], entries: &[Entry], common: &[&str]) -> Section {
+        if packages.len() > MAX_PACKAGES {
+            self.problems
+                .push(problem("E_PROFILE_TOO_MANY", "packages", None));
+        }
+        let mut seen = BTreeSet::new();
+        for (index, package) in packages.iter().enumerate() {
+            let code = if !self.catalogue.packages.contains_key(package) {
+                "E_PROFILE_PACKAGE_UNKNOWN"
+            } else if !seen.insert(package) {
+                "E_PROFILE_PACKAGE_DUPLICATE"
+            } else {
+                continue;
+            };
+            self.problems.push(problem(code, "packages", Some(index)));
+        }
+        if entries.len() > MAX_FILES {
+            self.problems
+                .push(problem("E_PROFILE_TOO_MANY", "files", None));
+        }
+        let mut files = Vec::new();
+        let mut targets: Vec<&str> = Vec::new();
+        for (index, entry) in entries.iter().enumerate().take(MAX_FILES) {
+            let before = self.problems.len();
+            let mut refuse = |code| self.problems.push(problem(code, "files", Some(index)));
+            if !valid_path(&entry.source) {
+                refuse("E_PROFILE_SOURCE_PATH");
             }
-            targets.push(&entry.target);
+            if !valid_path(&entry.target) {
+                refuse("E_PROFILE_TARGET_PATH");
+            } else if let Err(code) = target_allowed(&entry.target, &self.catalogue) {
+                refuse(code);
+            } else {
+                if targets.contains(&entry.target.as_str()) {
+                    refuse("E_PROFILE_TARGET_DUPLICATE");
+                } else if targets
+                    .iter()
+                    .chain(common)
+                    .any(|t| nested(&entry.target, t))
+                {
+                    refuse("E_PROFILE_TARGET_NESTED");
+                }
+                targets.push(&entry.target);
+            }
+            // Past the total the profile is refused anyway; stop reading it.
+            if self.problems.len() != before || self.total > TOTAL_LIMIT {
+                continue;
+            }
+            match self.file(&entry.source) {
+                Ok((sha256, bytes)) => files.push(StagedFile {
+                    target: entry.target.clone(),
+                    sha256,
+                    bytes,
+                }),
+                Err(code) => self.problems.push(problem(code, "files", Some(index))),
+            }
         }
-        if problems.len() != entry_problems {
-            continue;
+        Section {
+            packages: packages.to_vec(),
+            files,
         }
-        let bytes = match source.read(&entry.source, FILE_LIMIT, true) {
+    }
+
+    fn file(&mut self, path: &str) -> Result<(String, u64), &'static str> {
+        let bytes = match self.source.read(path, FILE_LIMIT, true) {
             Loaded::Bytes(bytes) => bytes,
-            Loaded::Missing => {
-                problems.push(problem("E_PROFILE_SOURCE_MISSING", "files", Some(index)));
-                continue;
-            }
-            Loaded::Unsafe => {
-                problems.push(problem("E_PROFILE_SOURCE_UNSAFE", "files", Some(index)));
-                continue;
-            }
-            Loaded::Executable => {
-                problems.push(problem("E_PROFILE_SOURCE_EXECUTABLE", "files", Some(index)));
-                continue;
-            }
-            Loaded::TooLarge => {
-                problems.push(problem("E_PROFILE_TOO_LARGE", "files", Some(index)));
-                continue;
-            }
+            Loaded::Missing => return Err("E_PROFILE_SOURCE_MISSING"),
+            Loaded::Unsafe => return Err("E_PROFILE_SOURCE_UNSAFE"),
+            Loaded::Executable => return Err("E_PROFILE_SOURCE_EXECUTABLE"),
+            Loaded::TooLarge => return Err("E_PROFILE_TOO_LARGE"),
         };
         if contains(&bytes, b"PRIVATE KEY-----") || contains(&bytes, b"PRIVATE KEY BLOCK-----") {
-            problems.push(problem("E_PROFILE_SECRET", "files", Some(index)));
-            continue;
+            return Err("E_PROFILE_SECRET");
         }
-        total += bytes.len() as u64;
-        let digest = sha(&bytes);
-        files.push(StagedFile {
-            target: entry.target.clone(),
-            sha256: digest.clone(),
-            bytes: bytes.len() as u64,
-        });
-        contents.insert(digest, bytes);
+        let (digest, length) = (sha(&bytes), bytes.len() as u64);
+        self.total += length;
+        self.contents.insert(digest.clone(), bytes);
+        Ok((digest, length))
     }
-    if total > TOTAL_LIMIT {
-        problems.push(problem("E_PROFILE_TOO_LARGE", "files", None));
+}
+
+/// Lay the profiles over each other in order, each followed by its additions
+/// for this host. Packages add up; a later file replaces an earlier one with
+/// the same target. The first profile names the result.
+pub(crate) fn compose(layers: &[Layer], host: Option<&str>) -> Result<Validated, Vec<Problem>> {
+    let refuse = |code, layer: &Layer, field| {
+        Err(vec![Problem {
+            layer: (layers.len() > 1).then_some(layer.layer),
+            ..problem(code, field, None)
+        }])
+    };
+    let first = layers.first().expect("at least one profile");
+    let mut packages = BTreeSet::new();
+    let mut files: BTreeMap<&str, (&StagedFile, &Layer)> = BTreeMap::new();
+    let distinguishes_hosts = layers.iter().find(|layer| !layer.hosts.is_empty());
+    if let (Some(layer), None) = (distinguishes_hosts, host) {
+        return refuse("E_PROFILE_HOST_UNKNOWN", layer, "hosts");
     }
-    if !problems.is_empty() {
-        return Err(problems);
+    for layer in layers {
+        let own = layer
+            .hosts
+            .iter()
+            .filter(|(name, _)| Some(name.as_str()) == host)
+            .map(|(_, section)| section);
+        for section in std::iter::once(&layer.common).chain(own) {
+            packages.extend(section.packages.iter().cloned());
+            for file in &section.files {
+                if files.keys().any(|target| nested(target, &file.target)) {
+                    return refuse("E_PROFILE_TARGET_NESTED", layer, "files");
+                }
+                files.insert(&file.target, (file, layer));
+            }
+        }
+        if packages.len() > MAX_PACKAGES {
+            return refuse("E_PROFILE_TOO_MANY", layer, "packages");
+        }
+        if files.len() > MAX_FILES {
+            return refuse("E_PROFILE_TOO_MANY", layer, "files");
+        }
+        if files.values().map(|(file, _)| file.bytes).sum::<u64>() > TOTAL_LIMIT {
+            return refuse("E_PROFILE_TOO_LARGE", layer, "files");
+        }
     }
-    let mut packages = manifest.packages;
-    packages.sort();
-    files.sort_by(|a, b| a.target.cmp(&b.target));
-    let content = content_sha256(&manifest.name, &packages, &files);
+    let packages: Vec<String> = packages.into_iter().collect();
+    let staged: Vec<StagedFile> = files.values().map(|(file, _)| (*file).clone()).collect();
     Ok(Validated {
+        origins: files
+            .iter()
+            .map(|(target, (_, layer))| ((*target).to_owned(), layer.layer))
+            .collect(),
+        contents: files
+            .values()
+            .map(|(file, layer)| (file.sha256.clone(), layer.contents[&file.sha256].clone()))
+            .collect(),
         profile: Staged {
             schema_version: 1,
-            name: manifest.name,
+            name: first.name.clone(),
+            content_sha256: content_sha256(&first.name, &packages, &staged),
             packages,
-            files,
-            content_sha256: content,
-            revision: revision.map(str::to_owned),
+            files: staged,
+            revision: first.revision.clone(),
+            private_revision: layers
+                .iter()
+                .find(|layer| layer.layer == LayerName::Private)
+                .and_then(|layer| layer.revision.clone()),
+            host: distinguishes_hosts.and(host).map(str::to_owned),
         },
-        contents,
     })
 }
 
@@ -487,7 +678,13 @@ fn write_file(path: &Path, bytes: &[u8]) -> Result<(), Error> {
 
 fn write_stage(validated: &Validated, staging: &Path) -> Result<(), Error> {
     let mut builder = fs::DirBuilder::new();
-    builder.mode(0o755);
+    // Other local users get no early look at a private profile. Once bound, its
+    // files are in the world-readable store like any other.
+    builder.mode(if validated.profile.private_revision.is_some() {
+        0o700
+    } else {
+        0o755
+    });
     builder.create(staging).map_err(|_| destination_error())?;
     builder.create(staging.join("files")).map_err(io_error)?;
     for (digest, bytes) in &validated.contents {
@@ -506,6 +703,8 @@ pub struct Binding {
     pub name: String,
     pub content_sha256: String,
     pub revision: Option<String>,
+    pub private_revision: Option<String>,
+    pub host: Option<String>,
     pub packages: Vec<String>,
     pub excluded_packages: Vec<String>,
     pub targets: Vec<String>,
@@ -522,6 +721,8 @@ impl Binding {
                 .bytes()
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
             && self.revision.as_deref().is_none_or(valid_revision)
+            && self.private_revision.as_deref().is_none_or(valid_revision)
+            && self.host.as_deref().is_none_or(valid_host)
             && self
                 .packages
                 .iter()
@@ -613,8 +814,33 @@ pub(crate) fn bindings_directory() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(BINDINGS))
 }
 
-/// `check SOURCE`, `stage SOURCE DEST [--revision REV]`, `status`; `--json`
-/// is handled by the caller. An invalid profile returns its report with an
+/// Split arguments into positional ones and the named options, each given at
+/// most once. An option is `--name VALUE`.
+pub(crate) fn options<'a, const N: usize>(
+    args: &[&'a str],
+    names: [&str; N],
+) -> Result<(Vec<&'a str>, [Option<&'a str>; N]), Error> {
+    let mut positional = Vec::new();
+    let mut values = [None; N];
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        if let Some(index) = names.iter().position(|name| name == arg) {
+            let value = args.next().ok_or_else(invalid_arguments)?;
+            if values[index].replace(*value).is_some() {
+                return Err(invalid_arguments());
+            }
+        } else if arg.starts_with('-') {
+            return Err(invalid_arguments());
+        } else {
+            positional.push(*arg);
+        }
+    }
+    Ok((positional, values))
+}
+
+/// `check SOURCE [--host NAME]`, `stage SOURCE DEST [--revision REV]
+/// [--host NAME]`, `status`; `--json` is handled by the caller. The host is
+/// this machine unless named. An invalid profile returns its report with an
 /// error so the caller can print both.
 pub fn command(args: &[String]) -> Result<(Outcome, Option<Error>), Error> {
     let args: Vec<&str> = args
@@ -622,16 +848,21 @@ pub fn command(args: &[String]) -> Result<(Outcome, Option<Error>), Error> {
         .map(String::as_str)
         .filter(|a| *a != "--json")
         .collect();
-    match args.as_slice() {
-        ["status"] => Ok((Outcome::Status(status(&bindings_directory())?), None)),
-        ["check", source] => Ok(report(validate(Path::new(source), None))),
-        ["stage", source, destination] => stage_command(source, destination, None),
-        ["stage", source, destination, "--revision", revision]
-        | ["stage", source, "--revision", revision, destination] => {
-            if !valid_revision(revision) {
-                return Err(invalid_arguments());
-            }
-            stage_command(source, destination, Some(revision))
+    let (positional, [revision, host]) = options(&args, ["--revision", "--host"])?;
+    if revision.is_some_and(|r| !valid_revision(r)) || host.is_some_and(|h| !valid_host(h)) {
+        return Err(invalid_arguments());
+    }
+    let named = host.is_some();
+    let host = host.map(str::to_owned).or_else(current_host);
+    match positional.as_slice() {
+        ["status"] if revision.is_none() && !named => {
+            Ok((Outcome::Status(status(&bindings_directory())?), None))
+        }
+        ["check", source] if revision.is_none() => {
+            Ok(report(validate(Path::new(source), None, host.as_deref())))
+        }
+        ["stage", source, destination] => {
+            stage_command(source, destination, revision, host.as_deref())
         }
         _ => Err(invalid_arguments()),
     }
@@ -641,8 +872,9 @@ fn stage_command(
     source: &str,
     destination: &str,
     revision: Option<&str>,
+    host: Option<&str>,
 ) -> Result<(Outcome, Option<Error>), Error> {
-    match validate(Path::new(source), revision) {
+    match validate(Path::new(source), revision, host) {
         Ok(validated) => {
             stage(&validated, Path::new(destination))?;
             Ok((

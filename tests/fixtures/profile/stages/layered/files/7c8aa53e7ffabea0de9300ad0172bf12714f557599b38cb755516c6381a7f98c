@@ -1,0 +1,5 @@
+[core]
+	editor = nvim
+[user]
+	name = Private Person
+	email = person@example.org

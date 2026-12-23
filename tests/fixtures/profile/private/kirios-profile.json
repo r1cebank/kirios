@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "private",
+  "packages": [
+    "tree",
+    "jq"
+  ],
+  "files": [
+    {
+      "source": "gitconfig",
+      "target": ".config/git/config"
+    }
+  ],
+  "hosts": [
+    {
+      "name": "kirios-vm",
+      "files": [
+        {
+          "source": "tmux.conf",
+          "target": ".config/tmux/tmux.conf"
+        }
+      ]
+    }
+  ]
+}

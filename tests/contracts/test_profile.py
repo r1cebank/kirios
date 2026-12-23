@@ -1,4 +1,4 @@
-"""The profile schema, catalogue and fixtures agree (ADR 0026)."""
+"""The profile schema, catalogue and fixtures agree (ADR 0026, ADR 0029)."""
 import copy
 import hashlib
 import json
@@ -37,24 +37,63 @@ class ProfileContracts(unittest.TestCase):
             for reserved in self.catalogue['reserved']:
                 self.assertFalse(root.startswith(reserved) or reserved.startswith(root), (root, reserved))
 
-    def test_fixture_sources_and_stages_match(self):
-        manifest = self.validator('manifest')
-        staged = self.validator('staged')
-        for name in ['personal', 'updated', 'collides']:
+    def combined(self, sources, host):
+        """What a stage must hold, worked out here rather than by kirictl."""
+        packages, files = set(), {}
+        for name in sources:
             source = load(FIXTURES / name / 'kirios-profile.json')
-            manifest.validate(source)
+            self.validator('manifest').validate(source)
+            own = [h for h in source.get('hosts', []) if h['name'] == host]
+            for section in [source, *own]:
+                packages.update(section.get('packages', []))
+                for entry in section.get('files', []):
+                    files[entry['target']] = (FIXTURES / name / entry['source']).read_bytes()
+        return sorted(packages), files
+
+    def test_fixture_sources_and_stages_match(self):
+        for name, sources, host in [
+            ('personal', ['personal'], None),
+            ('updated', ['updated'], None),
+            ('collides', ['collides'], None),
+            ('shared', ['shared'], 'kirios-vm'),
+            ('shared-arm', ['shared'], 'kirios-arm-vm'),
+            ('layered', ['shared', 'private'], 'kirios-vm'),
+        ]:
+            packages, files = self.combined(sources, host)
             stage = load(FIXTURES / 'stages' / name / 'manifest.json')
-            staged.validate(stage)
-            self.assertEqual(stage['packages'], sorted(source['packages']))
-            self.assertEqual([f['target'] for f in stage['files']], sorted(f['target'] for f in source['files']))
-            for entry in source['files']:
-                data = (FIXTURES / name / entry['source']).read_bytes()
+            self.validator('staged').validate(stage)
+            self.assertEqual(stage['name'], load(FIXTURES / sources[0] / 'kirios-profile.json')['name'])
+            self.assertEqual(stage['host'], host)
+            self.assertEqual(stage['privateRevision'] is not None, len(sources) == 2)
+            self.assertEqual(stage['packages'], packages)
+            self.assertEqual([f['target'] for f in stage['files']], sorted(files))
+            for record in stage['files']:
+                data = files[record['target']]
                 digest = hashlib.sha256(data).hexdigest()
-                record = next(f for f in stage['files'] if f['target'] == entry['target'])
-                self.assertEqual(record, {'target': entry['target'], 'sha256': digest, 'bytes': len(data)})
+                self.assertEqual(record, {'target': record['target'], 'sha256': digest, 'bytes': len(data)})
                 self.assertEqual((FIXTURES / 'stages' / name / 'files' / digest).read_bytes(), data)
-            for package in source['packages']:
+            self.assertEqual(
+                {p.name for p in (FIXTURES / 'stages' / name / 'files').iterdir()},
+                {f['sha256'] for f in stage['files']})
+            canonical = {key: stage[key] for key in ['schemaVersion', 'name', 'packages', 'files']}
+            self.assertEqual(
+                stage['contentSha256'],
+                hashlib.sha256(json.dumps(canonical, separators=(',', ':')).encode()).hexdigest())
+            for package in packages:
                 self.assertIn(package, self.catalogue['packages'])
+
+    def test_hosts_are_strict(self):
+        validator = self.validator('manifest')
+        good = load(FIXTURES / 'shared/kirios-profile.json')
+        for change in [
+            lambda h: h.update(name='Bad.Name'),
+            lambda h: h.pop('name'),
+            lambda h: h.update(command='id'),
+            lambda h: h['files'][0].update(target='../x'),
+        ]:
+            bad = copy.deepcopy(good)
+            change(bad['hosts'][0])
+            self.assertFalse(validator.is_valid(bad))
 
     def test_manifest_rejects_unsafe_values(self):
         validator = self.validator('manifest')
@@ -94,11 +133,12 @@ class ProfileContracts(unittest.TestCase):
         self.validator('report').validate({'valid': True, 'staged': True, 'profile': stage, 'problems': []})
         self.validator('report').validate({
             'valid': False, 'staged': False, 'profile': None,
-            'problems': [{'code': 'E_PROFILE_TARGET_RESERVED', 'field': 'files', 'entry': 1}],
+            'problems': [{'code': 'E_PROFILE_TARGET_RESERVED', 'layer': None, 'host': 2, 'field': 'files', 'entry': 1}],
         })
         binding = {
             'schemaVersion': 1, 'user': 'kirios', 'name': stage['name'],
             'contentSha256': stage['contentSha256'], 'revision': stage['revision'],
+            'privateRevision': None, 'host': 'kirios-vm',
             'packages': stage['packages'], 'excludedPackages': [],
             'targets': [f['target'] for f in stage['files']],
         }

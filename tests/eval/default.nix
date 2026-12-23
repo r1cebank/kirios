@@ -341,6 +341,8 @@ let
               user = "kirios";
               name = "personal";
               inherit (manifest) contentSha256 revision;
+              privateRevision = null;
+              host = null;
               packages = [
                 "jq"
                 "ripgrep"
@@ -398,6 +400,44 @@ let
       && refused "tampered-file" files
       && refused "unknown-package" [ "packages are catalogued and unique" ]
       && refused "extra-field" [ "manifest has exactly the v1 fields" ];
+    # One shared profile staged for two machines: each accepts its own stage,
+    # with the common part and its own additions, and refuses the other's.
+    profileHosts =
+      let
+        bind = stage: {
+          kirios.profile = {
+            enable = true;
+            users.kirios.stage = ../fixtures/profile/stages + "/${stage}";
+          };
+        };
+        nvim =
+          stage:
+          (lib.findFirst (f: f.target == ".config/nvim/init.lua") null
+            (lib.importJSON (../fixtures/profile/stages + "/${stage}/manifest.json")).files
+          ).sha256;
+        accepted =
+          host: stage: hostName: packages:
+          let
+            c = (host.extendModules { modules = [ (bind stage) ]; }).config;
+            record = builtins.fromJSON c.environment.etc."kirios/profiles/kirios.json".text;
+          in
+          record.host == hostName
+          && record.packages == packages
+          && builtins.isString (builtins.unsafeDiscardStringContext c.system.build.toplevel.drvPath);
+        message = "KiriOS profile for kirios refused: stage was made for this host.";
+      in
+      accepted hosts.vm-test "shared" "kirios-vm" [
+        "btop"
+        "jq"
+        "ripgrep"
+      ]
+      && accepted hosts.arm-vm "shared-arm" "kirios-arm-vm" [
+        "jq"
+        "ripgrep"
+      ]
+      && nvim "shared" != nvim "shared-arm"
+      && rejected hosts.arm-vm (bind "shared") message
+      && rejected hosts.vm-test (bind "shared-arm") message;
     profileUnknownUserRejected = rejected hosts.vm-test {
       kirios.profile = {
         enable = true;

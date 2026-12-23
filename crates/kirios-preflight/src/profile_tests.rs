@@ -30,7 +30,7 @@ impl Fixture {
         self.write(MANIFEST, value.to_string().as_bytes());
     }
     fn problems(&self) -> Vec<Problem> {
-        match validate(&self.src(), None) {
+        match validate(&self.src(), None, None) {
             Ok(_) => Vec::new(),
             Err(problems) => problems,
         }
@@ -89,12 +89,12 @@ fn catalogue_is_consistent() {
 #[test]
 fn valid_profile_is_normalized_and_deterministic() {
     let fixture = good();
-    let first = validate(&fixture.src(), None).ok().unwrap().profile;
+    let first = validate(&fixture.src(), None, None).ok().unwrap().profile;
     assert_eq!(first.packages, ["jq", "ripgrep"]);
     assert_eq!(first.files[0].target, ".config/git/config");
     assert_eq!(first.files[1].bytes, 20);
     assert_eq!(first.revision, None);
-    let again = validate(&fixture.src(), Some("0123abc"))
+    let again = validate(&fixture.src(), Some("0123abc"), None)
         .ok()
         .unwrap()
         .profile;
@@ -108,18 +108,20 @@ fn valid_profile_is_normalized_and_deterministic() {
             {"source": "files/nvim/init.lua", "target": ".config/nvim/init.lua"}
         ]
     }));
-    let reordered = validate(&fixture.src(), None).ok().unwrap().profile;
+    let reordered = validate(&fixture.src(), None, None).ok().unwrap().profile;
     assert_eq!(first.content_sha256, reordered.content_sha256);
     // Changing one byte does.
     fixture.write("files/gitconfig", b"[core]\n\teditor = hx\n");
-    let changed = validate(&fixture.src(), None).ok().unwrap().profile;
+    let changed = validate(&fixture.src(), None, None).ok().unwrap().profile;
     assert_ne!(first.content_sha256, changed.content_sha256);
 }
 
 #[test]
 fn stage_writes_content_addressed_copies_once() {
     let fixture = good();
-    let validated = validate(&fixture.src(), Some("deadbeef")).ok().unwrap();
+    let validated = validate(&fixture.src(), Some("deadbeef"), None)
+        .ok()
+        .unwrap();
     let destination = fixture.0.join("stage");
     stage(&validated, &destination).unwrap();
     let manifest: Staged =
@@ -154,7 +156,7 @@ fn identical_content_is_stored_once() {
             {"source": "b", "target": ".config/tmux/b.conf"}
         ]
     }));
-    let validated = validate(&fixture.src(), None).ok().unwrap();
+    let validated = validate(&fixture.src(), None, None).ok().unwrap();
     let destination = fixture.0.join("stage");
     stage(&validated, &destination).unwrap();
     assert_eq!(fs::read_dir(destination.join("files")).unwrap().count(), 1);
@@ -190,7 +192,10 @@ fn manifest_symlink_is_refused() {
     symlink(&real, fixture.src().join(MANIFEST)).unwrap();
     assert_eq!(fixture.codes(), ["E_PROFILE_SOURCE_UNSAFE"]);
     assert_eq!(
-        validate(&fixture.0.join("absent"), None).err().unwrap()[0].code,
+        validate(&fixture.0.join("absent"), None, None)
+            .err()
+            .unwrap()[0]
+            .code,
         "E_PROFILE_SOURCE_UNSAFE"
     );
 }
@@ -396,7 +401,7 @@ fn nothing_outside_the_manifest_is_read() {
     )
     .unwrap();
     symlink("/etc/shadow", fixture.src().join("dangling")).unwrap();
-    let validated = validate(&fixture.src(), None).ok().unwrap();
+    let validated = validate(&fixture.src(), None, None).ok().unwrap();
     assert_eq!(validated.contents.len(), 2);
 }
 
@@ -411,6 +416,8 @@ fn binding_status_is_strict() {
         name: "personal".into(),
         content_sha256: "a".repeat(64),
         revision: Some("0123abc".into()),
+        private_revision: None,
+        host: None,
         packages: vec!["jq".into()],
         excluded_packages: Vec::new(),
         targets: vec![".config/git/config".into()],
@@ -435,6 +442,12 @@ fn command_arguments_are_strict() {
         &["stage", "a", "b", "--revision", "NOT-HEX"],
         &["apply", "a"],
         &["check", "a", "b"],
+        &["check", "a", "--revision", "deadbeef"],
+        &["check", "a", "--host"],
+        &["check", "a", "--host", "Not A Host"],
+        &["check", "a", "--host", "x", "--host", "y"],
+        &["check", "--force"],
+        &["status", "--host", "x"],
     ] {
         assert_eq!(
             command(&args(bad)).err().unwrap().code,
@@ -442,4 +455,174 @@ fn command_arguments_are_strict() {
             "{bad:?}"
         );
     }
+}
+
+fn hosts_fixture() -> Fixture {
+    let fixture = good();
+    fixture.write("vm.lua", b"vim.o.number = false\n");
+    fixture.write("star.toml", b"add_newline = false\n");
+    fixture.manifest(serde_json::json!({
+        "schemaVersion": 1, "name": "personal", "packages": ["ripgrep", "jq"],
+        "files": [
+            {"source": "files/nvim/init.lua", "target": ".config/nvim/init.lua"},
+            {"source": "files/gitconfig", "target": ".config/git/config"}
+        ],
+        "hosts": [
+            {"name": "desk", "packages": ["btop", "jq"], "files": [
+                {"source": "vm.lua", "target": ".config/nvim/init.lua"},
+                {"source": "star.toml", "target": ".config/starship.toml"}
+            ]},
+            {"name": "laptop", "packages": ["tree"]}
+        ]
+    }));
+    fixture
+}
+
+#[test]
+fn a_host_adds_to_and_replaces_the_common_part() {
+    let fixture = hosts_fixture();
+    let on = |host| validate(&fixture.src(), None, Some(host)).ok().unwrap();
+    let desk = on("desk");
+    assert_eq!(desk.profile.packages, ["btop", "jq", "ripgrep"]);
+    let hashes: Vec<_> = desk
+        .profile
+        .files
+        .iter()
+        .map(|f| (f.target.as_str(), f.sha256.clone()))
+        .collect();
+    assert_eq!(
+        hashes,
+        [
+            (".config/git/config", sha(b"[core]\n\teditor = nvim\n")),
+            (".config/nvim/init.lua", sha(b"vim.o.number = false\n")),
+            (".config/starship.toml", sha(b"add_newline = false\n")),
+        ]
+    );
+    assert_eq!(desk.profile.host.as_deref(), Some("desk"));
+    // Only what this host uses is staged.
+    assert_eq!(desk.contents.len(), 3);
+    assert!(!desk.contents.contains_key(&sha(b"vim.o.number = true\n")));
+
+    let laptop = on("laptop");
+    assert_eq!(laptop.profile.packages, ["jq", "ripgrep", "tree"]);
+    assert_eq!(laptop.contents.len(), 2);
+    // A host that is not named gets the common part, and the stage still says
+    // which machine it is for.
+    let other = on("other");
+    assert_eq!(other.profile.packages, ["jq", "ripgrep"]);
+    assert_eq!(other.profile.host.as_deref(), Some("other"));
+    // The same content has the same identity with or without a host list.
+    let plain = validate(&good().src(), None, Some("other")).ok().unwrap();
+    assert_eq!(plain.profile.host, None);
+    assert_eq!(plain.profile.content_sha256, other.profile.content_sha256);
+    let unknown = validate(&fixture.src(), None, None).err().unwrap();
+    assert_eq!(unknown[0].code, "E_PROFILE_HOST_UNKNOWN");
+}
+
+#[test]
+fn every_host_is_validated_on_every_machine() {
+    let fixture = good();
+    let entry = |target: &str| serde_json::json!({"source": "files/gitconfig", "target": target});
+    fixture.manifest(serde_json::json!({
+        "schemaVersion": 1, "name": "personal", "packages": [],
+        "files": [entry(".config/nvim/lua")],
+        "hosts": [
+            {"name": "desk"},
+            {"name": "Bad_Name"},
+            {"name": "desk"},
+            {"name": "laptop", "packages": ["bash"], "files": [
+                entry(".config/nvim/lua/x"), entry(".ssh/config"),
+                {"source": "absent", "target": ".config/bat/config"}
+            ]}
+        ]
+    }));
+    let found: Vec<_> = fixture
+        .problems()
+        .into_iter()
+        .map(|p| (p.code, p.host, p.field, p.entry))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("E_PROFILE_HOST_INVALID", None, "hosts", Some(1)),
+            ("E_PROFILE_HOST_DUPLICATE", None, "hosts", Some(2)),
+            ("E_PROFILE_PACKAGE_UNKNOWN", Some(3), "packages", Some(0)),
+            ("E_PROFILE_TARGET_NESTED", Some(3), "files", Some(0)),
+            ("E_PROFILE_TARGET_RESERVED", Some(3), "files", Some(1)),
+            ("E_PROFILE_SOURCE_MISSING", Some(3), "files", Some(2)),
+        ]
+    );
+    let many: Vec<_> = (0..17)
+        .map(|n| serde_json::json!({"name": format!("h{n}")}))
+        .collect();
+    fixture.manifest(serde_json::json!({
+        "schemaVersion": 1, "name": "p", "packages": [], "files": [], "hosts": many
+    }));
+    assert_eq!(fixture.codes(), ["E_PROFILE_TOO_MANY"]);
+    fixture.manifest(serde_json::json!({
+        "schemaVersion": 1, "name": "p", "packages": [], "files": [],
+        "hosts": [{"name": "desk", "command": "id"}]
+    }));
+    assert_eq!(fixture.codes(), ["E_PROFILE_MANIFEST_INVALID"]);
+}
+
+#[test]
+fn host_names_are_conservative() {
+    for host in ["a", "kirios-vm", "0x"] {
+        assert!(valid_host(host), "{host}");
+    }
+    let long = "a".repeat(64);
+    for host in ["", "-a", "a-", "A", "a.b", "a_b", "a b", "é", &long] {
+        assert!(!valid_host(host), "{host}");
+    }
+}
+
+#[test]
+fn a_private_layer_wins_and_combined_limits_hold() {
+    let shared = hosts_fixture();
+    let private = Fixture::new();
+    private.write("git", b"[user]\n\tname = Me\n");
+    let manifest = |target: &str| {
+        serde_json::json!({
+            "schemaVersion": 1, "name": "private", "packages": ["tree"],
+            "files": [{"source": "git", "target": target}]
+        })
+    };
+    let layer = |fixture: &Fixture, name, revision| {
+        let root = open_root(&fixture.src()).unwrap();
+        read_layer(&root, name, Some(revision)).ok().unwrap()
+    };
+    let combine = || {
+        let layers = [
+            layer(&shared, LayerName::Shared, "aaaaaaa"),
+            layer(&private, LayerName::Private, "bbbbbbb"),
+        ];
+        compose(&layers, Some("desk"))
+    };
+    private.manifest(manifest(".config/git/config"));
+    let both = combine().ok().unwrap();
+    assert_eq!(both.profile.name, "personal");
+    assert_eq!(both.profile.packages, ["btop", "jq", "ripgrep", "tree"]);
+    assert_eq!(both.origins[".config/git/config"], LayerName::Private);
+    assert_eq!(both.origins[".config/starship.toml"], LayerName::Shared);
+    assert_eq!(both.profile.files[0].sha256, sha(b"[user]\n\tname = Me\n"));
+    assert_eq!(both.profile.revision.as_deref(), Some("aaaaaaa"));
+    assert_eq!(both.profile.private_revision.as_deref(), Some("bbbbbbb"));
+    let destination = shared.0.join("stage");
+    stage(&both, &destination).unwrap();
+    assert_eq!(fs::metadata(&destination).unwrap().mode() & 0o777, 0o700);
+
+    private.manifest(manifest(".config/nvim/init.lua/x"));
+    let problems = combine().err().unwrap();
+    assert_eq!(
+        (problems[0].code, problems[0].layer),
+        ("E_PROFILE_TARGET_NESTED", Some(LayerName::Private))
+    );
+    let files: Vec<_> = (0..62)
+        .map(|n| serde_json::json!({"source": "git", "target": format!(".config/bat/{n}")}))
+        .collect();
+    private.manifest(serde_json::json!({
+        "schemaVersion": 1, "name": "private", "packages": [], "files": files
+    }));
+    assert_eq!(combine().err().unwrap()[0].code, "E_PROFILE_TOO_MANY");
 }

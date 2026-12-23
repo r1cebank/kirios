@@ -3,7 +3,10 @@
 //! from one commit's objects by the same validator as `kirictl profile`. No
 //! command here changes a file in the user's home outside KiriOS's own state;
 //! conflicting files are copied to private backups, never moved.
-use crate::profile::{self, Binding, Loaded, Problem, Source, Staged};
+//!
+//! A second, private repository can be laid over the first (ADR 0029). They
+//! are separate connections with separate caches, always fetched together.
+use crate::profile::{self, Binding, LayerName, Loaded, Problem, Source, Staged};
 use crate::tasks::{stamp, valid_stamp};
 use crate::{Error, FileLock, invalid_arguments};
 use serde::{Deserialize, Serialize};
@@ -363,14 +366,24 @@ impl State {
     }
 }
 
+const LAYERS: [LayerName; 2] = [LayerName::Shared, LayerName::Private];
+
+/// One connected repository.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct Connection {
+    pub layer: LayerName,
+    pub url: String,
+    pub branch: String,
+    pub revision: String,
+    pub fetched_at: String,
+}
+
+#[derive(Debug, Serialize)]
 pub struct Status {
     pub configured: bool,
-    pub url: Option<String>,
-    pub branch: Option<String>,
-    pub revision: Option<String>,
-    pub fetched_at: Option<String>,
+    /// The shared repository first, then the private one.
+    pub layers: Vec<Connection>,
     pub applied: Option<Binding>,
 }
 
@@ -403,6 +416,8 @@ pub enum Local {
 #[serde(rename_all = "camelCase")]
 pub struct FilePlan {
     pub target: String,
+    /// Which profile it comes from; none when it is being removed.
+    pub layer: Option<LayerName>,
     pub change: Change,
     pub local: Local,
     pub conflict: bool,
@@ -417,10 +432,20 @@ pub struct PackagePlan {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Plan {
+pub struct LayerPlan {
+    pub layer: LayerName,
     pub branch: String,
     pub revision: String,
     pub fetched_at: String,
+    /// The profile has additions for this machine.
+    pub names_host: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Plan {
+    pub host: Option<String>,
+    pub layers: Vec<LayerPlan>,
     pub valid: bool,
     pub problems: Vec<Problem>,
     pub profile: Option<Staged>,
@@ -432,11 +457,19 @@ pub struct Plan {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Pull {
+pub struct Fetched {
+    pub layer: LayerName,
     pub previous_revision: String,
+    pub revision: String,
     pub changed: bool,
     /// The previous revision is not an ancestor of the new one.
     pub rewritten: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Pull {
+    pub changed: bool,
+    pub layers: Vec<Fetched>,
     pub plan: Plan,
 }
 
@@ -464,6 +497,7 @@ pub struct Saved {
 struct Record {
     schema_version: u8,
     created_at: String,
+    /// Of the shared profile.
     revision: String,
     entries: Vec<Saved>,
 }
@@ -638,7 +672,10 @@ pub struct Store {
     home: PathBuf,
     directory: PathBuf,
     bindings: PathBuf,
+    host: Option<String>,
 }
+
+type Connected = Vec<(LayerName, State)>;
 
 impl Store {
     pub fn from_environment() -> Result<Self, Error> {
@@ -658,14 +695,18 @@ impl Store {
             home,
             directory: base.join("kirios"),
             bindings: profile::bindings_directory(),
+            host: profile::current_host(),
         })
     }
 
-    fn sync(&self) -> PathBuf {
-        self.directory.join("sync")
+    fn sync(&self, layer: LayerName) -> PathBuf {
+        self.directory.join(match layer {
+            LayerName::Shared => "sync",
+            LayerName::Private => "sync-private",
+        })
     }
-    fn repository(&self) -> PathBuf {
-        self.sync().join("repo.git")
+    fn repository(&self, layer: LayerName) -> PathBuf {
+        self.sync(layer).join("repo.git")
     }
     fn backups(&self) -> PathBuf {
         self.directory.join("backups")
@@ -685,11 +726,11 @@ impl Store {
         }
     }
 
-    fn state(&self) -> Result<Option<State>, Error> {
-        if !Self::owned(&self.directory)? || !Self::owned(&self.sync())? {
+    fn state(&self, layer: LayerName) -> Result<Option<State>, Error> {
+        if !Self::owned(&self.directory)? || !Self::owned(&self.sync(layer))? {
             return Ok(None);
         }
-        let bytes = read_bounded(&self.sync().join("state.json"), STATE_LIMIT)
+        let bytes = read_bounded(&self.sync(layer).join("state.json"), STATE_LIMIT)
             .map_err(|_| state_error())?
             .ok_or_else(state_error)?;
         serde_json::from_slice::<State>(&bytes)
@@ -697,6 +738,21 @@ impl Store {
             .filter(State::valid)
             .map(Some)
             .ok_or_else(state_error)
+    }
+
+    /// Every connected repository, shared first. A private one alone is not
+    /// used: it would silently leave out the profile it was laid over.
+    fn connected(&self) -> Result<Connected, Error> {
+        let mut result = Vec::new();
+        for layer in LAYERS {
+            if let Some(state) = self.state(layer)? {
+                result.push((layer, state));
+            }
+        }
+        match result.first() {
+            Some((LayerName::Shared, _)) => Ok(result),
+            _ => Err(unconfigured()),
+        }
     }
 
     /// Serialize writers. The lock is released when the guard is dropped.
@@ -726,29 +782,28 @@ impl Store {
 
     pub fn status(&self) -> Result<Status, Error> {
         let applied = self.applied()?;
-        Ok(match self.state()? {
-            Some(state) => Status {
-                configured: true,
-                url: Some(state.url),
-                branch: Some(state.branch),
-                revision: Some(state.revision),
-                fetched_at: Some(state.fetched_at),
-                applied,
-            },
-            None => Status {
-                configured: false,
-                url: None,
-                branch: None,
-                revision: None,
-                fetched_at: None,
-                applied,
-            },
+        let mut layers = Vec::new();
+        for layer in LAYERS {
+            if let Some(state) = self.state(layer)? {
+                layers.push(Connection {
+                    layer,
+                    url: state.url,
+                    branch: state.branch,
+                    revision: state.revision,
+                    fetched_at: state.fetched_at,
+                });
+            }
+        }
+        Ok(Status {
+            configured: layers.first().is_some_and(|l| l.layer == LayerName::Shared),
+            layers,
+            applied,
         })
     }
 
     /// Connect a repository. Everything is prepared in a private sibling and
     /// renamed into place, so a failed first fetch leaves nothing connected.
-    pub fn init(&self, url: &str, branch: Option<&str>) -> Result<Status, Error> {
+    pub fn init(&self, layer: LayerName, url: &str, branch: Option<&str>) -> Result<Status, Error> {
         let transport = transport(url).ok_or(Error::new(
             2,
             "E_SYNC_URL",
@@ -758,11 +813,14 @@ impl Store {
             return Err(invalid_arguments());
         }
         let _lock = self.lock()?;
-        if fs::symlink_metadata(self.sync()).is_ok() {
+        if layer == LayerName::Private && self.state(LayerName::Shared)?.is_none() {
+            return Err(unconfigured());
+        }
+        if fs::symlink_metadata(self.sync(layer)).is_ok() {
             return Err(Error::new(
                 8,
                 "E_SYNC_EXISTS",
-                "A profile repository is already connected; use kirictl sync status.",
+                "This profile repository is already connected; use kirictl sync status.",
             ));
         }
         let branch = match branch {
@@ -790,7 +848,7 @@ impl Store {
             };
             write_private(&staging.join("state.json"), &document(&state))?;
             sync_directory(&staging)?;
-            fs::rename(&staging, self.sync()).map_err(io_error)?;
+            fs::rename(&staging, self.sync(layer)).map_err(io_error)?;
             sync_directory(&self.directory)
         })();
         if result.is_err() {
@@ -800,76 +858,137 @@ impl Store {
         self.status()
     }
 
+    /// Fetch every connected repository. No saved revision moves unless all of
+    /// them could be fetched.
     pub fn pull(&self) -> Result<Pull, Error> {
-        self.state()?.ok_or_else(unconfigured)?;
+        self.connected()?;
         let _lock = self.lock()?;
-        let previous = self.state()?.ok_or_else(unconfigured)?;
-        let transport = transport(&previous.url).ok_or_else(state_error)?;
-        let repository = self.repository();
-        let revision = fetch(&repository, &previous.url, transport, &previous.branch)?;
-        let changed = revision != previous.revision;
-        let rewritten = changed
-            && git(
-                Some(&repository),
-                None,
-                &os(&["merge-base", "--is-ancestor", &previous.revision, &revision]),
-                4096,
-            )
-            .is_none_or(|(status, _)| status != 0);
-        let state = State {
-            revision,
-            fetched_at: now(),
-            ..previous.clone()
-        };
-        let staging = self
-            .sync()
-            .join(format!(".state.json.{}", std::process::id()));
-        let written = write_private(&staging, &document(&state))
-            .and_then(|()| fs::rename(&staging, self.sync().join("state.json")).map_err(io_error));
+        let mut fetched = Vec::new();
+        for (layer, previous) in self.connected()? {
+            let transport = transport(&previous.url).ok_or_else(state_error)?;
+            let repository = self.repository(layer);
+            let revision = fetch(&repository, &previous.url, transport, &previous.branch)?;
+            let changed = revision != previous.revision;
+            let rewritten = changed
+                && git(
+                    Some(&repository),
+                    None,
+                    &os(&["merge-base", "--is-ancestor", &previous.revision, &revision]),
+                    4096,
+                )
+                .is_none_or(|(status, _)| status != 0);
+            fetched.push((
+                previous,
+                Fetched {
+                    layer,
+                    previous_revision: String::new(),
+                    revision,
+                    changed,
+                    rewritten,
+                },
+            ));
+        }
+        let fetched_at = now();
+        let mut layers = Vec::new();
+        for (previous, mut result) in fetched {
+            result.previous_revision.clone_from(&previous.revision);
+            self.save(
+                result.layer,
+                &State {
+                    revision: result.revision.clone(),
+                    fetched_at: fetched_at.clone(),
+                    ..previous
+                },
+            )?;
+            layers.push(result);
+        }
+        Ok(Pull {
+            changed: layers.iter().any(|layer| layer.changed),
+            layers,
+            plan: self.plan()?,
+        })
+    }
+
+    fn save(&self, layer: LayerName, state: &State) -> Result<(), Error> {
+        let directory = self.sync(layer);
+        let staging = directory.join(format!(".state.json.{}", std::process::id()));
+        let written = write_private(&staging, &document(state))
+            .and_then(|()| fs::rename(&staging, directory.join("state.json")).map_err(io_error));
         if written.is_err() {
             let _ = fs::remove_file(&staging);
         }
         written?;
-        sync_directory(&self.sync())?;
-        Ok(Pull {
-            previous_revision: previous.revision,
-            changed,
-            rewritten,
-            plan: self.plan()?,
-        })
+        sync_directory(&directory)
     }
 
     fn home_directory(&self) -> Result<File, Error> {
         profile::open_root(&self.home).ok_or_else(unsafe_path)
     }
 
-    fn validate(&self, state: &State) -> Result<Result<profile::Validated, Vec<Problem>>, Error> {
-        let repository = self.repository();
-        // Tell an unreadable cache apart from a profile that lacks a file.
-        git_ok(
-            &repository,
-            &["cat-file", "-e", &format!("{}^{{tree}}", state.revision)],
-            4096,
-        )
-        .ok_or_else(repository_error)?;
-        Ok(profile::validate_from(
-            &Commit {
+    /// Validate every connected profile and combine them for this machine.
+    /// Also returns which of them have additions for it.
+    #[allow(clippy::type_complexity)]
+    fn validate(
+        &self,
+        connected: &Connected,
+    ) -> Result<(Vec<bool>, Result<profile::Validated, Vec<Problem>>), Error> {
+        let mut layers = Vec::new();
+        let mut names_host = Vec::new();
+        let mut problems = Vec::new();
+        for (layer, state) in connected {
+            let repository = self.repository(*layer);
+            // Tell an unreadable cache apart from a profile that lacks a file.
+            git_ok(
+                &repository,
+                &["cat-file", "-e", &format!("{}^{{tree}}", state.revision)],
+                4096,
+            )
+            .ok_or_else(repository_error)?;
+            let commit = Commit {
                 repository: &repository,
                 revision: &state.revision,
-            },
-            Some(&state.revision),
-        ))
+            };
+            match profile::read_layer(&commit, *layer, Some(&state.revision)) {
+                Ok(read) => {
+                    names_host.push(read.names_host(self.host.as_deref()));
+                    layers.push(read);
+                }
+                Err(found) => {
+                    names_host.push(false);
+                    problems.extend(found.into_iter().map(|problem| Problem {
+                        layer: Some(*layer),
+                        ..problem
+                    }));
+                }
+            }
+        }
+        let result = if problems.is_empty() {
+            profile::compose(&layers, self.host.as_deref())
+        } else {
+            Err(problems)
+        };
+        Ok((names_host, result))
     }
 
-    /// Compare the fetched revision with the applied profile and the home
+    /// Compare the fetched revisions with the applied profile and the home
     /// directory. Reads only.
     pub fn plan(&self) -> Result<Plan, Error> {
-        let state = self.state()?.ok_or_else(unconfigured)?;
+        let connected = self.connected()?;
         let applied = self.applied()?;
+        let (names_host, result) = self.validate(&connected)?;
         let mut plan = Plan {
-            branch: state.branch.clone(),
-            revision: state.revision.clone(),
-            fetched_at: state.fetched_at.clone(),
+            host: self.host.clone(),
+            layers: connected
+                .into_iter()
+                .zip(names_host)
+                .map(|((layer, state), names_host)| LayerPlan {
+                    layer,
+                    branch: state.branch,
+                    revision: state.revision,
+                    fetched_at: state.fetched_at,
+                    names_host,
+                })
+                .collect(),
             valid: false,
             problems: Vec::new(),
             profile: None,
@@ -878,8 +997,8 @@ impl Store {
             files: Vec::new(),
             conflicts: 0,
         };
-        let staged = match self.validate(&state)? {
-            Ok(validated) => validated.profile,
+        let (staged, origins) = match result {
+            Ok(validated) => (validated.profile, validated.origins),
             Err(problems) => {
                 plan.problems = problems;
                 return Ok(plan);
@@ -920,6 +1039,7 @@ impl Store {
             let conflict = matches!(local, Local::Modified | Local::Blocked);
             plan.files.push(FilePlan {
                 target: file.target.clone(),
+                layer: origins.get(&file.target).copied(),
                 change: match (old.contains(&file.target), equal) {
                     (true, true) => Change::Unchanged,
                     (true, false) => Change::Update,
@@ -939,6 +1059,7 @@ impl Store {
             // Home Manager only removes its own link, so this never conflicts.
             plan.files.push(FilePlan {
                 target: target.clone(),
+                layer: None,
                 change: Change::Remove,
                 local: match inspect(&home, target) {
                     Found::Absent => Local::Absent,
@@ -999,8 +1120,9 @@ impl Store {
             return Err(profile::invalid_profile());
         }
         let home = self.home_directory()?;
+        let revision = plan.layers[0].revision.clone();
         let mut backup = Backup {
-            revision: plan.revision.clone(),
+            revision: revision.clone(),
             dry_run,
             changed: false,
             directory: None,
@@ -1019,7 +1141,7 @@ impl Store {
             }
         }
         if !dry_run && !backup.saved.is_empty() {
-            backup.directory = Some(self.write_backup(&plan.revision, &backup.saved, &contents)?);
+            backup.directory = Some(self.write_backup(&revision, &backup.saved, &contents)?);
             backup.changed = true;
         }
         let refusal = (!backup.blocked.is_empty()).then(|| {
@@ -1096,10 +1218,9 @@ impl Store {
         result.map(|()| destination)
     }
 
-    /// Write a stage for the administrator from the fetched revision.
+    /// Write a stage for the administrator from the fetched revisions.
     pub fn stage(&self, destination: &Path) -> Result<profile::Report, Error> {
-        let state = self.state()?.ok_or_else(unconfigured)?;
-        Ok(match self.validate(&state)? {
+        Ok(match self.validate(&self.connected()?)?.1 {
             Ok(validated) => {
                 profile::stage(&validated, destination)?;
                 profile::Report {
@@ -1213,8 +1334,8 @@ fn value<T: Serialize>(data: &T) -> serde_json::Value {
     serde_json::to_value(data).expect("serializable sync result")
 }
 
-/// `init URL [--branch NAME]`, `pull`, `status`, `plan`, `backup [--dry-run]`
-/// and `stage DEST`; `--json` is handled by the caller. A refusal with data to
+/// `init URL [--branch NAME] [--private]`, `pull`, `status`, `plan`,
+/// `backup [--dry-run]` and `stage DEST`; `--json` is handled by the caller. A refusal with data to
 /// review returns both.
 pub fn command(args: &[String]) -> Result<(serde_json::Value, Option<Error>), Error> {
     let args: Vec<&str> = args
@@ -1225,9 +1346,15 @@ pub fn command(args: &[String]) -> Result<(serde_json::Value, Option<Error>), Er
     let store = Store::from_environment;
     match args.as_slice() {
         ["status"] => Ok((value(&store()?.status()?), None)),
-        ["init", url] => Ok((value(&store()?.init(url, None)?), None)),
-        ["init", url, "--branch", branch] | ["init", "--branch", branch, url] => {
-            Ok((value(&store()?.init(url, Some(branch))?), None))
+        ["init", rest @ ..] => {
+            let private = rest.iter().filter(|a| **a == "--private").count();
+            let rest: Vec<&str> = rest.iter().copied().filter(|a| *a != "--private").collect();
+            let (positional, [branch]) = profile::options(&rest, ["--branch"])?;
+            let ([url], 0 | 1) = (positional.as_slice(), private) else {
+                return Err(invalid_arguments());
+            };
+            let layer = LAYERS[private];
+            Ok((value(&store()?.init(layer, url, branch)?), None))
         }
         ["pull"] => {
             let pull = store()?.pull()?;

@@ -66,6 +66,9 @@ in
     specialisation.collides.configuration.kirios.profile.users.kirios.stage = lib.mkForce (
       fixtures + "/stages/collides"
     );
+    specialisation.layered.configuration.kirios.profile.users.kirios.stage = lib.mkForce (
+      fixtures + "/stages/layered"
+    );
     security.pki.certificateFiles = [ "${certificate}/cert.pem" ];
     environment.systemPackages = [ pkgs.openssh ];
     # This machine's store holds only its own closure.

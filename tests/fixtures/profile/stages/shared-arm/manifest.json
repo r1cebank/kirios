@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "shared",
+  "packages": [
+    "jq",
+    "ripgrep"
+  ],
+  "files": [
+    {
+      "target": ".config/git/config",
+      "sha256": "1f33dc06c2cd5812c5160b6d87866c635ddc652e7f070d5f6756d9f7d1d51344",
+      "bytes": 22
+    },
+    {
+      "target": ".config/nvim/init.lua",
+      "sha256": "37c8c8758f8b2bb80a6955c3cba0bd886c78237574f547760b33d9dfecaa46e4",
+      "bytes": 21
+    }
+  ],
+  "contentSha256": "786a79360616153fba5746ea607f6e7a3ce8b662a7e97853b655b3cd43bd0225",
+  "revision": "a1b2c3d4e5f6",
+  "privateRevision": null,
+  "host": "kirios-arm-vm"
+}

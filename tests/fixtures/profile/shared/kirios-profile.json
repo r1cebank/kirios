@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "name": "shared",
+  "packages": [
+    "ripgrep",
+    "jq"
+  ],
+  "files": [
+    {
+      "source": "files/nvim/init.lua",
+      "target": ".config/nvim/init.lua"
+    },
+    {
+      "source": "files/gitconfig",
+      "target": ".config/git/config"
+    }
+  ],
+  "hosts": [
+    {
+      "name": "kirios-vm",
+      "packages": [
+        "btop"
+      ],
+      "files": [
+        {
+          "source": "hosts/kirios-vm/starship.toml",
+          "target": ".config/starship.toml"
+        }
+      ]
+    },
+    {
+      "name": "kirios-arm-vm",
+      "files": [
+        {
+          "source": "hosts/kirios-arm-vm/init.lua",
+          "target": ".config/nvim/init.lua"
+        }
+      ]
+    }
+  ]
+}

@@ -54,17 +54,17 @@ def home_listing():
     )
 
 
-def publish(name):
-    """Commit one fixture source as the profile repository's next revision."""
+def publish(name, repository="profile"):
+    """Commit one fixture source as a repository's next revision."""
     server.succeed(
-        "rm -rf /tmp/work && git clone -q /srv/git/profile.git /tmp/work",
+        f"rm -rf /tmp/work && git clone -q /srv/git/{repository}.git /tmp/work",
         "find /tmp/work -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +",
         f"cp -r --no-preserve=mode {fixtures}/{name}/. /tmp/work/",
         "git -C /tmp/work add --all",
         f"git -C /tmp/work commit -q -m {name}",
         "git -C /tmp/work push -q origin HEAD:main",
-        "git -C /srv/git/profile.git update-server-info",
-        "chown -R git:git /srv/git/profile.git",
+        f"git -C /srv/git/{repository}.git update-server-info",
+        f"chown -R git:git /srv/git/{repository}.git",
     )
     return server.succeed("git -C /tmp/work rev-parse HEAD").strip()
 
@@ -80,6 +80,7 @@ server.succeed(
     "git config --global user.name Test && git config --global user.email test@example.org",
     "git config --global --add safe.directory '*'",
     "git init -q --bare --initial-branch=main /srv/git/profile.git",
+    "git init -q --bare --initial-branch=main /srv/git/private.git",
     f"echo \"me:$(openssl passwd -apr1 {password})\" > /run/sync-test-htpasswd",
     "chmod 644 /run/sync-test-htpasswd && systemctl restart nginx.service",
 )
@@ -108,7 +109,7 @@ with subtest("an unknown SSH host is refused, not trusted"):
 with subtest("a private repository is fetched over SSH"):
     user("ssh-keyscan -t ed25519 server > ~/.ssh/known_hosts 2>/dev/null")
     status = sync("init git@server:profile.git", "status")
-    assert status["configured"] and status["branch"] == "main" and status["revision"] == first, status
+    assert status["configured"] and [(c["branch"], c["revision"]) for c in status["layers"]] == [("main", first)], status
     plan = sync("plan", "plan")
     assert plan["upToDate"] and plan["conflicts"] == 0, plan
     assert plan["profile"]["contentSha256"] == manifest("personal")["contentSha256"], plan
@@ -118,10 +119,11 @@ with subtest("a private repository is fetched over SSH"):
 with subtest("a pull previews the change without touching the home"):
     second = publish("updated")
     pull = sync("pull", "pull")
-    assert pull["changed"] and not pull["rewritten"] and pull["previousRevision"] == first, pull
+    fetched = pull["layers"][0]
+    assert pull["changed"] and not fetched["rewritten"] and fetched["previousRevision"] == first, pull
     plan = pull["plan"]
     old, new = manifest("personal"), manifest("updated")
-    assert plan["revision"] == second and not plan["upToDate"], plan
+    assert plan["layers"][0]["revision"] == second and not plan["upToDate"], plan
     assert plan["packages"]["add"] == sorted(set(new["packages"]) - set(old["packages"])), plan
     assert plan["packages"]["remove"] == sorted(set(old["packages"]) - set(new["packages"])), plan
     assert files(plan)[".config/tmux/tmux.conf"]["change"] == "add", plan
@@ -165,7 +167,7 @@ with subtest("a conflict is reported, and backed up without moving the original"
 
 with subtest("the fetched revision is staged and matches the reviewed content"):
     report = sync("stage /tmp/stage", None)
-    assert report["staged"] and report["profile"]["revision"] == pull["plan"]["revision"], report
+    assert report["staged"] and report["profile"]["revision"] == pull["plan"]["layers"][0]["revision"], report
     staged = json.loads(machine.succeed("cat /tmp/stage/manifest.json"))
     expected = manifest("collides")
     assert {**staged, "revision": None} == {**expected, "revision": None}, staged
@@ -179,11 +181,47 @@ with subtest("once the original is moved aside the profile activates"):
     assert files(plan)[".config/helix/config.toml"]["local"] == "managed", plan
     assert sha("/home/kirios/mine.toml") == mine
 
+with subtest("a private repository and this machine's additions are laid over the shared profile"):
+    assert machine.succeed("hostname").strip() == "kirios-vm"
+    revisions = [publish("shared"), publish("private", "private")]
+    before = home_listing()
+    status = sync("init git@server:private.git --private", "status")
+    assert [c["layer"] for c in status["layers"]] == ["shared", "private"], status
+    pull = sync("pull", "pull")
+    plan = pull["plan"]
+    layered = manifest("layered")
+    assert [c["revision"] for c in plan["layers"]] == revisions and plan["host"] == "kirios-vm", plan
+    assert all(c["namesHost"] for c in plan["layers"]) and plan["conflicts"] == 0, plan
+    assert plan["profile"]["contentSha256"] == layered["contentSha256"], plan
+    assert {t: f["layer"] for t, f in files(plan).items() if f["change"] != "remove"} == {
+        ".config/git/config": "private",
+        ".config/nvim/init.lua": "shared",
+        ".config/starship.toml": "shared",
+        ".config/tmux/tmux.conf": "private",
+    }, plan
+    assert home_listing() == before
+    sync("stage /tmp/layered", None)
+    staged = json.loads(machine.succeed("cat /tmp/layered/manifest.json"))
+    assert [staged["revision"], staged["privateRevision"]] == revisions, staged
+    ignored = {"revision": None, "privateRevision": None}
+    assert {**staged, **ignored} == {**layered, **ignored}, staged
+    # Other local users cannot read a private stage before it is bound.
+    machine.fail("su -s /bin/sh nobody -c 'cat /tmp/layered/manifest.json'")
+    machine.succeed(f"{base}/specialisation/layered/bin/switch-to-configuration test")
+    machine.wait_for_unit("home-manager-kirios.service")
+    for file in layered["files"]:
+        assert sha(f"/home/kirios/{file['target']}") == file["sha256"], file
+    user("command -v btop && command -v tree")
+    assert "person@example.org" in user("cat ~/.config/git/config")
+    plan = sync("plan", "plan")
+    assert plan["upToDate"] and plan["conflicts"] == 0, plan
+    assert sync("status", "status")["applied"]["host"] == "kirios-vm"
+
 with subtest("offline, the last fetched revision stays available"):
     server.succeed("systemctl stop sshd.service sshd.socket || true", "pkill sshd || true")
     sync("pull", None, 6, "E_SYNC_FETCH")
     assert sync("plan", "plan")["upToDate"]
-    assert sync("status", "status")["revision"] == plan["revision"]
+    assert [c["revision"] for c in sync("status", "status")["layers"]] == [c["revision"] for c in plan["layers"]]
 
 with subtest("HTTPS uses the user's credential helper and stores no secret"):
     user("rm -rf ~/.local/state/kirios/sync")
@@ -195,9 +233,11 @@ with subtest("HTTPS uses the user's credential helper and stores no secret"):
     # The bound profile owns ~/.config/git/config; ~/.gitconfig stays the user's.
     user("printf '[credential]\\n\\thelper = store\\n' > ~/.gitconfig")
     status = sync(f"init {url}", "status")
-    assert status["url"] == url and status["revision"] == plan["revision"], status
+    assert status["layers"][0]["url"] == url and status["layers"][0]["revision"] == plan["layers"][0]["revision"], status
     machine.fail(f"grep -r {password} {STATE}")
     assert sync("plan", "plan")["upToDate"]
+    # Reconnecting one repository leaves the other connected.
+    assert [c["layer"] for c in status["layers"]] == ["shared", "private"], status
     # Backups live outside the connection and survive reconnecting.
     assert sha(f"{backup['directory']}/files/.config/helix/config.toml") == mine
 

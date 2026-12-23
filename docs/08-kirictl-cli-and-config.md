@@ -111,9 +111,11 @@ create-only, user-owned first-run receipt under XDG state. See the
 [Welcome runbook](implementation/welcome.md), [status schema](../contracts/status.schema.json)
 and [doctor schema](../contracts/doctor.schema.json) for scope, recovery and exits.
 
-## M3-02 profile sync subset
+## M3-02 and M3-03 profile sync subset
 
 `kirictl sync init|pull|status|plan|backup|stage` are implemented, with
 `--json`. `push`, `apply`, `export` and `restore` remain proposed. See the
 [sync runbook](implementation/sync.md) and
-[ADR 0028](adr/0028-git-profile-sync.md).
+[ADR 0028](adr/0028-git-profile-sync.md). `init --private` connects a second
+repository, and a profile can hold settings for named machines
+([ADR 0029](adr/0029-profile-hosts-and-private-layer.md)).

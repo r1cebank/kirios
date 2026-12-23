@@ -72,6 +72,7 @@ impl Fixture {
             home: self.0.join("home"),
             directory: self.0.join("state/kirios"),
             bindings: self.0.join("bindings"),
+            host: Some("desk".to_owned()),
         }
     }
     fn url(&self) -> String {
@@ -79,7 +80,7 @@ impl Fixture {
     }
     fn init(&self) -> Store {
         let store = self.store();
-        store.init(&self.url(), None).unwrap();
+        store.init(SHARED, &self.url(), None).unwrap();
         store
     }
 }
@@ -95,6 +96,8 @@ fn file<'a>(plan: &'a Plan, target: &str) -> &'a FilePlan {
 }
 
 const HELIX: &str = ".config/helix/config.toml";
+const SHARED: LayerName = LayerName::Shared;
+const PRIVATE: LayerName = LayerName::Private;
 const TMUX: &str = ".config/tmux/tmux.conf";
 
 #[test]
@@ -173,10 +176,10 @@ fn init_connects_once_and_reads_the_committed_profile() {
         "reads create nothing"
     );
 
-    let status = store.init(&fixture.url(), None).unwrap();
+    let status = store.init(SHARED, &fixture.url(), None).unwrap();
     assert!(status.configured);
-    assert_eq!(status.branch.as_deref(), Some("main"));
-    assert_eq!(status.revision.as_deref(), Some(revision.as_str()));
+    assert_eq!(status.layers[0].branch, "main");
+    assert_eq!(status.layers[0].revision, revision);
     let plan = store.plan().unwrap();
     assert!(plan.valid && !plan.up_to_date);
     assert_eq!(plan.packages.add, ["jq"]);
@@ -187,13 +190,13 @@ fn init_connects_once_and_reads_the_committed_profile() {
     assert_eq!(file(&plan, HELIX).local, Local::Absent);
     assert_eq!(plan.conflicts, 0);
 
-    let sync = store.sync();
+    let sync = store.sync(SHARED);
     assert_eq!(fs::metadata(&sync).unwrap().mode() & 0o777, 0o700);
     // Nothing is checked out, and no hook from a template is installed.
     assert!(!sync.join("repo.git").join(profile::MANIFEST).exists());
     assert!(!sync.join("repo.git/hooks").exists());
     assert_eq!(
-        store.init(&fixture.url(), None).unwrap_err().code,
+        store.init(SHARED, &fixture.url(), None).unwrap_err().code,
         "E_SYNC_EXISTS"
     );
 }
@@ -203,20 +206,22 @@ fn a_failed_first_fetch_leaves_nothing_connected() {
     let fixture = Fixture::new();
     let store = fixture.store();
     // No commit yet, so there is no default branch.
-    assert!(store.init(&fixture.url(), None).is_err());
+    assert!(store.init(SHARED, &fixture.url(), None).is_err());
     fixture.commit();
-    let missing = store.init(&fixture.url(), Some("absent")).unwrap_err();
+    let missing = store
+        .init(SHARED, &fixture.url(), Some("absent"))
+        .unwrap_err();
     assert_eq!((missing.exit, missing.code), (6, "E_SYNC_FETCH"));
     let nowhere = fixture.0.join("nowhere");
     assert_eq!(
         store
-            .init(nowhere.to_str().unwrap(), None)
+            .init(SHARED, nowhere.to_str().unwrap(), None)
             .unwrap_err()
             .code,
         "E_SYNC_FETCH"
     );
     assert_eq!(
-        store.init("ext::sh -c id", None).unwrap_err().code,
+        store.init(SHARED, "ext::sh -c id", None).unwrap_err().code,
         "E_SYNC_URL"
     );
     assert!(!store.status().unwrap().configured);
@@ -234,30 +239,33 @@ fn pull_reports_changes_and_rewritten_history_and_survives_a_lost_remote() {
     let first = fixture.commit();
     let store = fixture.init();
     let same = store.pull().unwrap();
-    assert!(!same.changed && !same.rewritten);
+    assert!(!same.changed && !same.layers[0].rewritten);
 
     fixture.profile(&["ripgrep"], &[]);
     let second = fixture.commit();
     let pull = store.pull().unwrap();
-    assert!(pull.changed && !pull.rewritten);
+    assert!(pull.changed && !pull.layers[0].rewritten);
     assert_eq!(
-        (pull.previous_revision, pull.plan.revision),
-        (first, second.clone())
+        (
+            &pull.layers[0].previous_revision,
+            &pull.plan.layers[0].revision
+        ),
+        (&first, &second)
     );
     assert_eq!(pull.plan.packages.add, ["ripgrep"]);
 
     fixture.git(&["commit", "--quiet", "--amend", "-m", "rewritten"]);
     let third = fixture.git(&["rev-parse", "HEAD"]);
     let pull = store.pull().unwrap();
-    assert!(pull.changed && pull.rewritten);
-    assert_eq!(pull.previous_revision, second);
+    assert!(pull.changed && pull.layers[0].rewritten);
+    assert_eq!(pull.layers[0].previous_revision, second);
 
     // Offline: the last fetched revision stays readable.
     fs::rename(fixture.0.join("remote"), fixture.0.join("gone")).unwrap();
     assert_eq!(store.pull().unwrap_err().code, "E_SYNC_FETCH");
     let plan = store.plan().unwrap();
     assert!(plan.valid);
-    assert_eq!(plan.revision, third);
+    assert_eq!(plan.layers[0].revision, third);
 }
 
 #[test]
@@ -471,7 +479,7 @@ fn damaged_or_unsafe_state_is_refused_and_preserved() {
     fixture.profile(&[], &[]);
     fixture.commit();
     let store = fixture.init();
-    let path = store.sync().join("state.json");
+    let path = store.sync(SHARED).join("state.json");
     let good = fs::read_to_string(&path).unwrap();
     for bad in [
         "{}".to_owned(),
@@ -492,4 +500,127 @@ fn damaged_or_unsafe_state_is_refused_and_preserved() {
     fs::set_permissions(&store.directory, fs::Permissions::from_mode(0o777)).unwrap();
     assert_eq!(store.status().unwrap_err().code, "E_SYNC_UNSAFE");
     assert_eq!(store.pull().unwrap_err().code, "E_SYNC_UNSAFE");
+}
+
+/// The committed fixtures: a shared profile, a private one laid over it, and
+/// the stage they make on the host `kirios-vm`.
+#[test]
+fn a_private_repository_is_laid_over_the_shared_one() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixtures = fixtures
+        .ancestors()
+        .map(|path| path.join("tests/fixtures/profile"))
+        .find(|path| path.is_dir())
+        .unwrap();
+    let publish = |fixture: &Fixture, name: &str| {
+        let manifest = fs::read(fixtures.join(name).join(profile::MANIFEST)).unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&manifest).unwrap();
+        let hosts = value["hosts"].as_array().unwrap();
+        for file in hosts
+            .iter()
+            .chain([&value])
+            .flat_map(|section| section["files"].as_array().unwrap())
+        {
+            let source = file["source"].as_str().unwrap();
+            let bytes = fs::read(fixtures.join(name).join(source)).unwrap();
+            fixture.write(&format!("remote/{source}"), &bytes);
+        }
+        fixture.write(&format!("remote/{}", profile::MANIFEST), &manifest);
+        fixture.commit()
+    };
+    let (shared, private) = (Fixture::new(), Fixture::new());
+    let first = publish(&shared, "shared");
+    let second = publish(&private, "private");
+    let mut store = shared.store();
+    store.host = Some("kirios-vm".to_owned());
+    // A private repository is only ever an addition.
+    let alone = store.init(PRIVATE, &private.url(), None).unwrap_err();
+    assert_eq!(alone.code, "E_SYNC_UNCONFIGURED");
+    store.init(SHARED, &shared.url(), None).unwrap();
+    let plan = store.plan().unwrap();
+    assert_eq!(plan.packages.add, ["btop", "jq", "ripgrep"]);
+    let status = store.init(PRIVATE, &private.url(), None).unwrap();
+    assert_eq!(
+        status.layers.iter().map(|l| l.layer).collect::<Vec<_>>(),
+        LAYERS
+    );
+    let again = store.init(PRIVATE, &private.url(), None).unwrap_err();
+    assert_eq!(again.code, "E_SYNC_EXISTS");
+
+    let plan = store.plan().unwrap();
+    assert_eq!(plan.host.as_deref(), Some("kirios-vm"));
+    assert!(plan.layers.iter().all(|layer| layer.names_host));
+    assert_eq!(
+        file(&plan, ".config/git/config").layer,
+        Some(LayerName::Private)
+    );
+    assert_eq!(
+        file(&plan, ".config/nvim/init.lua").layer,
+        Some(LayerName::Shared)
+    );
+    let stage = shared.0.join("stage");
+    assert!(store.stage(&stage).unwrap().staged);
+    let staged = fs::read_to_string(stage.join("manifest.json"))
+        .unwrap()
+        .replace(&first, "a1b2c3d4e5f6")
+        .replace(&second, "0f1e2d3c4b5a");
+    let committed = fixtures.join("stages/layered");
+    assert_eq!(
+        staged,
+        fs::read_to_string(committed.join("manifest.json")).unwrap()
+    );
+    let names = |path: &Path| {
+        let mut names: Vec<_> = fs::read_dir(path.join("files"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        names.sort();
+        names
+    };
+    assert_eq!(names(&stage), names(&committed));
+
+    // Another machine shares the common part only.
+    store.host = Some("kirios-arm-vm".to_owned());
+    let other = store.plan().unwrap();
+    assert!(other.layers[0].names_host && !other.layers[1].names_host);
+    assert_eq!(other.profile.unwrap().packages, ["jq", "ripgrep", "tree"]);
+}
+
+#[test]
+fn a_pull_moves_both_repositories_or_neither() {
+    let (shared, private) = (Fixture::new(), Fixture::new());
+    shared.profile(&["jq"], &[]);
+    let first = shared.commit();
+    private.profile(&["tree"], &[]);
+    private.commit();
+    let store = shared.init();
+    store.init(PRIVATE, &private.url(), None).unwrap();
+    shared.profile(&["bat"], &[]);
+    let second = shared.commit();
+    let (here, away) = (private.0.join("remote"), private.0.join("away"));
+    fs::rename(&here, &away).unwrap();
+    assert_eq!(store.pull().unwrap_err().code, "E_SYNC_FETCH");
+    let plan = store.plan().unwrap();
+    assert_eq!(plan.layers[0].revision, first);
+    assert_eq!(plan.packages.add, ["jq", "tree"]);
+
+    fs::rename(&away, &here).unwrap();
+    let pull = store.pull().unwrap();
+    assert!(pull.changed && pull.layers[0].changed && !pull.layers[1].changed);
+    assert_eq!(pull.plan.layers[0].revision, second);
+    assert_eq!(pull.plan.packages.add, ["bat", "tree"]);
+
+    // A refusal says which repository it is in, without repeating its text.
+    private.profile(&["not-a-package"], &[]);
+    private.commit();
+    let plan = store.pull().unwrap().plan;
+    assert!(!plan.valid);
+    assert_eq!(plan.problems.len(), 1);
+    assert_eq!(plan.problems[0].code, "E_PROFILE_PACKAGE_UNKNOWN");
+    assert_eq!(plan.problems[0].layer, Some(LayerName::Private));
+
+    // A damaged private connection is reported, not ignored.
+    fs::write(store.sync(PRIVATE).join("state.json"), "{}").unwrap();
+    assert_eq!(store.plan().unwrap_err().code, "E_SYNC_STATE");
+    assert_eq!(store.status().unwrap_err().code, "E_SYNC_STATE");
 }

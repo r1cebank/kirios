@@ -1,4 +1,4 @@
-# Restricted personal profile adapter (ADR 0026). An administrator binds a
+# Restricted personal profile adapter (ADR 0026, ADR 0029). An administrator binds a
 # stage written by `kirictl profile stage` to a local user. The stage is
 # re-validated here against the shared catalogue, including each file's hash,
 # and mapped only onto home.packages and home.file. No value from a stage is
@@ -29,6 +29,15 @@ let
   validSha = value: builtins.isString value && builtins.match "[0-9a-f]{64}" value != null;
   validRevision =
     value: value == null || (builtins.isString value && builtins.match "[0-9a-f]{7,64}" value != null);
+  validHost =
+    value:
+    value == null
+    || (
+      builtins.isString value
+      && builtins.stringLength value <= 63
+      && builtins.match "[a-z0-9]([a-z0-9-]*[a-z0-9])?" value != null
+    );
+  hostName = lib.toLower config.networking.hostName;
   under =
     target: root:
     if lib.hasSuffix "/" root then lib.hasPrefix root target && target != root else target == root;
@@ -74,8 +83,10 @@ let
         "manifest has exactly the v1 fields" = sameKeys manifest [
           "contentSha256"
           "files"
+          "host"
           "name"
           "packages"
+          "privateRevision"
           "revision"
           "schemaVersion"
         ];
@@ -83,6 +94,8 @@ let
         "name is valid" = validName (manifest.name or null);
         "content hash is valid" = validSha (manifest.contentSha256 or null);
         "revision is valid" = validRevision (manifest.revision or null);
+        "private revision is valid" = validRevision (manifest.privateRevision or null);
+        "host is valid" = validHost (manifest.host or null);
         "packages are catalogued and unique" =
           builtins.isList packages
           && builtins.length packages <= 64
@@ -95,9 +108,14 @@ let
       };
       contentFailed = lib.attrNames (lib.filterAttrs (_: ok: !ok) rules);
       userOk = config.users.users ? ${user} && config.users.users.${user}.isNormalUser;
+      # A profile that distinguishes hosts is staged for one of them.
+      hostOk = (manifest.host or null) == null || manifest.host == hostName;
     in
     {
-      failed = lib.optional (!userOk) "user is a normal local user" ++ contentFailed;
+      failed =
+        lib.optional (!userOk) "user is a normal local user"
+        ++ lib.optional (!hostOk) "stage was made for this host"
+        ++ contentFailed;
       profile = if contentFailed == [ ] then manifest // { inherit stage; } else null;
     };
 
@@ -168,7 +186,13 @@ in
             text = builtins.toJSON {
               schemaVersion = 1;
               inherit user;
-              inherit (profile) name contentSha256 revision;
+              inherit (profile)
+                name
+                contentSha256
+                revision
+                privateRevision
+                host
+                ;
               packages = lib.filter available profile.packages;
               excludedPackages = lib.filter (name: !available name) profile.packages;
               targets = map (file: file.target) profile.files;

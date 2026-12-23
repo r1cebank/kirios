@@ -504,8 +504,14 @@ fn profile_cli_stages_fixtures_reproducibly_and_refuses_hostile_input() {
     let os = |s: &str| std::ffi::OsString::from(s);
 
     // Committed stages are exactly what kirictl produces from the sources.
-    for name in ["personal", "updated", "collides"] {
-        let source = root.join(name);
+    for (name, source, host) in [
+        ("personal", "personal", "any"),
+        ("updated", "updated", "any"),
+        ("collides", "collides", "any"),
+        ("shared", "shared", "kirios-vm"),
+        ("shared-arm", "shared", "kirios-arm-vm"),
+    ] {
+        let source = root.join(source);
         let check = decode(
             run(&[
                 os("profile").as_ref(),
@@ -526,6 +532,8 @@ fn profile_cli_stages_fixtures_reproducibly_and_refuses_hostile_input() {
                 destination.as_os_str(),
                 os("--revision").as_ref(),
                 os("a1b2c3d4e5f6").as_ref(),
+                os("--host").as_ref(),
+                os(host).as_ref(),
                 os("--json").as_ref(),
             ]),
             0,
@@ -697,13 +705,18 @@ fn sync_cli_fetches_previews_backs_up_and_stages() {
         &["pull", "--force"],
         &["stage"],
         &["init", "/x", "--branch", "--canary"],
+        &["init", "/x", "--private", "--private"],
+        &["init", "--private"],
+        &["pull", "--private"],
     ] {
         assert_eq!(decode(run(bad), 2)["error"]["code"], "E_ARGUMENTS");
     }
 
     let url = remote.to_str().unwrap();
+    let value = decode(run(&["init", url, "--private"]), 5);
+    assert_eq!(value["error"]["code"], "E_SYNC_UNCONFIGURED");
     let value = decode(run(&["init", url]), 0);
-    assert_eq!(value["data"]["branch"], "main");
+    assert_eq!(value["data"]["layers"][0]["branch"], "main");
     let value = decode(run(&["plan"]), 0);
     assert_eq!(value["data"]["packages"]["add"][0], "jq");
     assert_eq!(value["data"]["files"][0]["local"], "absent");
@@ -733,6 +746,13 @@ fn sync_cli_fetches_previews_backs_up_and_stages() {
         serde_json::from_slice(&std::fs::read(stage.join("manifest.json")).unwrap()).unwrap();
     assert_eq!(manifest, value["data"]["profile"]);
     let status = decode(run(&["status"]), 0);
-    assert_eq!(manifest["revision"], status["data"]["revision"]);
+    assert_eq!(
+        manifest["revision"],
+        status["data"]["layers"][0]["revision"]
+    );
+    let value = decode(run(&["init", url, "--private"]), 0);
+    assert_eq!(value["data"]["layers"][1]["layer"], "private");
+    let value = decode(run(&["plan"]), 5);
+    assert_eq!(value["data"]["files"][0]["layer"], "private");
     let _ = std::fs::remove_dir_all(&path);
 }

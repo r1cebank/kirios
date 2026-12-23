@@ -1,9 +1,10 @@
-# Restricted personal profiles (M3-01)
+# Restricted personal profiles (M3-01, M3-03)
 
-[ADR 0026](../adr/0026-restricted-personal-profile.md) records the decision. This
-page is the working contract: commands, files, ownership and tests. Sync, Git
-fetching, host overlays, secrets and the privileged apply step come later
-(M3-02 to M3-04, M4-03).
+[ADR 0026](../adr/0026-restricted-personal-profile.md) and
+[ADR 0029](../adr/0029-profile-hosts-and-private-layer.md) record the decisions.
+This page is the working contract: commands, files, ownership and tests. Git
+fetching and the private layer are in [sync.md](sync.md). Secrets (M3-04) and
+the privileged apply step (M4-03) come later.
 
 ## Files
 
@@ -35,11 +36,32 @@ prompt and tool configuration. Shell start-up files, `~/.local/bin`, systemd
 units and anything KiriOS already manages are not allowed. See the catalogue
 for the exact list.
 
+### Settings for one machine
+
+An optional `hosts` list adds packages on a named machine, and adds files or
+replaces the common one with the same target:
+
+```json
+"hosts": [
+  {
+    "name": "kirios-xps",
+    "packages": ["btop"],
+    "files": [
+      { "source": "hosts/xps/init.lua", "target": ".config/nvim/init.lua" }
+    ]
+  }
+]
+```
+
+`name` is the machine's `networking.hostName` in lower case; the `hostname`
+command shows it. Nothing can be removed for one machine: list it under the
+machines that want it instead. All entries are checked on every machine.
+
 ## Commands
 
 ```sh
-kirictl profile check SOURCE [--json]
-kirictl profile stage SOURCE DEST [--revision REV] [--json]
+kirictl profile check SOURCE [--host NAME] [--json]
+kirictl profile stage SOURCE DEST [--revision REV] [--host NAME] [--json]
 kirictl profile status [--json]
 ```
 
@@ -49,13 +71,14 @@ kirictl profile status [--json]
   hidden sibling directory and renames it into place, so a failure leaves no
   partial stage. `--revision` is a hexadecimal Git revision recorded as
   metadata; `kirictl` does not verify it.
+- `--host` selects another machine's additions; the default is this machine.
 - `status` reads the caller's binding record. No record means `bound: false`.
 
 | Exit | Code | Meaning |
 |---|---|---|
 | 0 | — | Valid (and staged), or status read |
 | 2 | `E_ARGUMENTS` | Unsupported command or arguments |
-| 5 | `E_PROFILE_INVALID` | Refused; `data.problems` lists `{code, field, entry}` |
+| 5 | `E_PROFILE_INVALID` | Refused; `data.problems` lists `{code, layer, host, field, entry}` |
 | 5 | `E_PROFILE_BINDING` | Binding record unreadable, invalid or for another user |
 | 8 | `E_PROFILE_DESTINATION` | Stage destination exists or its parent is missing |
 | 9 | `E_PROFILE_IO` | Stage could not be written |
@@ -64,8 +87,10 @@ Problem codes: `E_PROFILE_MANIFEST_MISSING`, `_MANIFEST_INVALID`,
 `_SCHEMA_UNSUPPORTED`, `_NAME_INVALID`, `_TOO_MANY`, `_TOO_LARGE`,
 `_PACKAGE_UNKNOWN`, `_PACKAGE_DUPLICATE`, `_SOURCE_PATH`, `_SOURCE_MISSING`,
 `_SOURCE_UNSAFE`, `_SOURCE_EXECUTABLE`, `_TARGET_PATH`, `_TARGET_NOT_ALLOWED`,
-`_TARGET_RESERVED`, `_TARGET_DUPLICATE`, `_TARGET_NESTED`, `_SECRET`. They name an
-index into `packages` or `files`; no path text from the source is echoed.
+`_TARGET_RESERVED`, `_TARGET_DUPLICATE`, `_TARGET_NESTED`, `_SECRET`,
+`_HOST_INVALID`, `_HOST_DUPLICATE`, `_HOST_UNKNOWN` (this machine has no usable
+name). `entry` is an index into `packages`, `files` or `hosts`; `host` is an index
+into `hosts` when the entry belongs to one. No text from the source is echoed.
 
 ## Binding a stage
 
@@ -76,7 +101,8 @@ kirios.profile = {
 };
 ```
 
-The module re-checks the stage: exact fields, catalogue membership, allowed and
+A stage of a profile that lists hosts is accepted only on the machine it was
+made for. The module re-checks the stage: exact fields, catalogue membership, allowed and
 non-reserved targets, unique and non-nested targets, and each file's SHA-256.
 Any failure is a NixOS assertion naming the failed rules, so the system does
 not build. A catalogued package that is unavailable on the host platform is

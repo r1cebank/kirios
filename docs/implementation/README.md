@@ -61,8 +61,8 @@ Exact provisioning commands depend on the Linux distribution. The original plann
 | [Fresh-ISO desktop integration](desktop-iso.md) | Separate fixed x86 desktop media, immutable profile guard, offline install and detached desktop acceptance plan |
 | [Kiri Welcome](welcome.md) | M2-05 offline first-use UI, read-only local status/doctor, create-only XDG state, recovery and acceptance |
 | [Runtime preferences](preferences.md) | M2-04 shared tokens, strict schema/CLI, ownership, atomic writes, live appearance and persistence |
-| [Personal profiles](profile.md) | M3-01 restricted manifest, staging, `kirictl profile` contract and Home Manager adapter (ADR 0026) |
-| [Profile sync](sync.md) | M3-02 Git fetch, status, plan, conflict backup and staging with `kirictl sync` (ADR 0028) |
+| [Personal profiles](profile.md) | M3-01 restricted manifest, M3-03 settings per machine, staging, `kirictl profile` contract and Home Manager adapter (ADR 0026, ADR 0029) |
+| [Profile sync](sync.md) | M3-02 Git fetch, status, plan, conflict backup and staging with `kirictl sync`; M3-03 private second repository (ADR 0028, ADR 0029) |
 | [Parallels ARM developer install](parallels-arm.md) | Developer ISO and host for trying the desktop in a Parallels ARM64 VM; not a qualified target |
 | [Personal tasks](tasks.md) | ADR 0025 task file, `kirictl tasks` contract, limits and the Today widget |
 | [Desktop design](desktop-design.md) | Visual direction during M2-05; motion prototype after the M2 gate; staged widgets and measured performance |

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "name": "shared",
+  "packages": [
+    "btop",
+    "jq",
+    "ripgrep"
+  ],
+  "files": [
+    {
+      "target": ".config/git/config",
+      "sha256": "1f33dc06c2cd5812c5160b6d87866c635ddc652e7f070d5f6756d9f7d1d51344",
+      "bytes": 22
+    },
+    {
+      "target": ".config/nvim/init.lua",
+      "sha256": "7c4524686de1006b52ec138acfa0bd8b42ac08bcae2315d5d2a69df999b77489",
+      "bytes": 20
+    },
+    {
+      "target": ".config/starship.toml",
+      "sha256": "0fbf196b3612d0bafdaaa79b45efb1d03c813bedc53bbe3e6e0f5550ec14683f",
+      "bytes": 20
+    }
+  ],
+  "contentSha256": "c8e392ddb02d3eb7d05198bff1eb582dc770684fd9c9387af2adf32ff72ffaba",
+  "revision": "a1b2c3d4e5f6",
+  "privateRevision": null,
+  "host": "kirios-vm"
+}
