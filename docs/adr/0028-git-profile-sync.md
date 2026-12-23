@@ -1,6 +1,6 @@
 # ADR 0028: Git profile sync through a bare cache
 
-Date: 2026-12-23. Status: proposed. Builds on
+Date: 2026-12-23. Status: accepted. Builds on
 [ADR 0026](0026-restricted-personal-profile.md) and refines
 [Home sync](../07-home-sync-and-secrets.md).
 

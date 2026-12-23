@@ -7,7 +7,7 @@ Date: 2026-11-15. M0 and M1-01 through M1-07 passed for the fixed disposable VM 
 M3-02 passed on 2026-12-23: `kirictl sync` fetches a profile repository,
 previews it, backs up conflicting files and writes a stage
 ([report](../../tests/reports/2026-12-23-m3-02-sync.md), [runbook](sync.md)).
-[ADR 0028](../adr/0028-git-profile-sync.md) is proposed. Applying a profile
+[ADR 0028](../adr/0028-git-profile-sync.md) is accepted. Applying a profile
 stays in M4-03.
 
 M3-01 passed on 2026-11-19: the restricted manifest, `kirictl profile` and the
